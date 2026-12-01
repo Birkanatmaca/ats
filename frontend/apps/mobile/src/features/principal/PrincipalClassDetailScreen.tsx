@@ -10,6 +10,7 @@ import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
 import { Screen } from "@/shared/ui/Screen";
 import { platformShadow } from "@/shared/ui/platformShadow";
+import { themed } from "@/shared/theme/dynamic";
 
 export function PrincipalClassDetailScreen() {
   const router = useRouter();
@@ -72,7 +73,7 @@ export function PrincipalClassDetailScreen() {
               style={[
                 styles.hero,
                 { backgroundColor: tone.bg, borderColor: tone.badge },
-                platformShadow("0 10px 24px rgba(28,53,87,0.08)", {
+                platformShadow("0 10px 24px rgba(29, 78, 216,0.08)", {
                   shadowColor: colors.primary,
                   shadowOffset: { width: 0, height: 6 },
                   shadowOpacity: 0.08,
@@ -195,10 +196,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6
   },
-  heroBadgeText: { fontSize: 14, fontWeight: "800" },
+  heroBadgeText: { fontSize: 14, fontWeight: "600" },
   heroCopy: { gap: 4 },
-  heroTitle: { fontSize: 22, fontWeight: "800", color: colors.text, letterSpacing: -0.3 },
-  heroSubtitle: { fontSize: 13, color: colors.textMuted, fontWeight: "500" },
+  heroTitle: { fontSize: 22, fontWeight: "600", color: colors.text, letterSpacing: -0.3 },
+  heroSubtitle: { fontSize: 13, color: colors.textMuted, fontWeight: "400" },
   heroStats: {
     flexDirection: "row",
     alignItems: "center",
@@ -209,8 +210,8 @@ const styles = StyleSheet.create({
   },
   heroStat: { flex: 1, alignItems: "center", gap: 2 },
   heroStatDivider: { width: 1, height: 28, backgroundColor: colors.border },
-  heroStatValue: { fontSize: 20, fontWeight: "800" },
-  heroStatLabel: { fontSize: 11, color: colors.textMuted, fontWeight: "600" },
+  heroStatValue: { fontSize: 20, fontWeight: "600" },
+  heroStatLabel: { fontSize: 11, color: colors.textMuted, fontWeight: "500" },
   searchWrap: {
     flexDirection: "row",
     alignItems: "center",
@@ -231,7 +232,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10
   },
-  noticeText: { fontSize: 12, color: colors.primaryLight, fontWeight: "600" },
+  noticeText: { fontSize: 12, color: colors.primaryLight, fontWeight: "500" },
   listCard: {
     backgroundColor: colors.surface,
     borderRadius: 18,
@@ -248,8 +249,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     gap: 3
   },
-  listTitle: { fontSize: 15, fontWeight: "800", color: colors.text },
-  listSubtitle: { fontSize: 12, color: colors.textMuted, fontWeight: "500" },
+  listTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
+  listSubtitle: { fontSize: 12, color: colors.textMuted, fontWeight: "400" },
   rows: { padding: 10, gap: 8 },
   sectionRow: {
     flexDirection: "row",
@@ -272,11 +273,11 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   sectionMain: { flex: 1, gap: 4, minWidth: 0 },
-  sectionName: { fontSize: 15, fontWeight: "800", color: colors.text },
-  sectionAdvisor: { fontSize: 12, color: colors.textMuted, fontWeight: "500" },
+  sectionName: { fontSize: 15, fontWeight: "600", color: colors.text },
+  sectionAdvisor: { fontSize: 12, color: colors.textMuted, fontWeight: "400" },
   sectionMetaRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 2 },
   metaChip: { flexDirection: "row", alignItems: "center", gap: 4 },
-  metaChipText: { fontSize: 12, color: colors.textMuted, fontWeight: "600" },
+  metaChipText: { fontSize: 12, color: colors.textMuted, fontWeight: "500" },
   fillBadge: {
     borderRadius: 999,
     paddingHorizontal: 8,
@@ -285,8 +286,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border
   },
-  fillBadgeWarn: { backgroundColor: "#fff7ed", borderColor: "#fed7aa" },
-  fillBadgeText: { fontSize: 11, fontWeight: "800", color: colors.accent },
+  fillBadgeWarn: { backgroundColor: themed("#fff7ed", "rgba(245, 158, 11, 0.14)"), borderColor: themed("#fed7aa", "rgba(245, 158, 11, 0.4)") },
+  fillBadgeText: { fontSize: 11, fontWeight: "600", color: colors.accent },
   fillBadgeTextWarn: { color: colors.warning },
   emptyWrap: { alignItems: "center", paddingHorizontal: 24, paddingVertical: 28, gap: 8 },
   emptyIcon: {
@@ -298,6 +299,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 4
   },
-  emptyTitle: { fontSize: 15, fontWeight: "800", color: colors.text },
+  emptyTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
   emptyHint: { fontSize: 13, color: colors.textMuted, textAlign: "center", lineHeight: 18 }
 });

@@ -11,7 +11,7 @@ export function OgtaLogoLink({ className = "login-form__logo", height = 36, widt
       className="ogta-logo-link"
       href="https://ogtasis.com/"
     >
-      <img alt="OGTA" className={className} draggable={false} height={height} src="/ogta-wordmark.png" width={width} />
+      <img alt="OGTA" className={className} draggable={false} height={height} src="/ogta-logo-light.png" width={width} />
     </a>
   );
 }

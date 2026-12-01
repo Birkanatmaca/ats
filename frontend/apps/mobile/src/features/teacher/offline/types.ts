@@ -28,6 +28,8 @@ export type OfflineAttendanceDraft = {
   updatedAt: string;
   syncStatus: OfflineSyncStatus;
   finalizePending?: boolean;
+  /** Sunucudaki oturum kesinleştirildiyse o an; yalnızca "senkron" olması kesinleşmiş demek değildir. */
+  serverFinalizedAt?: string;
   lastError?: string;
   conflictReason?: OfflineConflictReason;
 };

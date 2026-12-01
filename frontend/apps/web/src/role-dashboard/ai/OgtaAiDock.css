@@ -9,10 +9,10 @@
   padding: 0.85rem 1rem;
   border: none;
   border-radius: 999px;
-  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  background: linear-gradient(135deg, #5b5fc7, #d6409f);
   color: #fff;
-  font-weight: 600;
-  box-shadow: 0 16px 40px rgba(37, 99, 235, 0.35);
+  font-weight: 500;
+  box-shadow: 0 16px 40px rgba(91, 95, 199, 0.35);
   cursor: pointer;
 }
 
@@ -28,8 +28,8 @@
   border-radius: 20px;
   overflow: hidden;
   background: rgba(255, 255, 255, 0.98);
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+  border: 1px solid rgba(138, 138, 138, 0.35);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
 }
 
 .ogta-ai-dock__header {
@@ -37,8 +37,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 1rem 1rem 0.85rem;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.25);
-  background: linear-gradient(180deg, rgba(239, 246, 255, 0.95), rgba(255, 255, 255, 0.95));
+  border-bottom: 1px solid rgba(138, 138, 138, 0.25);
+  background: linear-gradient(180deg, rgba(232, 235, 250, 0.95), rgba(255, 255, 255, 0.95));
 }
 
 .ogta-ai-dock__header strong {
@@ -47,7 +47,7 @@
 }
 
 .ogta-ai-dock__header span {
-  color: #64748b;
+  color: var(--tx-616161);
   font-size: 0.82rem;
 }
 
@@ -61,7 +61,7 @@
 .ogta-ai-usage__bar {
   height: 5px;
   border-radius: 999px;
-  background: rgba(148, 163, 184, 0.35);
+  background: rgba(138, 138, 138, 0.35);
   overflow: hidden;
 }
 
@@ -69,18 +69,18 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #2563eb, #7c3aed);
+  background: linear-gradient(90deg, #5b5fc7, #d6409f);
 }
 
 .ogta-ai-usage small {
-  color: #64748b;
+  color: var(--tx-616161);
   font-size: 0.72rem;
 }
 
 .ogta-ai-icon-button {
   border: none;
   background: transparent;
-  color: #475569;
+  color: var(--tx-525252);
   cursor: pointer;
 }
 
@@ -97,7 +97,7 @@
   display: grid;
   gap: 0.75rem;
   justify-items: start;
-  color: #475569;
+  color: var(--tx-525252);
 }
 
 .ogta-ai-suggestions {
@@ -107,9 +107,9 @@
 }
 
 .ogta-ai-suggestion {
-  border: 1px solid rgba(37, 99, 235, 0.25);
-  background: rgba(239, 246, 255, 0.8);
-  color: #1d4ed8;
+  border: 1px solid rgba(91, 95, 199, 0.25);
+  background: rgba(232, 235, 250, 0.8);
+  color: var(--tx-4f52b2);
   border-radius: 999px;
   padding: 0.45rem 0.75rem;
   cursor: pointer;
@@ -124,13 +124,13 @@
   max-width: 92%;
   padding: 0.75rem 0.85rem;
   border-radius: 14px;
-  background: #f8fafc;
-  color: #0f172a;
+  background: var(--sf-fafafa);
+  color: var(--tx-242424);
 }
 
 .ogta-ai-message.is-user {
   margin-left: auto;
-  background: #2563eb;
+  background: #5b5fc7;
   color: #fff;
 }
 
@@ -146,8 +146,8 @@
   text-align: left;
   padding: 0.65rem 0.75rem;
   border-radius: 12px;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  background: #fff;
+  border: 1px solid rgba(138, 138, 138, 0.35);
+  background: var(--sf-ffffff);
   cursor: pointer;
 }
 
@@ -171,12 +171,12 @@
   grid-template-columns: 1fr auto;
   gap: 0.5rem;
   padding: 0.85rem;
-  border-top: 1px solid rgba(148, 163, 184, 0.25);
+  border-top: 1px solid rgba(138, 138, 138, 0.25);
 }
 
 .ogta-ai-composer textarea {
   resize: none;
-  border: 1px solid rgba(148, 163, 184, 0.35);
+  border: 1px solid rgba(138, 138, 138, 0.35);
   border-radius: 12px;
   padding: 0.7rem 0.8rem;
   font: inherit;
@@ -188,7 +188,7 @@
   height: 42px;
   border: none;
   border-radius: 12px;
-  background: #2563eb;
+  background: #5b5fc7;
   color: #fff;
   cursor: pointer;
 }

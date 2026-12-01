@@ -59,5 +59,14 @@ export const queryKeys = {
   studentAcademicSummary: (studentId: string) => ["academic.studentSummary", studentId] as const,
   classAcademicSummary: (classId: string) => ["academic.classSummary", classId] as const,
   guardianAcademicReport: (studentId: string) => ["guardian.academicReport", studentId] as const,
-  aiCapabilities: ["ai.capabilities"] as const
+  aiCapabilities: ["ai.capabilities"] as const,
+  studentMe: ["student.me"] as const,
+  studentSchedule: ["student.schedule"] as const,
+  studentAttendance: ["student.attendance"] as const,
+  studentAcademic: ["student.academic"] as const,
+  studentHomework: ["student.homework"] as const,
+  homeworkAssignments: ["homework.assignments"] as const,
+  homeworkRoster: (assignmentId: string) => ["homework.roster", assignmentId] as const,
+  guardianHomework: (studentId: string) => ["guardian.homework", studentId] as const,
+  attendanceLessonStatus: (lessonId: string) => ["attendance.lessonStatus", lessonId] as const
 };

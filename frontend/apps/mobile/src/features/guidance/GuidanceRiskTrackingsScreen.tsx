@@ -24,6 +24,7 @@ import { LoadingBlock } from "@/shared/ui/LoadingBlock";
 import { Screen } from "@/shared/ui/Screen";
 import { platformShadow } from "@/shared/ui/platformShadow";
 import { formatDate } from "@/shared/utils/labels";
+import { themed } from "@/shared/theme/dynamic";
 
 const PAGE_SIZE = 10;
 
@@ -189,7 +190,7 @@ export function GuidanceRiskTrackingsScreen() {
           <View style={styles.filtersCard}>
             <View style={styles.searchFilterRow}>
               <View style={styles.searchWrap}>
-                <Search color="#b91c1c" size={18} strokeWidth={2.2} />
+                <Search color={themed("#b91c1c", "#fca5a5")} size={18} strokeWidth={2.2} />
                 <TextInput
                   onChangeText={setSearch}
                   placeholder="Öğrenci, sınıf veya gerekçe..."
@@ -206,7 +207,7 @@ export function GuidanceRiskTrackingsScreen() {
                   pressed && styles.filterBtnPressed
                 ]}
               >
-                <SlidersHorizontal color={filtersOpen || classFilter ? "#b91c1c" : colors.textMuted} size={18} strokeWidth={2.2} />
+                <SlidersHorizontal color={filtersOpen || classFilter ? themed("#b91c1c", "#fca5a5") : colors.textMuted} size={18} strokeWidth={2.2} />
               </Pressable>
             </View>
 
@@ -258,7 +259,7 @@ export function GuidanceRiskTrackingsScreen() {
                     onPress={() => setPage((current) => Math.max(1, current - 1))}
                     style={[styles.pageBtn, page <= 1 && styles.pageBtnDisabled]}
                   >
-                    <ChevronLeft color={page <= 1 ? colors.textMuted : "#b91c1c"} size={18} strokeWidth={2.4} />
+                    <ChevronLeft color={page <= 1 ? colors.textMuted : themed("#b91c1c", "#fca5a5")} size={18} strokeWidth={2.4} />
                   </Pressable>
                   <Text style={styles.pageLabel}>
                     {page} / {totalPages}
@@ -268,7 +269,7 @@ export function GuidanceRiskTrackingsScreen() {
                     onPress={() => setPage((current) => Math.min(totalPages, current + 1))}
                     style={[styles.pageBtn, page >= totalPages && styles.pageBtnDisabled]}
                   >
-                    <ChevronRight color={page >= totalPages ? colors.textMuted : "#b91c1c"} size={18} strokeWidth={2.4} />
+                    <ChevronRight color={page >= totalPages ? colors.textMuted : themed("#b91c1c", "#fca5a5")} size={18} strokeWidth={2.4} />
                   </Pressable>
                 </View>
               ) : null}
@@ -313,7 +314,7 @@ function TrackingCard({
         </View>
         <View style={styles.cardMain}>
           <Pressable onPress={onOpenStudent} style={styles.studentLink}>
-            <UserRound color="#b91c1c" size={12} strokeWidth={2.2} />
+            <UserRound color={themed("#b91c1c", "#fca5a5")} size={12} strokeWidth={2.2} />
             <Text style={styles.studentLinkText}>
               {item.studentName} · {item.className}
             </Text>
@@ -347,7 +348,7 @@ function StatPill({
 }) {
   return (
     <View style={[styles.statPill, warn && styles.statPillWarn]}>
-      <Icon color={warn ? "#b91c1c" : colors.textMuted} size={10} strokeWidth={2.4} />
+      <Icon color={warn ? themed("#b91c1c", "#fca5a5") : colors.textMuted} size={10} strokeWidth={2.4} />
       <Text style={[styles.statPillText, warn && styles.statPillTextWarn]}>{label}</Text>
     </View>
   );
@@ -366,12 +367,12 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   heroCopy: { flex: 1, gap: 4 },
-  heroTitle: { color: "#fff", fontSize: 22, fontWeight: "800" },
-  heroSubtitle: { color: "rgba(255,255,255,0.78)", fontSize: 13, fontWeight: "500", lineHeight: 18 },
+  heroTitle: { color: "#fff", fontSize: 22, fontWeight: "600" },
+  heroSubtitle: { color: "rgba(255,255,255,0.78)", fontSize: 13, fontWeight: "400", lineHeight: 18 },
   heroMetaRow: { flexDirection: "row", alignItems: "center" },
   heroMetaPill: { flex: 1, alignItems: "center", gap: 2 },
-  heroMetaValue: { color: "#fff", fontSize: 20, fontWeight: "800" },
-  heroMetaLabel: { color: "rgba(255,255,255,0.72)", fontSize: 11, fontWeight: "600" },
+  heroMetaValue: { color: "#fff", fontSize: 20, fontWeight: "600" },
+  heroMetaLabel: { color: "rgba(255,255,255,0.72)", fontSize: 11, fontWeight: "500" },
   heroMetaDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.18)" },
   filtersCard: {
     backgroundColor: colors.surface,
@@ -395,7 +396,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     minHeight: 44
   },
-  searchInput: { flex: 1, fontSize: 14, color: colors.text, fontWeight: "500" },
+  searchInput: { flex: 1, fontSize: 14, color: colors.text, fontWeight: "400" },
   filterBtn: {
     width: 44,
     height: 44,
@@ -406,10 +407,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
-  filterBtnActive: { backgroundColor: "#fef2f2", borderColor: "#fecaca" },
+  filterBtnActive: { backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"), borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)") },
   filterBtnPressed: { opacity: 0.88 },
   filtersPanel: { gap: 8 },
-  filterLabel: { fontSize: 11, fontWeight: "700", color: colors.textMuted, textTransform: "uppercase" },
+  filterLabel: { fontSize: 11, fontWeight: "600", color: colors.textMuted, textTransform: "uppercase" },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     paddingHorizontal: 12,
@@ -419,17 +420,17 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.background
   },
-  chipActive: { backgroundColor: "#fef2f2", borderColor: "#b91c1c" },
-  chipText: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
-  chipTextActive: { color: "#991b1b" },
+  chipActive: { backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"), borderColor: "#b91c1c" },
+  chipText: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
+  chipTextActive: { color: themed("#991b1b", "#fca5a5") },
   listHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
-  listTitle: { fontSize: 14, fontWeight: "800", color: colors.text },
-  listCount: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
+  listTitle: { fontSize: 14, fontWeight: "600", color: colors.text },
+  listCount: { fontSize: 12, fontWeight: "500", color: colors.textMuted },
   card: {
     backgroundColor: "#fffafa",
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#fecaca",
+    borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)"),
     padding: 12,
     marginBottom: 8,
     gap: 10
@@ -439,16 +440,16 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: "#fef2f2",
+    backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"),
     alignItems: "center",
     justifyContent: "center"
   },
-  avatarText: { fontSize: 12, fontWeight: "800", color: "#b91c1c" },
+  avatarText: { fontSize: 12, fontWeight: "600", color: themed("#b91c1c", "#fca5a5") },
   cardMain: { flex: 1, gap: 4 },
   studentLink: { flexDirection: "row", alignItems: "center", gap: 4 },
-  studentLinkText: { fontSize: 13, fontWeight: "800", color: "#b91c1c" },
-  reasonText: { fontSize: 13, color: colors.text, lineHeight: 18, fontWeight: "500" },
-  metaText: { fontSize: 11, color: colors.textMuted, fontWeight: "600" },
+  studentLinkText: { fontSize: 13, fontWeight: "600", color: themed("#b91c1c", "#fca5a5") },
+  reasonText: { fontSize: 13, color: colors.text, lineHeight: 18, fontWeight: "400" },
+  metaText: { fontSize: 11, color: colors.textMuted, fontWeight: "500" },
   statsRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 4 },
   statPill: {
     flexDirection: "row",
@@ -461,19 +462,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border
   },
-  statPillWarn: { backgroundColor: "#fef2f2", borderColor: "#fecaca" },
-  statPillText: { fontSize: 10, fontWeight: "700", color: colors.textMuted },
-  statPillTextWarn: { color: "#b91c1c" },
+  statPillWarn: { backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"), borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)") },
+  statPillText: { fontSize: 10, fontWeight: "600", color: colors.textMuted },
+  statPillTextWarn: { color: themed("#b91c1c", "#fca5a5") },
   removeBtn: {
     alignSelf: "flex-start",
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: "#fca5a5",
+    borderColor: themed("#fca5a5", "rgba(239, 68, 68, 0.4)"),
     backgroundColor: "#fff",
     paddingHorizontal: 12,
     paddingVertical: 7
   },
-  removeBtnText: { fontSize: 12, fontWeight: "700", color: "#b91c1c" },
+  removeBtnText: { fontSize: 12, fontWeight: "600", color: themed("#b91c1c", "#fca5a5") },
   pagination: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, marginTop: 8 },
   pageBtn: {
     width: 36,
@@ -486,5 +487,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface
   },
   pageBtnDisabled: { opacity: 0.5 },
-  pageLabel: { fontSize: 13, fontWeight: "700", color: colors.text }
+  pageLabel: { fontSize: 13, fontWeight: "600", color: colors.text }
 });

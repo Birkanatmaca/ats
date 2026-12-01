@@ -6,6 +6,7 @@ import type { Lesson, UserAccount } from "@/shared/api/types";
 import { colors } from "@/shared/theme/colors";
 import { BottomSheet } from "@/shared/ui/BottomSheet";
 import { SCHEDULE_TIME_SLOTS, SCHOOL_WEEK_DAYS, weekdayLabel } from "@/shared/utils/lessonSchedule";
+import { themed } from "@/shared/theme/dynamic";
 
 type Props = {
   visible: boolean;
@@ -305,23 +306,23 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   errorCard: {
-    backgroundColor: "#fef2f2",
+    backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"),
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#fecaca",
+    borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)"),
     padding: 12
   },
-  errorText: { fontSize: 13, color: colors.danger, fontWeight: "700", lineHeight: 18 },
+  errorText: { fontSize: 13, color: colors.danger, fontWeight: "600", lineHeight: 18 },
   readOnlyBanner: {
-    backgroundColor: "#fff7ed",
+    backgroundColor: themed("#fff7ed", "rgba(245, 158, 11, 0.14)"),
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#fed7aa",
+    borderColor: themed("#fed7aa", "rgba(245, 158, 11, 0.4)"),
     padding: 14,
     gap: 4
   },
-  readOnlyTitle: { fontSize: 13, fontWeight: "800", color: "#9a3412" },
-  readOnlyText: { fontSize: 13, color: "#c2410c", lineHeight: 18, fontWeight: "500" },
+  readOnlyTitle: { fontSize: 13, fontWeight: "600", color: themed("#9a3412", "#fdba74") },
+  readOnlyText: { fontSize: 13, color: themed("#c2410c", "#fdba74"), lineHeight: 18, fontWeight: "400" },
   summaryCard: {
     backgroundColor: colors.background,
     borderRadius: 18,
@@ -338,10 +339,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
-  summaryBadgeText: { fontSize: 20, fontWeight: "800" },
+  summaryBadgeText: { fontSize: 20, fontWeight: "600" },
   summaryCopy: { flex: 1, gap: 2 },
-  summarySubject: { fontSize: 18, fontWeight: "800", color: colors.text, letterSpacing: -0.2 },
-  summaryClass: { fontSize: 13, color: colors.textMuted, fontWeight: "600" },
+  summarySubject: { fontSize: 18, fontWeight: "600", color: colors.text, letterSpacing: -0.2 },
+  summaryClass: { fontSize: 13, color: colors.textMuted, fontWeight: "500" },
   summaryGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   summaryPill: {
     width: "48%",
@@ -362,8 +363,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
-  summaryPillLabel: { fontSize: 11, fontWeight: "700", color: colors.textMuted, textTransform: "uppercase", letterSpacing: 0.3 },
-  summaryPillValue: { fontSize: 13, fontWeight: "700", color: colors.text, lineHeight: 17 },
+  summaryPillLabel: { fontSize: 11, fontWeight: "600", color: colors.textMuted, textTransform: "uppercase", letterSpacing: 0.3 },
+  summaryPillValue: { fontSize: 13, fontWeight: "600", color: colors.text, lineHeight: 17 },
   formSection: {
     backgroundColor: colors.background,
     borderRadius: 18,
@@ -374,7 +375,7 @@ const styles = StyleSheet.create({
   },
   formSectionTitle: {
     fontSize: 13,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.primaryLight,
     letterSpacing: 0.2
   },
@@ -393,7 +394,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5
   },
-  timeBadgeText: { fontSize: 11, fontWeight: "800", color: colors.accent },
+  timeBadgeText: { fontSize: 11, fontWeight: "600", color: colors.accent },
   dayGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -416,8 +417,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderColor: colors.primary
   },
-  dayCellShort: { fontSize: 14, fontWeight: "800", color: colors.text },
-  dayCellFull: { fontSize: 10, fontWeight: "600", color: colors.textMuted },
+  dayCellShort: { fontSize: 14, fontWeight: "600", color: colors.text },
+  dayCellFull: { fontSize: 10, fontWeight: "500", color: colors.textMuted },
   dayCellTextActive: { color: "#fff" },
   dayCellSubActive: { color: "rgba(255,255,255,0.78)" },
   timeGrid: {
@@ -442,8 +443,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accentLight,
     borderColor: colors.accent
   },
-  timeCellStart: { fontSize: 13, fontWeight: "800", color: colors.text },
-  timeCellEnd: { fontSize: 9, fontWeight: "600", color: colors.textMuted },
+  timeCellStart: { fontSize: 13, fontWeight: "600", color: colors.text },
+  timeCellEnd: { fontSize: 9, fontWeight: "500", color: colors.textMuted },
   timeCellTextActive: { color: colors.accent },
   timeCellSubActive: { color: colors.primaryLight },
   teacherList: { gap: 8 },
@@ -470,12 +471,12 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   teacherAvatarActive: { backgroundColor: "#fff" },
-  teacherAvatarText: { fontSize: 14, fontWeight: "800", color: colors.textMuted },
+  teacherAvatarText: { fontSize: 14, fontWeight: "600", color: colors.textMuted },
   teacherAvatarTextActive: { color: colors.accent },
   teacherCopy: { flex: 1, gap: 2 },
-  teacherName: { fontSize: 14, fontWeight: "700", color: colors.text },
+  teacherName: { fontSize: 14, fontWeight: "600", color: colors.text },
   teacherNameActive: { color: colors.primaryLight },
-  teacherEmail: { fontSize: 12, color: colors.textMuted, fontWeight: "500" },
+  teacherEmail: { fontSize: 12, color: colors.textMuted, fontWeight: "400" },
   checkDot: {
     width: 10,
     height: 10,
@@ -498,7 +499,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.text,
     paddingVertical: 12,
-    fontWeight: "500"
+    fontWeight: "400"
   },
   roomInputDisabled: { color: colors.textMuted },
   cellDisabled: { opacity: 0.72 },
@@ -514,7 +515,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border
   },
-  secondaryBtnText: { fontSize: 15, fontWeight: "800", color: colors.text },
+  secondaryBtnText: { fontSize: 15, fontWeight: "600", color: colors.text },
   primaryBtn: {
     flex: 1,
     borderRadius: 14,
@@ -526,6 +527,6 @@ const styles = StyleSheet.create({
     gap: 8
   },
   primaryBtnDisabled: { opacity: 0.65 },
-  primaryBtnText: { fontSize: 15, fontWeight: "800", color: "#fff" },
+  primaryBtnText: { fontSize: 15, fontWeight: "600", color: "#fff" },
   btnPressed: { opacity: 0.9 }
 });

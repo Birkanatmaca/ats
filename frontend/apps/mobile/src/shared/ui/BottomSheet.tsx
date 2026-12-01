@@ -1,5 +1,15 @@
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useEffect, useState, type ReactNode } from "react";
-import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from "react-native";
+import {
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type ViewStyle
+} from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, {
   Extrapolation,
@@ -13,6 +23,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "@/shared/theme/colors";
 import { platformShadow } from "@/shared/ui/platformShadow";
+import { themed } from "@/shared/theme/dynamic";
 
 const DISMISS_DISTANCE = 110;
 const DISMISS_VELOCITY = 900;
@@ -26,6 +37,8 @@ type BottomSheetProps = {
   footer?: ReactNode;
   headerAccessory?: ReactNode;
   sheetStyle?: ViewStyle;
+  /** Klavye açılınca sayfayı yukarı iter (iOS ve Android). Varsayılan: açık. */
+  avoidKeyboard?: boolean;
 };
 
 export function BottomSheet({
@@ -36,7 +49,8 @@ export function BottomSheet({
   children,
   footer,
   headerAccessory,
-  sheetStyle
+  sheetStyle,
+  avoidKeyboard = true
 }: BottomSheetProps) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
@@ -101,7 +115,11 @@ export function BottomSheet({
   return (
     <Modal animationType="none" transparent visible={mounted} onRequestClose={dismissSheet} statusBarTranslucent>
       <GestureHandlerRootView style={styles.root}>
-        <View style={styles.container}>
+        <KeyboardAvoidingView
+          behavior="padding"
+          enabled={avoidKeyboard}
+          style={styles.container}
+        >
           <Animated.View style={[styles.backdrop, backdropStyle]}>
             <Pressable accessibilityLabel="Kapat" onPress={dismissSheet} style={StyleSheet.absoluteFill} />
           </Animated.View>
@@ -109,7 +127,7 @@ export function BottomSheet({
           <Animated.View
             style={[
               styles.sheet,
-              platformShadow("0 -18px 48px rgba(28,53,87,0.18)", {
+              platformShadow("0 -18px 48px rgba(29, 78, 216,0.18)", {
                 shadowColor: colors.primary,
                 shadowOffset: { width: 0, height: -8 },
                 shadowOpacity: 0.14,
@@ -150,7 +168,7 @@ export function BottomSheet({
             <View style={styles.content}>{children}</View>
             {footer ? <View style={styles.footer}>{footer}</View> : null}
           </Animated.View>
-        </View>
+        </KeyboardAvoidingView>
       </GestureHandlerRootView>
     </Modal>
   );
@@ -166,13 +184,16 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: "rgba(15, 23, 42, 0.52)"
+    backgroundColor: "rgba(0, 0, 0, 0.52)"
   },
   sheet: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
-    overflow: "hidden"
+    overflow: "hidden",
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center"
   },
   handleZone: {
     alignItems: "center",
@@ -183,7 +204,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 5,
     borderRadius: 999,
-    backgroundColor: "#d5dee8"
+    backgroundColor: themed("#d6d6d6", "#283349")
   },
   header: {
     flexDirection: "row",
@@ -198,14 +219,14 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 20,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.text,
     letterSpacing: -0.3
   },
   subtitle: {
     fontSize: 13,
     color: colors.textMuted,
-    fontWeight: "500",
+    fontWeight: "400",
     lineHeight: 18
   },
   content: {

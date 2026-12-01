@@ -11,7 +11,75 @@ import (
 )
 
 func newTestService(clock func() time.Time) *Service {
-	return NewService(memrepo.NewHomeworkStore(clock), clock)
+	store := memrepo.NewHomeworkStore(clock)
+	// Sınıfa kayıtlı olmayan öğrenci teslim yapamaz; testlerdeki öğrenciler sınıflarına bağlanır.
+	store.BindStudentToClass("student-1", "class-1")
+	store.BindStudentToClass("s1", "c1")
+	return NewService(store, clock)
+}
+
+func TestSubmitRejectsStudentOutsideClass(t *testing.T) {
+	clock := func() time.Time { return time.Date(2026, time.June, 11, 10, 0, 0, 0, time.UTC) }
+	svc := newTestService(clock)
+	a, _ := svc.CreateAssignment(context.Background(), "t1", "teacher", domain.CreateAssignmentInput{ClassID: "c1", Title: "T", DueDate: "2026-07-01"})
+
+	for _, studentID := range []string{"student-1", "unknown-student"} {
+		if _, err := svc.SubmitAssignment(context.Background(), "t1", a.ID, studentID, domain.SubmitAssignmentInput{Content: "x"}); !errors.Is(err, ErrForbidden) {
+			t.Fatalf("submit by %s: err = %v, want ErrForbidden", studentID, err)
+		}
+	}
+}
+
+func TestStudentAssignmentStatusLifecycle(t *testing.T) {
+	now := time.Date(2026, time.June, 11, 10, 0, 0, 0, time.UTC)
+	clock := func() time.Time { return now }
+	svc := newTestService(clock)
+	ctx := context.Background()
+	staff := Actor{UserID: "teacher", Admin: true}
+
+	a, _ := svc.CreateAssignment(ctx, "t1", "teacher", domain.CreateAssignmentInput{ClassID: "c1", Title: "T", DueDate: "2026-06-12"})
+
+	statusOf := func() domain.StudentAssignment {
+		t.Helper()
+		items, err := svc.StudentAssignments(ctx, "t1", "s1")
+		if err != nil || len(items) != 1 {
+			t.Fatalf("student assignments = %+v, err = %v", items, err)
+		}
+		return items[0]
+	}
+	if got := statusOf().Status; got != domain.StatusPending {
+		t.Fatalf("status = %s, want pending", got)
+	}
+
+	now = time.Date(2026, time.June, 14, 9, 0, 0, 0, time.UTC)
+	if got := statusOf().Status; got != domain.StatusOverdue {
+		t.Fatalf("status after due date = %s, want overdue", got)
+	}
+
+	sub, err := svc.SubmitAssignment(ctx, "t1", a.ID, "s1", domain.SubmitAssignmentInput{Content: "geç teslim"})
+	if err != nil || !sub.Late {
+		t.Fatalf("late submit: sub = %+v, err = %v", sub, err)
+	}
+	if got := statusOf().Status; got != domain.StatusSubmitted {
+		t.Fatalf("status after submit = %s, want submitted", got)
+	}
+
+	score := 90.0
+	if _, err := svc.GradeSubmission(ctx, "t1", staff, sub.ID, domain.GradeSubmissionInput{Score: &score, Feedback: "İyi"}); err != nil {
+		t.Fatalf("grade: %v", err)
+	}
+	graded := statusOf()
+	if graded.Status != domain.StatusGraded || graded.Submission == nil || graded.Submission.Score == nil || *graded.Submission.Score != 90 {
+		t.Fatalf("graded view = %+v", graded)
+	}
+
+	// Yeniden teslim önceki değerlendirmeyi sıfırlar.
+	if _, err := svc.SubmitAssignment(ctx, "t1", a.ID, "s1", domain.SubmitAssignmentInput{Content: "düzeltilmiş"}); err != nil {
+		t.Fatalf("resubmit: %v", err)
+	}
+	if again := statusOf(); again.Status != domain.StatusSubmitted || again.Submission.Score != nil {
+		t.Fatalf("resubmitted view = %+v", again)
+	}
 }
 
 func TestCreateAndListAssignments(t *testing.T) {
@@ -124,5 +192,54 @@ func TestUpsertSubmission(t *testing.T) {
 	got, _ := svc.GetAssignment(context.Background(), "t1", a.ID)
 	if got.SubmissionCount != 1 {
 		t.Fatalf("expected 1 submission after upsert, got %d", got.SubmissionCount)
+	}
+}
+
+func TestSaveChecksRecordsTeacherReview(t *testing.T) {
+	now := time.Date(2026, time.June, 11, 10, 0, 0, 0, time.UTC)
+	svc := newTestService(func() time.Time { return now })
+	ctx := context.Background()
+	staff := Actor{UserID: "teacher", Admin: true}
+	a, _ := svc.CreateAssignment(ctx, "t1", "teacher", domain.CreateAssignmentInput{ClassID: "c1", Title: "T", DueDate: "2026-06-12"})
+
+	roster, err := svc.SaveChecks(ctx, "t1", staff, a.ID, domain.SaveChecksInput{Checks: []domain.CheckInput{
+		{StudentID: "s1", Status: domain.CheckPartial, Note: "  Son iki soru boş.  "},
+	}})
+	if err != nil {
+		t.Fatalf("save checks: %v", err)
+	}
+	if roster.Summary.Checked != 1 || roster.Summary.CheckedPartial != 1 {
+		t.Fatalf("summary = %+v, want 1 checked / 1 partial", roster.Summary)
+	}
+	var entry *domain.RosterEntry
+	for i := range roster.Entries {
+		if roster.Entries[i].StudentID == "s1" {
+			entry = &roster.Entries[i]
+		}
+	}
+	if entry == nil || entry.Check == nil || entry.Check.Status != domain.CheckPartial || entry.Check.Note != "Son iki soru boş." {
+		t.Fatalf("roster entry = %+v", entry)
+	}
+
+	// Aynı öğrenci için yeni kayıt eskisinin yerine geçer.
+	roster, err = svc.SaveChecks(ctx, "t1", staff, a.ID, domain.SaveChecksInput{Checks: []domain.CheckInput{{StudentID: "s1", Status: domain.CheckDone}}})
+	if err != nil || roster.Summary.Checked != 1 || roster.Summary.CheckedDone != 1 || roster.Summary.CheckedPartial != 0 {
+		t.Fatalf("overwrite: summary = %+v, err = %v", roster.Summary, err)
+	}
+
+	// Öğrenci (ve velisi) kontrol sonucunu görür; kimin kontrol ettiği paylaşılmaz.
+	items, err := svc.StudentAssignments(ctx, "t1", "s1")
+	if err != nil || len(items) != 1 || items[0].Check == nil || items[0].Check.Status != domain.CheckDone || items[0].Check.CheckedBy != "" {
+		t.Fatalf("student view = %+v, err = %v", items, err)
+	}
+
+	for name, input := range map[string]domain.SaveChecksInput{
+		"geçersiz durum":        {Checks: []domain.CheckInput{{StudentID: "s1", Status: "harika"}}},
+		"sınıf dışı öğrenci":    {Checks: []domain.CheckInput{{StudentID: "student-1", Status: domain.CheckDone}}},
+		"hiç durum seçilmemiş": {Checks: []domain.CheckInput{{StudentID: "s1", Status: ""}}},
+	} {
+		if _, err := svc.SaveChecks(ctx, "t1", staff, a.ID, input); !errors.Is(err, ErrInvalidInput) {
+			t.Errorf("%s: err = %v, want ErrInvalidInput", name, err)
+		}
 	}
 }

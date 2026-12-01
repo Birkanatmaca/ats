@@ -1,3 +1,4 @@
+import { isRoleSuspended } from "../../../lib/modules";
 import { CheckCircle2, Clock3, FileText, Loader2, Plus, Send, Users, X } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { api } from "../../../lib/api";
@@ -256,7 +257,7 @@ export function PrincipalAnnouncementsPage({
               <div>
                 <strong>Rol bazlı</strong>
                 <div className="principal-target-chip-grid">
-                  {audienceOptions.map((option) => (
+                  {audienceOptions.filter((option) => !isRoleSuspended(option.value)).map((option) => (
                     <label className="principal-target-chip" key={option.value} title={option.description}>
                       <input
                         checked={roleTargets.includes(option.value)}

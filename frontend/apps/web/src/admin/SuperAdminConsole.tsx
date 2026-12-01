@@ -1,10 +1,9 @@
 import { Loader2 } from "lucide-react";
-import { AppSidebar } from "../components/ShellChrome";
+import { AdminShell } from "./AdminShell";
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import type { AuthSession, SystemStatus } from "../lib/api";
 import { api } from "../lib/api";
-import { navTabs } from "./config/navTabs";
 import type { AdminTab, SuperAdminState } from "./types";
 import { AiUsagePage } from "./pages/AiUsagePage";
 import { BillingPage } from "./pages/BillingPage";
@@ -38,7 +37,7 @@ export function SuperAdminConsole({
   const [error, setError] = useState<string | null>(null);
   const location = useLocation();
 
-  const subPath = location.pathname.replace(/^\/admin\/?/, "");
+  const subPath = location.pathname.replace(/^\/securityadmin\/?/, "");
   const activeTab = (subPath.split("/")[0] || "overview") as AdminTab;
 
   async function load() {
@@ -86,21 +85,15 @@ export function SuperAdminConsole({
   }, [activeTab]);
 
   return (
-    <div className="admin-shell super-admin-app">
-      <AppSidebar
-        ariaLabel="Süper admin menüsü"
-        basePath="/admin"
-        items={navTabs.map((tab) => ({ ...tab, end: tab.id === "overview" }))}
-        onLogout={onLogout}
-        profilePath="/admin/profile"
-        showNotifications={false}
-        tenantName="OGTA Platform"
-        tenantSubtitle="Sistem yönetimi"
-        userMeta={session.principal.email ?? "Sistem yöneticisi"}
-        userName={session.principal.name}
-      />
-
-      <main className={`admin-workspace ${activeTab}-workspace`}>
+    <AdminShell
+      health={state.systemMetrics?.health ?? state.overview?.systemHealth}
+      institutions={state.institutions ?? []}
+      maintenance={Boolean(state.settings?.maintenance.enabled)}
+      onLogout={onLogout}
+      userEmail={session.principal.email ?? "Sistem yöneticisi"}
+      userName={session.principal.name}
+      users={state.users ?? []}
+    >
         <div className="sa-main">
           {error && <div className="form-error workspace-error sa-alert">{error}</div>}
           {loading && (
@@ -138,7 +131,6 @@ export function SuperAdminConsole({
             <Route path="*" element={<Navigate to="overview" replace />} />
           </Routes>
         </div>
-      </main>
-    </div>
+    </AdminShell>
   );
 }

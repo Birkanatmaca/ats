@@ -1,3 +1,4 @@
+import { TabletColumns } from "@/shared/ui/TabletColumns";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronUp, HelpCircle, LifeBuoy, Plus, Search } from "lucide-react-native";
 import { useMemo, useState } from "react";
@@ -14,21 +15,22 @@ import { LoadingBlock } from "@/shared/ui/LoadingBlock";
 import { Screen } from "@/shared/ui/Screen";
 import { platformShadow } from "@/shared/ui/platformShadow";
 import { formatDate, supportTicketStatusLabel, supportTicketTypeLabel } from "@/shared/utils/labels";
+import { themed } from "@/shared/theme/dynamic";
 
 type StatusFilter = "all" | "open" | "resolved";
 
 const STATUS_TONES: Record<string, { bg: string; border: string; text: string }> = {
-  open: { bg: "#eff6ff", border: "#bfdbfe", text: "#2563eb" },
-  in_review: { bg: "#fff7ed", border: "#fed7aa", text: "#c2410c" },
-  resolved: { bg: "#ecfdf5", border: "#a7f3d0", text: "#047857" },
-  closed: { bg: "#f8fafc", border: "#cbd5e1", text: "#64748b" }
+  open: { bg: themed("#f0f9ff", "rgba(14, 165, 233, 0.14)"), border: themed("#bae6fd", "rgba(14, 165, 233, 0.4)"), text: themed("#0284c7", "#38bdf8") },
+  in_review: { bg: themed("#fff7ed", "rgba(245, 158, 11, 0.14)"), border: themed("#fed7aa", "rgba(245, 158, 11, 0.4)"), text: themed("#c2410c", "#fdba74") },
+  resolved: { bg: themed("#ecfdf5", "rgba(16, 185, 129, 0.14)"), border: themed("#a7f3d0", "rgba(16, 185, 129, 0.4)"), text: themed("#047857", "#6ee7b7") },
+  closed: { bg: themed("#f9fafc", "#1c2536"), border: themed("#cfd6e4", "#46506a"), text: themed("#5b6480", "#9aa5bd") }
 };
 
 const TYPE_TONES: Record<string, { bg: string; text: string }> = {
-  support: { bg: "#f0fdfa", text: "#0f766e" },
-  complaint: { bg: "#fef2f2", text: "#b91c1c" },
-  suggestion: { bg: "#faf5ff", text: "#6d28d9" },
-  report: { bg: "#fff7ed", text: "#c2410c" }
+  support: { bg: themed("#e7efff", "rgba(16, 185, 129, 0.14)"), text: themed("#1e40af", "#8db1ff") },
+  complaint: { bg: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"), text: themed("#b91c1c", "#fca5a5") },
+  suggestion: { bg: themed("#f1f5ff", "#1c2a4a"), text: themed("#1e40af", "#9dbcff") },
+  report: { bg: themed("#fff7ed", "rgba(245, 158, 11, 0.14)"), text: themed("#c2410c", "#fdba74") }
 };
 
 function statusTone(status: string) {
@@ -117,7 +119,7 @@ export function SupportScreen() {
             style={[
               styles.hero,
               platformShadow("0 14px 32px rgba(13,148,136,0.18)", {
-                shadowColor: "#0d9488",
+                shadowColor: "#1d4ed8",
                 shadowOffset: { width: 0, height: 10 },
                 shadowOpacity: 0.16,
                 shadowRadius: 18,
@@ -213,14 +215,14 @@ export function SupportScreen() {
             title={tickets.length === 0 ? "Talep yok" : "Sonuç bulunamadı"}
           />
         ) : (
-          filtered.map((item) => (
+          <TabletColumns>{filtered.map((item) => (
             <TicketCard
               key={item.id}
               expanded={expandedId === item.id}
               item={item}
               onToggle={() => setExpandedId((current) => (current === item.id ? null : item.id))}
             />
-          ))
+          ))}</TabletColumns>
         )}
       </Screen>
 
@@ -280,7 +282,7 @@ const styles = StyleSheet.create({
   hero: {
     borderRadius: 22,
     padding: 18,
-    backgroundColor: "#0d9488",
+    backgroundColor: "#1d4ed8",
     overflow: "hidden",
     gap: 14
   },
@@ -297,8 +299,8 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   heroCopy: { flex: 1, gap: 2 },
-  heroTitle: { fontSize: 20, fontWeight: "800", color: "#fff", letterSpacing: -0.3 },
-  heroSubtitle: { fontSize: 13, color: "rgba(255,255,255,0.86)", fontWeight: "500" },
+  heroTitle: { fontSize: 20, fontWeight: "600", color: "#fff", letterSpacing: -0.3 },
+  heroSubtitle: { fontSize: 13, color: "rgba(255,255,255,0.86)", fontWeight: "400" },
   heroStats: {
     flexDirection: "row",
     alignItems: "center",
@@ -308,8 +310,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8
   },
   heroStat: { flex: 1, alignItems: "center", gap: 2 },
-  heroStatValue: { fontSize: 22, fontWeight: "800", color: "#fff" },
-  heroStatLabel: { fontSize: 11, color: "rgba(255,255,255,0.78)", fontWeight: "600" },
+  heroStatValue: { fontSize: 22, fontWeight: "600", color: "#fff" },
+  heroStatLabel: { fontSize: 11, color: "rgba(255,255,255,0.78)", fontWeight: "500" },
   heroStatDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.2)" },
   heroAddBtn: {
     flexDirection: "row",
@@ -320,7 +322,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingVertical: 13
   },
-  heroAddBtnText: { color: "#0f766e", fontWeight: "800", fontSize: 15 },
+  heroAddBtnText: { color: themed("#1e40af", "#8db1ff"), fontWeight: "600", fontSize: 15 },
   btnPressed: { opacity: 0.92 },
   filtersCard: {
     backgroundColor: colors.surface,
@@ -352,17 +354,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border
   },
-  filterChipActive: { backgroundColor: "#f0fdfa", borderColor: "#0d9488" },
-  filterChipText: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
-  filterChipTextActive: { color: "#0f766e" },
+  filterChipActive: { backgroundColor: themed("#e7efff", "rgba(16, 185, 129, 0.14)"), borderColor: "#1d4ed8" },
+  filterChipText: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
+  filterChipTextActive: { color: themed("#1e40af", "#8db1ff") },
   listHead: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 10
   },
-  listTitle: { fontSize: 15, fontWeight: "800", color: colors.text },
-  listCount: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
+  listTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
+  listCount: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
   card: {
     flexDirection: "row",
     backgroundColor: colors.surface,
@@ -372,7 +374,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     overflow: "hidden"
   },
-  cardPressed: { opacity: 0.94, backgroundColor: "#fafffe" },
+  cardPressed: { opacity: 0.94, backgroundColor: "#f8faff" },
   cardStripe: { width: 4 },
   cardBody: { flex: 1, padding: 14, gap: 10 },
   cardTop: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
@@ -384,14 +386,14 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   cardHeadCopy: { flex: 1, gap: 8 },
-  cardTitle: { fontSize: 16, fontWeight: "800", color: colors.text, lineHeight: 21 },
+  cardTitle: { fontSize: 16, fontWeight: "600", color: colors.text, lineHeight: 21 },
   cardMetaRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   typePill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4 },
-  typePillText: { fontSize: 11, fontWeight: "800" },
+  typePillText: { fontSize: 11, fontWeight: "600" },
   statusPill: { borderRadius: 999, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 4 },
-  statusPillText: { fontSize: 11, fontWeight: "800" },
-  cardContent: { fontSize: 14, lineHeight: 21, color: colors.textMuted, fontWeight: "500" },
+  statusPillText: { fontSize: 11, fontWeight: "600" },
+  cardContent: { fontSize: 14, lineHeight: 21, color: colors.textMuted, fontWeight: "400" },
   cardContentExpanded: { color: colors.text },
-  readMore: { fontSize: 12, fontWeight: "800", color: "#0d9488" },
-  fullDate: { fontSize: 11, color: colors.textMuted, fontWeight: "600" }
+  readMore: { fontSize: 12, fontWeight: "600", color: themed("#1d4ed8", "#8db1ff") },
+  fullDate: { fontSize: 11, color: colors.textMuted, fontWeight: "500" }
 });

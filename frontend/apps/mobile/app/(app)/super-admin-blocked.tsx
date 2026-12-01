@@ -35,10 +35,10 @@ export default function SuperAdminBlockedScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, padding: 24, gap: 16, backgroundColor: colors.background },
-  title: { fontSize: 24, fontWeight: "800", color: colors.text },
+  title: { fontSize: 24, fontWeight: "600", color: colors.text },
   body: { fontSize: 15, lineHeight: 22, color: colors.textMuted },
-  link: { color: colors.accent, fontWeight: "600" },
+  link: { color: colors.accent, fontWeight: "500" },
   meta: { fontSize: 13, color: colors.text },
   btn: { marginTop: 8, backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: "center" },
-  btnText: { color: "#fff", fontWeight: "700" }
+  btnText: { color: "#fff", fontWeight: "600" }
 });

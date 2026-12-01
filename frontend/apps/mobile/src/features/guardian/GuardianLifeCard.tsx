@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import { colors } from "@/shared/theme/colors";
+import { themed } from "@/shared/theme/dynamic";
 
 function mealTypeLabel(value: string) {
   if (value === "breakfast") return "Kahvaltı";
@@ -115,16 +116,16 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 12,
-    backgroundColor: "#fff7ed",
+    backgroundColor: themed("#fff7ed", "rgba(245, 158, 11, 0.14)"),
     alignItems: "center",
     justifyContent: "center"
   },
   copy: { flex: 1, gap: 2 },
-  title: { fontSize: 15, fontWeight: "800", color: colors.text },
+  title: { fontSize: 15, fontWeight: "600", color: colors.text },
   subtitle: { fontSize: 12, color: colors.textMuted },
   item: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, gap: 6 },
   itemHead: { flexDirection: "row", alignItems: "center", gap: 8 },
-  itemTitle: { flex: 1, fontSize: 13, fontWeight: "800", color: colors.text },
+  itemTitle: { flex: 1, fontSize: 13, fontWeight: "600", color: colors.text },
   badge: {
     borderRadius: 999,
     backgroundColor: colors.background,
@@ -133,17 +134,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     fontSize: 10,
-    fontWeight: "900",
+    fontWeight: "700",
     color: colors.warning
   },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   chip: {
     borderRadius: 999,
-    backgroundColor: "#fef2f2",
+    backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"),
     paddingHorizontal: 8,
     paddingVertical: 3,
     fontSize: 10,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.danger
   },
   infoRow: {
@@ -155,6 +156,6 @@ const styles = StyleSheet.create({
     paddingTop: 9
   },
   rowCopy: { flex: 1, gap: 2 },
-  rowTitle: { fontSize: 13, fontWeight: "800", color: colors.text },
-  meta: { fontSize: 11, color: colors.textMuted, fontWeight: "700" }
+  rowTitle: { fontSize: 13, fontWeight: "600", color: colors.text },
+  meta: { fontSize: 11, color: colors.textMuted, fontWeight: "600" }
 });

@@ -12,12 +12,17 @@ import type {
   AnnouncementTemplate,
   AttendanceDayReport,
   AttendanceRecord,
+  AiUsageSummary,
+  AttendanceLessonStatus,
+  HomeworkCheckInput,
+  TeacherSchoolStudent,
   AttendanceSession,
   AuthSession,
   BillingAccount,
   BillingDashboard,
   ClassAttendanceSheet,
   ClassAcademicSummary,
+  CreateHomeworkInput,
   CreatePaymentInput,
   CreatePaymentPlanInput,
   CurrentLesson,
@@ -32,6 +37,12 @@ import type {
   GuidanceSupportPlan,
   GuidanceStudent,
   GeneratedReportFile,
+  GradeHomeworkInput,
+  HomeworkAssignment,
+  HomeworkRoster,
+  HomeworkSubmission,
+  StudentHomeworkItem,
+  StudentProfile,
   GuardianAttendanceRecord,
   GuardianBillingSummary,
   GuardianNotification,
@@ -259,6 +270,9 @@ export const api = {
 
   teacherCalendar: () => request<Lesson[] | null>("/api/v1/teachers/me/calendar").then(asArray),
   teacherStudents: () => request<SchoolStudentRecord[] | null>("/api/v1/teachers/me/students").then(asArray),
+  /** Okul genelinde öğrenci araması (gözlem yazmak için): ad ya da numara. */
+  teacherSchoolStudents: (query: string) =>
+    request<TeacherSchoolStudent[] | null>(`/api/v1/teachers/me/school-students?q=${encodeURIComponent(query)}`).then(asArray),
   currentLesson: () => request<CurrentLesson>("/api/v1/attendance/current-lesson"),
   observations: () => request<Observation[] | null>("/api/v1/observations").then(asArray),
   createAttendanceSession: (lessonId: string) =>
@@ -268,6 +282,9 @@ export const api = {
     }),
   getAttendanceSessionByLesson: (lessonId: string) =>
     request<AttendanceSession>(`/api/v1/attendance/lessons/${lessonId}/session`),
+  /** Dersin bugünkü yoklama özeti (pencereden bağımsız; öğrenci kaydı içermez). */
+  attendanceLessonStatus: (lessonId: string) =>
+    request<AttendanceLessonStatus>(`/api/v1/attendance/lessons/${lessonId}/status`),
   getAttendanceSession: (sessionId: string) =>
     request<AttendanceSession>(`/api/v1/attendance/sessions/${sessionId}`),
   getAttendanceSessionVersion: (sessionId: string) =>
@@ -809,8 +826,60 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload)
     }),
+  aiUsage: () => request<AiUsageSummary>("/api/v1/ai/usage"),
+  aiConversations: () => request<AiConversation[] | null>("/api/v1/ai/conversations").then(asArray),
+  aiConversationMessages: (conversationId: string) =>
+    request<AiMessage[] | null>(`/api/v1/ai/conversations/${conversationId}/messages`).then(asArray),
   confirmAiAction: (actionId: string) =>
     request<{ message: AiMessage }>(`/api/v1/ai/actions/${actionId}/confirm`, { method: "POST", body: "{}" }),
   cancelAiAction: (actionId: string) =>
-    request<void>(`/api/v1/ai/actions/${actionId}/cancel`, { method: "POST", body: "{}" })
+    request<void>(`/api/v1/ai/actions/${actionId}/cancel`, { method: "POST", body: "{}" }),
+
+  // Öğrenci: kimlik her zaman oturumdan gelir, studentId gönderilmez.
+  studentMe: () => request<StudentProfile>("/api/v1/student/me"),
+  studentSchedule: () =>
+    request<{ studentId: string; lessons: Lesson[] | null }>("/api/v1/student/schedule").then((data) => ({
+      ...data,
+      lessons: asArray(data.lessons)
+    })),
+  studentAttendance: () =>
+    request<{ studentId: string; records: GuardianAttendanceRecord[] | null }>("/api/v1/student/attendance").then(
+      (data) => ({ ...data, records: asArray(data.records) })
+    ),
+  studentAcademic: () => request<StudentAcademicSummary>("/api/v1/student/academic"),
+  studentHomework: () => request<StudentHomeworkItem[] | null>("/api/v1/student/homework").then(asArray),
+  submitStudentHomework: (assignmentId: string, content: string) =>
+    request<HomeworkSubmission>(`/api/v1/student/homework/${encodeURIComponent(assignmentId)}/submit`, {
+      method: "POST",
+      body: JSON.stringify({ content })
+    }),
+
+  // Ödev: öğretmen / müdür
+  homeworkAssignments: (classId?: string) =>
+    request<HomeworkAssignment[] | null>(
+      `/api/v1/homework/assignments${classId ? `?classId=${encodeURIComponent(classId)}` : ""}`
+    ).then(asArray),
+  createHomeworkAssignment: (payload: CreateHomeworkInput) =>
+    request<HomeworkAssignment>("/api/v1/homework/assignments", { method: "POST", body: JSON.stringify(payload) }),
+  deleteHomeworkAssignment: (assignmentId: string) =>
+    request<void>(`/api/v1/homework/assignments/${encodeURIComponent(assignmentId)}`, { method: "DELETE" }),
+  /** Ödev kontrolünü kaydeder (tamamlandı / yarım / yapılmadı + not) ve güncel listeyi döndürür. */
+  saveHomeworkChecks: (assignmentId: string, checks: HomeworkCheckInput[]) =>
+    request<HomeworkRoster>(`/api/v1/homework/assignments/${encodeURIComponent(assignmentId)}/checks`, {
+      method: "PATCH",
+      body: JSON.stringify({ checks })
+    }),
+  homeworkRoster: (assignmentId: string) =>
+    request<HomeworkRoster>(`/api/v1/homework/assignments/${encodeURIComponent(assignmentId)}/submissions`).then(
+      (data) => ({ ...data, entries: asArray(data.entries) })
+    ),
+  gradeHomeworkSubmission: (submissionId: string, payload: GradeHomeworkInput) =>
+    request<HomeworkSubmission>(`/api/v1/homework/submissions/${encodeURIComponent(submissionId)}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload)
+    }),
+
+  // Ödev: veli (salt okunur)
+  guardianStudentHomework: (studentId: string) =>
+    request<StudentHomeworkItem[] | null>(`/api/v1/guardian/students/${studentId}/homework`).then(asArray)
 };

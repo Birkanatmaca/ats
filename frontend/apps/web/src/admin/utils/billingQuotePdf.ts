@@ -57,8 +57,8 @@ export async function downloadBillingQuotePdf(quote: BillingQuotePreview) {
   let y = margin;
 
   const [wordmark, mark] = await Promise.all([
-    loadImageDataUrl("/ogta-wordmark.png"),
-    loadImageDataUrl("/ogta-mark.png")
+    loadImageDataUrl("/ogta-logo-light.png"),
+    loadImageDataUrl("/ogta-mark-light.png")
   ]);
 
   if (wordmark) {

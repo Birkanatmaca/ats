@@ -14,6 +14,7 @@ import { Screen } from "@/shared/ui/Screen";
 import { SearchBar } from "@/shared/ui/SearchBar";
 import { platformShadow } from "@/shared/ui/platformShadow";
 import { attendanceLabel } from "@/shared/utils/labels";
+import { themed } from "@/shared/theme/dynamic";
 
 type Status = AttendanceRecord["status"];
 const statuses: Status[] = ["present", "absent", "late", "excused"];
@@ -23,7 +24,7 @@ const statusColors: Record<Status, string> = {
   absent: "#dc2626",
   late: "#d97706",
   excused: colors.accent,
-  unknown: "#94a3b8"
+  unknown: "#8791a8"
 };
 
 function todayIso() {
@@ -148,7 +149,7 @@ export function PrincipalClassAttendanceScreen() {
             style={[
               styles.hero,
               { backgroundColor: tone.bg, borderColor: tone.badge },
-              platformShadow("0 10px 24px rgba(28,53,87,0.08)", {
+              platformShadow("0 10px 24px rgba(29, 78, 216,0.08)", {
                 shadowColor: colors.primary,
                 shadowOffset: { width: 0, height: 6 },
                 shadowOpacity: 0.08,
@@ -255,14 +256,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
-  heroBadgeText: { fontSize: 18, fontWeight: "800" },
+  heroBadgeText: { fontSize: 18, fontWeight: "600" },
   heroCopy: { flex: 1, gap: 3 },
-  heroTitle: { fontSize: 20, fontWeight: "800", color: colors.text },
+  heroTitle: { fontSize: 20, fontWeight: "600", color: colors.text },
   heroSubtitle: { fontSize: 13, color: colors.textMuted },
   heroMeta: { fontSize: 12, color: colors.textMuted, marginTop: 4 },
   info: { fontSize: 13, color: colors.textMuted, marginBottom: 8 },
   ok: { fontSize: 13, color: "#16a34a", marginBottom: 8 },
-  error: { fontSize: 13, color: "#dc2626", marginBottom: 8 },
+  error: { fontSize: 13, color: themed("#dc2626", "#fca5a5"), marginBottom: 8 },
   actions: { flexDirection: "row", gap: 10, marginBottom: 12 },
   secondaryBtn: {
     flex: 1,
@@ -273,7 +274,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: "center"
   },
-  secondaryBtnText: { fontWeight: "700", color: colors.text },
+  secondaryBtnText: { fontWeight: "600", color: colors.text },
   primaryBtn: {
     flex: 1,
     backgroundColor: colors.primary,
@@ -282,7 +283,7 @@ const styles = StyleSheet.create({
     alignItems: "center"
   },
   primaryBtnDisabled: { opacity: 0.55 },
-  primaryBtnText: { fontWeight: "700", color: "#fff" },
+  primaryBtnText: { fontWeight: "600", color: "#fff" },
   readonly: { fontSize: 13, color: colors.textMuted, marginBottom: 12 },
   studentRow: {
     backgroundColor: colors.surface,
@@ -294,7 +295,7 @@ const styles = StyleSheet.create({
     gap: 10
   },
   studentInfo: { gap: 2 },
-  studentName: { fontSize: 15, fontWeight: "700", color: colors.text },
+  studentName: { fontSize: 15, fontWeight: "600", color: colors.text },
   studentNo: { fontSize: 12, color: colors.textMuted },
   statusRow: { flexDirection: "row", gap: 6 },
   statusBtn: {
@@ -307,7 +308,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background
   },
   statusBtnDisabled: { opacity: 0.5 },
-  statusBtnText: { fontSize: 11, fontWeight: "700", color: colors.textMuted },
+  statusBtnText: { fontSize: 11, fontWeight: "600", color: colors.textMuted },
   statusBtnTextActive: { color: "#fff" },
   empty: { fontSize: 14, color: colors.textMuted, textAlign: "center", marginTop: 20 }
 });

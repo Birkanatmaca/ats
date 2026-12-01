@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	schooldomain "ots/backend/internal/domain/school"
 	"strings"
 	"time"
 
@@ -23,6 +24,7 @@ import (
 	pushapp "ots/backend/internal/app/push"
 	schedulingapp "ots/backend/internal/app/scheduling"
 	schoolapp "ots/backend/internal/app/school"
+	studentapp "ots/backend/internal/app/student"
 	studentimportapp "ots/backend/internal/app/studentimport"
 	superadminapp "ots/backend/internal/app/superadmin"
 	transportapp "ots/backend/internal/app/transport"
@@ -40,6 +42,7 @@ import (
 
 func main() {
 	cfg := config.Load()
+	schooldomain.SetSuspendedModules(cfg.SuspendedModules)
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.LogLevel}))
 	jwtIssuer := platformauth.NewJWT(cfg.JWTSecret, 8*time.Hour, 7*24*time.Hour)
 
@@ -64,6 +67,7 @@ func main() {
 	var studentImportRepo studentimportapp.Repository = memoryStore
 	var auditWriter middleware.AuditWriter = memoryStore.RecordOperationalAudit
 	var homeworkRepo homeworkapp.Repository = memory.NewSeededHomeworkStore(memoryStore, time.Now)
+	var studentRepo studentapp.Repository = memoryStore
 
 	postgresStore, err := postgres.NewStore(context.Background(), cfg.DatabaseURL, time.Now)
 	if err != nil {
@@ -96,6 +100,7 @@ func main() {
 		announcementRepo = postgresStore
 		studentImportRepo = postgresStore
 		homeworkRepo = postgresStore
+		studentRepo = postgresStore
 		auditWriter = postgresStore.RecordOperationalAudit
 		logger.Info("postgres repository connected")
 		applied, migrateErr := migrate.Apply(context.Background(), cfg.DatabaseURL, logger)
@@ -173,6 +178,7 @@ func main() {
 		Guardian:      guardianapp.NewService(guardianRepo),
 		Guidance:      guidanceapp.NewService(guidanceRepo),
 		Homework:      homeworkService,
+		Student:       studentapp.NewService(studentRepo),
 		Dashboard:     dashboardapp.NewService(dashboardRepo),
 		SuperAdmin:    superadminapp.NewService(superAdminRepo),
 		Billing:       billingService,
@@ -268,6 +274,8 @@ func main() {
 		middleware.Logger(logger),
 		middleware.CORS(cfg.CORSAllowedOrigins),
 		middleware.JWTAuth(jwtIssuer),
+		middleware.SuspendedModules(),
+		middleware.StudentAccess(),
 		middleware.AIRateLimit(cfg.AIMessagesPerMinute),
 	}
 	if postgresStore != nil {

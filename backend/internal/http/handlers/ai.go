@@ -17,6 +17,7 @@ func (h *Handler) registerAIRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/ai/conversations", h.createAIConversation)
 	mux.HandleFunc("GET /api/v1/ai/conversations", h.listAIConversations)
 	mux.HandleFunc("GET /api/v1/ai/conversations/{id}", h.getAIConversation)
+	mux.HandleFunc("GET /api/v1/ai/conversations/{id}/messages", h.listAIConversationMessages)
 	mux.HandleFunc("POST /api/v1/ai/conversations/{id}/messages", h.sendAIMessage)
 	mux.HandleFunc("POST /api/v1/ai/conversations/{id}/messages:stream", h.streamAIMessage)
 	mux.HandleFunc("GET /api/v1/ai/actions/{id}", h.getAIAction)
@@ -89,6 +90,28 @@ func (h *Handler) listAIConversations(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, items, nil)
+}
+
+// listAIConversationMessages kullanıcının kendi konuşmasının mesaj geçmişini döndürür.
+func (h *Handler) listAIConversationMessages(w http.ResponseWriter, r *http.Request) {
+	principal, ok := requirePrincipal(w, r)
+	if !ok {
+		return
+	}
+	if h.ai == nil {
+		httpx.WriteError(w, http.StatusServiceUnavailable, "AI_UNAVAILABLE", "ogta.ai servisi henüz etkin değil.", nil)
+		return
+	}
+	messages, err := h.ai.ConversationMessages(r.Context(), principal, r.PathValue("id"))
+	if errors.Is(err, aiapp.ErrConversationNotFound) {
+		httpx.WriteError(w, http.StatusNotFound, "AI_CONVERSATION_NOT_FOUND", "Konuşma bulunamadı.", nil)
+		return
+	}
+	if err != nil {
+		httpx.WriteError(w, http.StatusInternalServerError, "AI_MESSAGES_FAILED", "Mesajlar alınamadı.", nil)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, messages, nil)
 }
 
 func (h *Handler) getAIConversation(w http.ResponseWriter, r *http.Request) {

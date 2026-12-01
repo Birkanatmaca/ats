@@ -27,9 +27,9 @@ export const features = [
   },
   {
     icon: "guidance" as const,
-    title: "Rehberlik & gözlem modülü",
+    title: "Gözlem modülü",
     description:
-      "Öğrenci gözlemleri yapılandırılmış biçimde toplanır; risk sinyalleri, takip planları ve rehberlik notları için güvenilir veri oluşur."
+      "Öğrenci gözlemleri yapılandırılmış biçimde toplanır; desteğe ihtiyacı olan öğrenci erken fark edilir."
   },
   {
     icon: "guardian" as const,
@@ -81,7 +81,7 @@ export const pricingPlans = [
     featured: true,
     features: [
       "Starter'daki tüm özellikler",
-      "Gözlem & rehberlik modülü",
+      "Gözlem modülü",
       "SMS bildirimleri",
       "ogta.ai standart kota"
     ]

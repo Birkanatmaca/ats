@@ -37,7 +37,8 @@ export function InstitutionsListPage({
   const activeCount = institutions.filter((item) => item.status === "active").length;
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<(typeof STATUS_FILTERS)[number]["id"]>("all");
-  const [showCreate, setShowCreate] = useState(false);
+  // Üst çubuktaki "Yeni kurum" düğmesi bu sayfayı ?yeni=1 ile açar.
+  const [showCreate, setShowCreate] = useState(() => new URLSearchParams(window.location.search).get("yeni") === "1");
   const [createForm, setCreateForm] = useState({ name: "", plan: "MVP", timezone: "Europe/Istanbul" });
   const [saving, setSaving] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -63,7 +64,7 @@ export function InstitutionsListPage({
       setCreateForm({ name: "", plan: "MVP", timezone: "Europe/Istanbul" });
       setShowCreate(false);
       await onRefresh();
-      navigate(`/admin/institutions/${created.id}`);
+      navigate(`/securityadmin/institutions/${created.id}`);
     } catch (createErr) {
       setCreateError(createErr instanceof Error ? createErr.message : "Kurum oluşturulamadı.");
     } finally {
@@ -144,7 +145,7 @@ export function InstitutionsListPage({
           {visible.map((institution) => {
             const variant = planVariant(institution.plan);
             return (
-              <Link key={institution.id} className={`inst-card inst-card--${variant}`} to={`/admin/institutions/${institution.id}`}>
+              <Link key={institution.id} className={`inst-card inst-card--${variant}`} to={`/securityadmin/institutions/${institution.id}`}>
                 <div className="inst-card-top">
                   <span className="inst-avatar">{initials(institution.name)}</span>
                   <div className="inst-card-badges">

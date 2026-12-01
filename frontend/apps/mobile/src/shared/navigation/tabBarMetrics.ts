@@ -1,12 +1,18 @@
+/** Alt çubuğun (güvenli alan hariç) yüksekliği. */
 export const TAB_BAR_HEIGHT = 62;
-export const TAB_BAR_FLOAT_GAP = 12;
-export const TAB_BAR_HORIZONTAL_INSET = 16;
-export const TAB_BAR_CENTER_CIRCLE = 76;
-export const TAB_BAR_CENTER_SLOT = 88;
-/** Yuvarlağın bar üstünden dışarı taşan kısmı (container yüksekliğine eklenmez) */
-export const TAB_BAR_CENTER_OVERHANG = TAB_BAR_CENTER_CIRCLE / 2 - 2;
+/** Ortadaki merkez düğmenin çapı. */
+export const TAB_BAR_HUB_SIZE = 60;
+/** Düğme merkezinin çubuğun üst kenarından aşağı uzaklığı: büyüdükçe düğme çentiğe gömülür. */
+export const TAB_BAR_NOTCH_CY = 13;
+/** Düğmenin çubuğun üst kenarından yukarı taşan kısmı. */
+export const TAB_BAR_HUB_RISE = TAB_BAR_HUB_SIZE / 2 - TAB_BAR_NOTCH_CY;
 
-/** İçerik için tab bar üstünde bırakılacak boşluk */
+/** Çubuğun altında bırakılan boşluk (ana ekran çizgisi olan cihazlarda güvenli alan). */
+export function tabBarBottomPad(safeBottom = 0): number {
+  return Math.max(safeBottom - 6, 10);
+}
+
+/** İçerik için alt çubuğun üstünde bırakılacak boşluk. */
 export function tabBarClearance(safeBottom = 0): number {
-  return safeBottom + TAB_BAR_FLOAT_GAP + TAB_BAR_HEIGHT + 8;
+  return TAB_BAR_HEIGHT + tabBarBottomPad(safeBottom) + TAB_BAR_HUB_RISE + 6;
 }

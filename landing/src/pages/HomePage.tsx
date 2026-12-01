@@ -1,11 +1,18 @@
 import { useEffect } from "react";
-import { Hero } from "../components/Hero";
-import { RoleShowcaseSection } from "../components/RoleShowcaseSection";
-import { Features } from "../components/Features";
-import { OgtaAiSection } from "../components/OgtaAiSection";
-import { SeoDiscoverSection } from "../components/SeoDiscoverSection";
+import {
+  HomeAi,
+  HomeCta,
+  HomeFeatures,
+  HomeHero,
+  HomeJourney,
+  HomeManifesto,
+  HomeRoles,
+  HomeSolutions,
+  HomeStats
+} from "../components/home/HomeSections";
 import { PageSeo } from "../components/PageSeo";
 import { SEO } from "../lib/seo";
+import "../styles/home.css";
 
 export function HomePage() {
   useEffect(() => {
@@ -23,12 +30,16 @@ export function HomePage() {
   return (
     <>
       <PageSeo description={SEO.description} path="/" title={SEO.title} />
-      <main>
-        <Hero />
-        <RoleShowcaseSection />
-        <Features />
-        <SeoDiscoverSection />
-        <OgtaAiSection />
+      <main className="lp-home">
+        <HomeHero />
+        <HomeManifesto />
+        <HomeRoles />
+        <HomeJourney />
+        <HomeFeatures />
+        <HomeStats />
+        <HomeAi />
+        <HomeSolutions />
+        <HomeCta />
       </main>
     </>
   );

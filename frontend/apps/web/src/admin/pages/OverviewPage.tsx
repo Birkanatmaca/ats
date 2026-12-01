@@ -19,10 +19,10 @@ import "./OverviewPage.css";
 const OPEN_TICKET_STATUSES = new Set(["open", "in_review", "planned"]);
 const CHART_TOOLTIP = {
   borderRadius: 10,
-  border: "1px solid #e2e8f0",
+  border: "1px solid #e0e0e0",
   background: "#fff",
-  color: "#0f172a",
-  boxShadow: "0 8px 24px rgba(15, 23, 42, 0.08)"
+  color: "#242424",
+  boxShadow: "0 8px 24px rgba(0, 0, 0, 0.08)"
 };
 
 function formatActivity(value?: string) {
@@ -89,7 +89,7 @@ export function OverviewPage({
       </header>
 
       <div className="ov-kpi-grid">
-        <Link className="ov-kpi" to="/admin/institutions">
+        <Link className="ov-kpi" to="/securityadmin/institutions">
           <div className="ov-kpi-icon">
             <Building2 size={18} />
           </div>
@@ -97,7 +97,7 @@ export function OverviewPage({
           <strong>{institutionCount}</strong>
           <small>{institutions.filter((item) => item.status === "active").length} aktif tenant</small>
         </Link>
-        <Link className="ov-kpi" to="/admin/users">
+        <Link className="ov-kpi" to="/securityadmin/users">
           <div className="ov-kpi-icon ov-kpi-icon--violet">
             <UsersRound size={18} />
           </div>
@@ -105,7 +105,7 @@ export function OverviewPage({
           <strong>{userCount}</strong>
           <small>{pendingPassword > 0 ? `${pendingPassword} ilk giriş bekliyor` : "Aktif hesaplar"}</small>
         </Link>
-        <Link className="ov-kpi" to="/admin/support">
+        <Link className="ov-kpi" to="/securityadmin/support">
           <div className="ov-kpi-icon ov-kpi-icon--amber">
             <Headset size={18} />
           </div>
@@ -138,15 +138,15 @@ export function OverviewPage({
                 <AreaChart data={usage} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
                   <defs>
                     <linearGradient id="ovUsageFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#2563eb" stopOpacity={0.2} />
-                      <stop offset="100%" stopColor="#2563eb" stopOpacity={0.02} />
+                      <stop offset="0%" stopColor="#5b5fc7" stopOpacity={0.2} />
+                      <stop offset="100%" stopColor="#5b5fc7" stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#eef2f7" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={{ stroke: "#e2e8f0" }} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#64748b" }} axisLine={{ stroke: "#e2e8f0" }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#ebebeb" />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#616161" }} axisLine={{ stroke: "#e0e0e0" }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#616161" }} axisLine={{ stroke: "#e0e0e0" }} />
                   <Tooltip contentStyle={CHART_TOOLTIP} />
-                  <Area type="monotone" dataKey="value" stroke="#2563eb" strokeWidth={2} fill="url(#ovUsageFill)" name="İşlem" />
+                  <Area type="monotone" dataKey="value" stroke="#5b5fc7" strokeWidth={2} fill="url(#ovUsageFill)" name="İşlem" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -175,12 +175,12 @@ export function OverviewPage({
                 <span>Kurumlar</span>
                 <h2>Son hareket</h2>
               </div>
-              <Link to="/admin/institutions">Tümü</Link>
+              <Link to="/securityadmin/institutions">Tümü</Link>
             </div>
             <ul className="ov-list">
               {recentInstitutions.map((institution) => (
                 <li key={institution.id}>
-                  <Link className="ov-row" to={`/admin/institutions/${institution.id}`}>
+                  <Link className="ov-row" to={`/securityadmin/institutions/${institution.id}`}>
                     <span className="ov-avatar">{initials(institution.name)}</span>
                     <div>
                       <strong>{institution.name}</strong>
@@ -203,7 +203,7 @@ export function OverviewPage({
                 <span>Dağılım</span>
                 <h2>Roller</h2>
               </div>
-              <Link to="/admin/users">Tümü</Link>
+              <Link to="/securityadmin/users">Tümü</Link>
             </div>
             <ul className="ov-roles">
               {roleRows.map(([role, count]) => (
@@ -227,7 +227,7 @@ export function OverviewPage({
               <span>Destek</span>
               <h2>Açık talepler</h2>
             </div>
-            <Link to="/admin/support">Tümü</Link>
+            <Link to="/securityadmin/support">Tümü</Link>
           </div>
           {openTickets.length > 0 ? (
             <ul className="ov-list">

@@ -21,7 +21,7 @@ import type { NotificationPreferences } from "@/shared/api/types";
 import { useAuth } from "@/shared/auth/AuthContext";
 import { roleLabels } from "@/shared/auth/roleRoutes";
 import { countPendingOfflineDrafts, clearOfflineQueueForSession } from "@/features/teacher/offline/storage";
-import { colors } from "@/shared/theme/colors";
+import { colors, roleColors } from "@/shared/theme/colors";
 import { DetailBackBar } from "@/shared/ui/DetailBackBar";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
@@ -29,6 +29,7 @@ import { Screen } from "@/shared/ui/Screen";
 import { platformShadow } from "@/shared/ui/platformShadow";
 import { canRegisterPushOnPlatform } from "@/shared/push/pushPlatform";
 import { pickProfileAvatarFromCamera, pickProfileAvatarFromLibrary } from "@/shared/utils/pickProfileAvatar";
+import { themed } from "@/shared/theme/dynamic";
 
 function profileInitials(fullName: string) {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
@@ -37,19 +38,9 @@ function profileInitials(fullName: string) {
   return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
 }
 
-function heroColorForRole(role?: string) {
-  switch (role) {
-    case "teacher":
-      return "#059669";
-    case "principal":
-      return "#2563eb";
-    case "guidance":
-      return "#7c3aed";
-    case "guardian":
-      return "#0891b2";
-    default:
-      return colors.primary;
-  }
+/** Profil başlığı her rolde marka mavisidir. */
+function heroColorForRole(_role?: string) {
+  return colors.primary;
 }
 
 function statusLabel(status: string) {
@@ -59,8 +50,8 @@ function statusLabel(status: string) {
 }
 
 function statusTone(status: string) {
-  if (status === "active") return { bg: "#ecfdf5", border: "#a7f3d0", text: "#047857" };
-  return { bg: "#fef2f2", border: "#fecaca", text: "#b91c1c" };
+  if (status === "active") return { bg: themed("#ecfdf5", "rgba(16, 185, 129, 0.14)"), border: themed("#a7f3d0", "rgba(16, 185, 129, 0.4)"), text: themed("#047857", "#6ee7b7") };
+  return { bg: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"), border: themed("#fecaca", "rgba(239, 68, 68, 0.4)"), text: themed("#b91c1c", "#fca5a5") };
 }
 
 export function ProfileScreen() {
@@ -82,7 +73,7 @@ export function ProfileScreen() {
   const pushTestMut = useMutation({
     mutationFn: () =>
       api.pushTest({
-        title: "OGTAŞIS test bildirimi",
+        title: "OGTA test bildirimi",
         body: "Push bildirimleri bu cihazda çalışıyor."
       }),
     onSuccess: (result) => {
@@ -167,7 +158,7 @@ export function ProfileScreen() {
               style={[
                 styles.hero,
                 { backgroundColor: heroColor },
-                platformShadow("0 14px 32px rgba(28,53,87,0.18)", {
+                platformShadow("0 14px 32px rgba(29, 78, 216,0.18)", {
                   shadowColor: heroColor,
                   shadowOffset: { width: 0, height: 10 },
                   shadowOpacity: 0.2,
@@ -287,6 +278,8 @@ export function ProfileScreen() {
                   onChange={(value) => prefsMut.mutate({ announcements: value })}
                   value={prefsQ.data?.announcements ?? true}
                 />
+                {role !== "student" ? (
+                  <>
                 <PreferenceRow
                   disabled={prefsMut.isPending}
                   label="Destek talepleri"
@@ -299,12 +292,16 @@ export function ProfileScreen() {
                   onChange={(value) => prefsMut.mutate({ guidance: value })}
                   value={prefsQ.data?.guidance ?? true}
                 />
+                  </>
+                ) : null}
                 <PreferenceRow
                   disabled={prefsMut.isPending}
                   label="Program güncellemeleri"
                   onChange={(value) => prefsMut.mutate({ schedule: value })}
                   value={prefsQ.data?.schedule ?? true}
                 />
+                {role !== "student" ? (
+                  <>
                 <PreferenceRow
                   disabled={prefsMut.isPending}
                   label="Servis bildirimleri"
@@ -317,6 +314,8 @@ export function ProfileScreen() {
                   onChange={(value) => prefsMut.mutate({ billing: value })}
                   value={prefsQ.data?.billing ?? true}
                 />
+                  </>
+                ) : null}
               </View>
             )}
             {canSendTestPush ? (
@@ -438,10 +437,10 @@ const styles = StyleSheet.create({
     overflow: "hidden"
   },
   heroAvatarImage: { width: "100%", height: "100%" },
-  avatarText: { color: "#fff", fontSize: 26, fontWeight: "800", letterSpacing: -0.5 },
+  avatarText: { color: "#fff", fontSize: 26, fontWeight: "600", letterSpacing: -0.5 },
   heroCopy: { flex: 1, gap: 6 },
-  heroName: { fontSize: 22, fontWeight: "800", color: "#fff", letterSpacing: -0.3 },
-  heroRole: { fontSize: 14, color: "rgba(255,255,255,0.88)", fontWeight: "600" },
+  heroName: { fontSize: 22, fontWeight: "600", color: "#fff", letterSpacing: -0.3 },
+  heroRole: { fontSize: 14, color: "rgba(255,255,255,0.88)", fontWeight: "500" },
   statusPill: {
     alignSelf: "flex-start",
     flexDirection: "row",
@@ -452,7 +451,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5
   },
-  statusPillText: { fontSize: 11, fontWeight: "800" },
+  statusPillText: { fontSize: 11, fontWeight: "600" },
   sectionCard: {
     backgroundColor: colors.surface,
     borderRadius: 18,
@@ -463,7 +462,7 @@ const styles = StyleSheet.create({
     marginBottom: 12
   },
   sectionHead: { flexDirection: "row", alignItems: "center", gap: 8 },
-  sectionTitle: { fontSize: 15, fontWeight: "800", color: colors.text },
+  sectionTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
   prefList: { gap: 4 },
   prefRow: {
     flexDirection: "row",
@@ -473,7 +472,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border
   },
-  prefLabel: { fontSize: 14, fontWeight: "600", color: colors.text },
+  prefLabel: { fontSize: 14, fontWeight: "500", color: colors.text },
   testPushBtn: {
     marginTop: 8,
     flexDirection: "row",
@@ -485,7 +484,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 14
   },
-  testPushBtnText: { color: "#fff", fontSize: 13, fontWeight: "800" },
+  testPushBtnText: { color: "#fff", fontSize: 13, fontWeight: "600" },
   photoBlock: {
     flexDirection: "row",
     alignItems: "center",
@@ -510,16 +509,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
-  photoFallbackText: { color: "#fff", fontSize: 22, fontWeight: "800" },
+  photoFallbackText: { color: "#fff", fontSize: 22, fontWeight: "600" },
   photoLoading: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: "rgba(15,23,42,0.45)",
+    backgroundColor: "rgba(0,0,0,0.45)",
     alignItems: "center",
     justifyContent: "center"
   },
   photoCopy: { flex: 1, gap: 6 },
-  photoTitle: { fontSize: 14, fontWeight: "800", color: colors.text },
-  photoHint: { fontSize: 12, lineHeight: 17, color: colors.textMuted, fontWeight: "500" },
+  photoTitle: { fontSize: 14, fontWeight: "600", color: colors.text },
+  photoHint: { fontSize: 12, lineHeight: 17, color: colors.textMuted, fontWeight: "400" },
   photoActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 2 },
   photoBtn: {
     flexDirection: "row",
@@ -536,14 +535,14 @@ const styles = StyleSheet.create({
     borderColor: colors.border
   },
   photoBtnGhost: {
-    backgroundColor: "#fef2f2",
+    backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"),
     borderWidth: 1,
-    borderColor: "#fecaca"
+    borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)")
   },
   photoBtnPressed: { opacity: 0.88 },
-  photoBtnPrimaryText: { color: "#fff", fontSize: 12, fontWeight: "800" },
-  photoBtnSecondaryText: { color: colors.accent, fontSize: 12, fontWeight: "800" },
-  photoBtnGhostText: { color: colors.danger, fontSize: 12, fontWeight: "800" },
+  photoBtnPrimaryText: { color: "#fff", fontSize: 12, fontWeight: "600" },
+  photoBtnSecondaryText: { color: colors.accent, fontSize: 12, fontWeight: "600" },
+  photoBtnGhostText: { color: colors.danger, fontSize: 12, fontWeight: "600" },
   infoGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   infoTile: {
     width: "48%",
@@ -564,9 +563,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
-  infoTileLabel: { fontSize: 11, fontWeight: "700", color: colors.textMuted, textTransform: "uppercase", letterSpacing: 0.3 },
-  infoTileValue: { fontSize: 14, fontWeight: "700", color: colors.text, lineHeight: 18 },
-  errorText: { fontSize: 13, color: colors.danger, fontWeight: "700" },
+  infoTileLabel: { fontSize: 11, fontWeight: "600", color: colors.textMuted, textTransform: "uppercase", letterSpacing: 0.3 },
+  infoTileValue: { fontSize: 14, fontWeight: "600", color: colors.text, lineHeight: 18 },
+  errorText: { fontSize: 13, color: colors.danger, fontWeight: "600" },
   logoutCard: {
     backgroundColor: colors.surface,
     borderRadius: 18,
@@ -581,16 +580,16 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 14
   },
-  logoutBtnPressed: { backgroundColor: "#fff5f5" },
+  logoutBtnPressed: { backgroundColor: themed("#fff5f5", "rgba(239, 68, 68, 0.14)") },
   logoutIconWrap: {
     width: 42,
     height: 42,
     borderRadius: 14,
-    backgroundColor: "#fef2f2",
+    backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"),
     alignItems: "center",
     justifyContent: "center"
   },
   logoutCopy: { flex: 1, gap: 2 },
-  logoutTitle: { fontSize: 15, fontWeight: "800", color: colors.danger },
-  logoutHint: { fontSize: 12, color: colors.textMuted, fontWeight: "500" }
+  logoutTitle: { fontSize: 15, fontWeight: "600", color: colors.danger },
+  logoutHint: { fontSize: 12, color: colors.textMuted, fontWeight: "400" }
 });

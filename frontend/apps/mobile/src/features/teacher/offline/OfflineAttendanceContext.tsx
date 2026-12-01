@@ -201,7 +201,7 @@ export function OfflineAttendanceProvider({ children }: { children: ReactNode })
                   syncStatus: "synced",
                   baseVersion: recordsVersion(session.records)
                 });
-            await persistDrafts(upsertDraftInQueue(currentDrafts, { ...nextDraft, sessionId: session.id }));
+            await persistDrafts(upsertDraftInQueue(currentDrafts, { ...nextDraft, sessionId: session.id, serverFinalizedAt: session.finalizedAt ?? undefined }));
           }
         });
         for (const lesson of pendingLessons) {
@@ -232,7 +232,7 @@ export function OfflineAttendanceProvider({ children }: { children: ReactNode })
             syncStatus: "synced",
             baseVersion: recordsVersion(opened.records)
           });
-      await persistDrafts(upsertDraftInQueue(currentDrafts, { ...nextDraft, sessionId: opened.id }));
+      await persistDrafts(upsertDraftInQueue(currentDrafts, { ...nextDraft, sessionId: opened.id, serverFinalizedAt: opened.finalizedAt ?? undefined }));
     },
     [enabled, persistDrafts, teacherId, tenantId]
   );

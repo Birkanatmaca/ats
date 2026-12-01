@@ -1,0 +1,393 @@
+{
+  "updated": "30 Kasım 2026",
+  "pages": [
+    {
+      "path": "/gizlilik-politikasi",
+      "navLabel": "Gizlilik Politikası",
+      "title": "Gizlilik Politikası",
+      "description": "OGTA web sitesi, web paneli ve mobil uygulamalarında kişisel verilerin nasıl toplandığını, kullanıldığını ve korunduğunu açıklar.",
+      "intro": "Bu politika; ogtasis.com web sitesini, panel.ogtasis.com web panelini ve OGTA mobil uygulamalarını (iOS ve Android) kapsar. OGTA; okulların öğrenci, öğretmen ve velileriyle çalışmasını kolaylaştıran bir okul yönetim platformudur.",
+      "sections": [
+        {
+          "heading": "Kimin verisi, kimin sorumluluğunda?",
+          "paragraphs": [
+            "OGTA'yı kullanan her okul, kendi öğrenci, veli ve çalışan verileri bakımından veri sorumlusudur. OGTA bu verileri okul adına ve okulun talimatlarıyla işleyen veri işleyen konumundadır.",
+            "Web sitemizdeki iletişim ve demo formları ile doğrudan bize ilettiğiniz bilgiler bakımından veri sorumlusu OGTA Platform'dur."
+          ]
+        },
+        {
+          "heading": "Topladığımız veriler",
+          "items": [
+            "Hesap bilgileri: ad soyad, e-posta adresi, rol (öğrenci, veli, öğretmen, rehberlik, yönetici, şoför), bağlı olunan okul ve sınıf.",
+            "Okul yaşamına ilişkin kayıtlar: yoklama ve devamsızlık, ders programı, ödevler ve teslimler, notlar ve değerlendirmeler, duyurular.",
+            "Rehberlik ve gözlem notları: yalnızca yetkili okul personelinin girdiği ve görebildiği kayıtlar.",
+            "Servis takibi: okul servis hizmetini kullanıyorsa, sefer sırasında şoför uygulamasından alınan araç konumu.",
+            "Cihaz ve kullanım verileri: bildirim göndermek için cihaz belirteci, uygulama sürümü, işletim sistemi, hata kayıtları ve güvenlik amaçlı işlem kayıtları.",
+            "İletişim formu: ad soyad, kurum adı, e-posta, telefon ve mesajınız."
+          ]
+        },
+        {
+          "heading": "Verileri ne için kullanıyoruz?",
+          "items": [
+            "Hizmeti sunmak: giriş yapmanızı sağlamak, size ait ders, ödev, not ve duyuruları göstermek.",
+            "Bilgilendirmek: devamsızlık, ödev ve duyuru bildirimlerini ilgili kişiye iletmek.",
+            "Güvenliği sağlamak: yetkisiz erişimi önlemek, kötüye kullanımı tespit etmek, denetim kaydı tutmak.",
+            "Hizmeti iyileştirmek: hataları gidermek ve performansı ölçmek.",
+            "Yasal yükümlülükleri yerine getirmek."
+          ],
+          "paragraphs": ["Verilerinizi reklam amacıyla kullanmıyor, üçüncü taraflara satmıyor ve reklam ağlarıyla paylaşmıyoruz."]
+        },
+        {
+          "heading": "Verileri kimlerle paylaşıyoruz?",
+          "items": [
+            "Okulunuz: hesabınız okulunuz tarafından açılır; okulun yetkili personeli rolüne uygun verileri görür.",
+            "Veliler: yalnızca kendi öğrencisine ait bilgileri görür.",
+            "Altyapı sağlayıcıları: barındırma, yedekleme ve e-posta gönderimi için çalıştığımız hizmet sağlayıcılar.",
+            "Bildirim hizmetleri: anlık bildirim göndermek için Apple (APNs), Google (Firebase Cloud Messaging) ve Expo bildirim altyapısı.",
+            "Yapay zekâ sağlayıcısı: okul ogta.ai asistanını etkinleştirmişse, asistana yazılan istekler yanıt üretmek için sözleşmeli yapay zekâ sağlayıcısına iletilir.",
+            "Yetkili kurumlar: yasal bir zorunluluk bulunduğunda."
+          ]
+        },
+        {
+          "heading": "Uygulama izinleri",
+          "items": [
+            "Bildirimler: devamsızlık, ödev ve duyuru bildirimleri için. İzin vermezseniz uygulamayı kullanmaya devam edebilirsiniz.",
+            "Konum: yalnızca şoför rolünde, sefer sırasında servis konumunu paylaşmak için.",
+            "Fotoğraflar ve kamera: yalnızca siz profil fotoğrafı ya da belge eklemek istediğinizde."
+          ]
+        },
+        {
+          "heading": "Verileri ne kadar saklıyoruz?",
+          "paragraphs": [
+            "Okula ait veriler, okul ile aramızdaki sözleşme süresince saklanır. Sözleşme sona erdiğinde veriler okulun talebine göre iade edilir ya da silinir. Yasal saklama yükümlülüğü bulunan kayıtlar ilgili süre boyunca tutulur.",
+            "İletişim formu üzerinden gelen talepler, talebin sonuçlandırılması ve olası uyuşmazlıklar için gerekli süre boyunca saklanır."
+          ]
+        },
+        {
+          "heading": "Güvenlik",
+          "paragraphs": [
+            "Veriler aktarım sırasında şifrelenir (HTTPS). Her okulun verisi diğer okullardan ayrı tutulur; kullanıcılar yalnızca rolünün izin verdiği kayıtlara erişebilir. Hassas işlemler denetim kaydına yazılır."
+          ]
+        },
+        {
+          "heading": "Haklarınız",
+          "paragraphs": [
+            "6698 sayılı Kişisel Verilerin Korunması Kanunu'nun 11. maddesi kapsamında; verilerinizin işlenip işlenmediğini öğrenme, bilgi talep etme, düzeltilmesini ya da silinmesini isteme ve işlemeye itiraz etme haklarına sahipsiniz.",
+            "Okul kayıtlarınıza ilişkin taleplerinizi öncelikle okulunuza iletmeniz gerekir. Bize doğrudan da ulaşabilirsiniz; talebinizi ilgili okula yönlendirir ve en geç 30 gün içinde yanıtlarız."
+          ]
+        },
+        {
+          "heading": "Hesabın silinmesi",
+          "paragraphs": ["Hesabınızın ve ilişkili verilerin silinmesini nasıl isteyebileceğiniz Hesap Silme sayfasında adım adım anlatılmıştır."]
+        },
+        {
+          "heading": "Değişiklikler ve iletişim",
+          "paragraphs": [
+            "Bu politikayı güncellediğimizde yeni sürüm bu sayfada yayımlanır ve sayfanın başındaki tarih değişir. Önemli değişiklikleri uygulama içinden ya da e-postayla duyururuz.",
+            "Sorularınız için: info@ogtasis.com"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/kvkk-aydinlatma-metni",
+      "navLabel": "KVKK Aydınlatma Metni",
+      "title": "KVKK Aydınlatma Metni",
+      "description": "6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında OGTA Platform tarafından hazırlanan aydınlatma metni.",
+      "intro": "Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun (KVKK) 10. maddesi uyarınca kişisel verilerinizin işlenmesine ilişkin sizi bilgilendirmek amacıyla hazırlanmıştır.",
+      "sections": [
+        {
+          "heading": "Veri sorumlusu",
+          "paragraphs": [
+            "Web sitemiz, iletişim ve demo formları ile doğrudan bizimle kurduğunuz ilişki bakımından veri sorumlusu OGTA Platform'dur.",
+            "OGTA'yı kullanan okulların öğrenci, veli ve çalışanlarına ait veriler bakımından veri sorumlusu ilgili okuldur; OGTA Platform bu verileri okul adına işleyen veri işleyendir. Bu kapsamdaki aydınlatma yükümlülüğü okula aittir."
+          ]
+        },
+        {
+          "heading": "İşlenen kişisel veriler",
+          "items": [
+            "Kimlik: ad, soyad, okul numarası.",
+            "İletişim: e-posta adresi, telefon numarası.",
+            "Eğitim: sınıf, ders programı, yoklama, ödev, not ve değerlendirme kayıtları.",
+            "İşlem güvenliği: giriş kayıtları, IP adresi, cihaz bilgisi, bildirim belirteci.",
+            "Lokasyon: yalnızca servis şoförleri için, sefer sırasında araç konumu."
+          ]
+        },
+        {
+          "heading": "İşleme amaçları",
+          "items": [
+            "Okul yönetim hizmetinin sunulması ve sözleşmenin ifası.",
+            "Öğrenci, veli ve okul arasındaki bilgilendirme süreçlerinin yürütülmesi.",
+            "Bilgi güvenliği süreçlerinin yürütülmesi ve yetkisiz erişimin önlenmesi.",
+            "Talep ve şikâyetlerin takibi.",
+            "Mevzuattan kaynaklanan yükümlülüklerin yerine getirilmesi."
+          ]
+        },
+        {
+          "heading": "Hukuki sebepler",
+          "paragraphs": [
+            "Kişisel verileriniz; KVKK'nın 5. maddesinde yer alan bir sözleşmenin kurulması veya ifasıyla doğrudan ilgili olması, veri sorumlusunun hukuki yükümlülüğünü yerine getirmesi, bir hakkın tesisi, kullanılması veya korunması ve ilgili kişinin temel hak ve özgürlüklerine zarar vermemek kaydıyla meşru menfaat hukuki sebeplerine dayanılarak; gerekli hâllerde açık rızanıza dayanılarak işlenir."
+          ]
+        },
+        {
+          "heading": "Toplama yöntemi",
+          "paragraphs": [
+            "Veriler; okul tarafından sisteme girilmesi, web paneli ve mobil uygulamaların kullanımı, web sitemizdeki formlar ve e-posta yoluyla, otomatik ya da kısmen otomatik yöntemlerle toplanır."
+          ]
+        },
+        {
+          "heading": "Aktarım",
+          "paragraphs": [
+            "Verileriniz; hizmetin sunulması için çalıştığımız barındırma, e-posta ve bildirim altyapısı sağlayıcılarına, okulun etkinleştirmesi hâlinde yapay zekâ hizmet sağlayıcısına ve yasal zorunluluk hâlinde yetkili kamu kurumlarına, KVKK'nın 8. ve 9. maddelerine uygun olarak aktarılabilir."
+          ]
+        },
+        {
+          "heading": "İlgili kişinin hakları",
+          "items": [
+            "Kişisel verilerinizin işlenip işlenmediğini öğrenme.",
+            "İşlenmişse buna ilişkin bilgi talep etme.",
+            "İşlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme.",
+            "Yurt içinde veya yurt dışında aktarıldığı üçüncü kişileri bilme.",
+            "Eksik veya yanlış işlenmişse düzeltilmesini isteme.",
+            "KVKK'nın 7. maddesindeki şartlar çerçevesinde silinmesini veya yok edilmesini isteme.",
+            "İşlenen verilerin münhasıran otomatik sistemlerle analiz edilmesi sonucu aleyhinize bir sonucun ortaya çıkmasına itiraz etme.",
+            "Kanuna aykırı işleme nedeniyle zarara uğramanız hâlinde zararın giderilmesini talep etme."
+          ]
+        },
+        {
+          "heading": "Başvuru",
+          "paragraphs": [
+            "Haklarınıza ilişkin taleplerinizi info@ogtasis.com adresine iletebilirsiniz. Okul kayıtlarınıza ilişkin talepler, veri sorumlusu olan okulunuza yönlendirilir. Başvurular en geç 30 gün içinde sonuçlandırılır."
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/kullanim-kosullari",
+      "navLabel": "Kullanım Koşulları",
+      "title": "Kullanım Koşulları",
+      "description": "OGTA web sitesi, web paneli ve mobil uygulamalarının kullanım koşulları.",
+      "intro": "OGTA'yı kullanarak bu koşulları kabul etmiş olursunuz. Okulunuz ile OGTA arasında ayrıca bir hizmet sözleşmesi varsa, çelişen konularda o sözleşme geçerlidir.",
+      "sections": [
+        {
+          "heading": "Hizmet",
+          "paragraphs": [
+            "OGTA; yoklama, ödev, not, ders programı, duyuru, rehberlik ve veli bilgilendirme süreçlerini tek platformda toplayan bir okul yönetim hizmetidir. Hizmet web paneli ve mobil uygulamalar üzerinden sunulur."
+          ]
+        },
+        {
+          "heading": "Hesaplar",
+          "items": [
+            "Hesaplar okulunuz tarafından açılır; OGTA'ya bireysel kayıt yapılmaz.",
+            "Hesabınız kişiseldir. Giriş bilgilerinizi başkasıyla paylaşmamalısınız.",
+            "Hesabınızda yetkisiz bir kullanım fark ederseniz hemen okulunuza ya da bize bildirmelisiniz.",
+            "18 yaşından küçük öğrencilerin hesapları okul tarafından, velinin bilgisi dâhilinde oluşturulur."
+          ]
+        },
+        {
+          "heading": "Kabul edilebilir kullanım",
+          "items": [
+            "Hizmeti yalnızca eğitim ve okul yönetimi amacıyla kullanın.",
+            "Başkasına ait verilere yetkisiz erişmeye çalışmayın.",
+            "Hizmetin güvenliğini ya da işleyişini bozacak işlemlerden kaçının.",
+            "Hukuka aykırı, hakaret içeren ya da başkalarının haklarını ihlal eden içerik paylaşmayın."
+          ]
+        },
+        {
+          "heading": "İçerik",
+          "paragraphs": [
+            "Okulun ve kullanıcıların sisteme girdiği içerik (ödevler, notlar, duyurular, gözlemler) ilgili okula aittir. OGTA bu içeriği yalnızca hizmeti sunmak için işler."
+          ]
+        },
+        {
+          "heading": "Fikri mülkiyet",
+          "paragraphs": [
+            "OGTA yazılımı, arayüzleri, markası ve logosu OGTA Platform'a aittir. Yazılımı kopyalamak, tersine mühendislik uygulamak ya da izinsiz dağıtmak yasaktır."
+          ]
+        },
+        {
+          "heading": "Yapay zekâ asistanı",
+          "paragraphs": [
+            "ogta.ai asistanı yalnızca okulun etkinleştirmesi hâlinde kullanılabilir. Asistanın ürettiği yanıtlar öneri niteliğindedir; kaydetmeden önce yetkili kullanıcı tarafından kontrol edilmelidir."
+          ]
+        },
+        {
+          "heading": "Hizmetin sürekliliği",
+          "paragraphs": [
+            "Hizmeti kesintisiz sunmak için çalışırız; ancak bakım, güncelleme ya da elimizde olmayan nedenlerle kısa süreli kesintiler olabilir. Planlı bakımları mümkün olduğunda önceden duyururuz."
+          ]
+        },
+        {
+          "heading": "Sorumluluk",
+          "paragraphs": [
+            "Sisteme girilen bilgilerin doğruluğundan bilgiyi giren kullanıcı ve okul sorumludur. OGTA, hizmetin amacı dışında ya da bu koşullara aykırı kullanımından doğan zararlardan sorumlu tutulamaz."
+          ]
+        },
+        {
+          "heading": "Hesabın kapatılması",
+          "paragraphs": [
+            "Okulunuzla ilişiğiniz sona erdiğinde hesabınız okul tarafından kapatılabilir. Bu koşulların ihlali hâlinde hesap askıya alınabilir. Hesabınızın silinmesini Hesap Silme sayfasındaki adımlarla isteyebilirsiniz."
+          ]
+        },
+        {
+          "heading": "Uygulanacak hukuk",
+          "paragraphs": ["Bu koşullar Türkiye Cumhuriyeti hukukuna tabidir. Sorularınız için: info@ogtasis.com"]
+        }
+      ]
+    },
+    {
+      "path": "/cerez-politikasi",
+      "navLabel": "Çerez Politikası",
+      "title": "Çerez Politikası",
+      "description": "ogtasis.com web sitesinde kullanılan çerezler ve tercihlerinizi nasıl yönetebileceğiniz.",
+      "intro": "Çerezler, bir web sitesini ziyaret ettiğinizde tarayıcınıza kaydedilen küçük metin dosyalarıdır. Sitenin çalışması ve tercihlerinizin hatırlanması için kullanılır.",
+      "sections": [
+        {
+          "heading": "Kullandığımız çerez türleri",
+          "items": [
+            "Zorunlu çerezler: oturumun açık kalması, güvenlik ve çerez tercihlerinizin saklanması için gereklidir. Kapatılamaz.",
+            "İşlevsel çerezler: tema ve dil gibi tercihlerinizi hatırlar.",
+            "Analitik çerezler: sitenin nasıl kullanıldığını anonim olarak ölçmemize yardımcı olur. Yalnızca onay verirseniz çalışır.",
+            "Pazarlama çerezleri: yalnızca onay verirseniz çalışır."
+          ]
+        },
+        {
+          "heading": "Tercihlerinizi yönetme",
+          "paragraphs": [
+            "Siteyi ilk ziyaretinizde çerez tercihlerinizi seçebilirsiniz. Tercihlerinizi istediğiniz zaman sayfanın sol alt köşesindeki çerez düğmesinden değiştirebilirsiniz.",
+            "Tarayıcınızın ayarlarından da çerezleri silebilir ya da engelleyebilirsiniz; ancak zorunlu çerezleri engellemeniz hâlinde sitenin bazı bölümleri çalışmayabilir."
+          ]
+        },
+        {
+          "heading": "Mobil uygulamalar",
+          "paragraphs": [
+            "OGTA mobil uygulamaları çerez kullanmaz. Oturumunuzun açık kalması için gerekli bilgiler cihazınızın güvenli depolama alanında tutulur."
+          ]
+        },
+        {
+          "heading": "İletişim",
+          "paragraphs": ["Çerezlerle ilgili sorularınız için: info@ogtasis.com"]
+        }
+      ]
+    },
+    {
+      "path": "/cocuklarin-gizliligi",
+      "navLabel": "Çocukların Gizliliği",
+      "title": "Çocukların Gizliliği",
+      "description": "OGTA'nın öğrenci verilerini nasıl koruduğu ve çocukların gizliliğine ilişkin taahhütleri.",
+      "intro": "OGTA okullar tarafından kullanılır ve öğrencilerin büyük bölümü 18 yaşından küçüktür. Bu nedenle öğrenci verilerine özel bir özen gösteririz.",
+      "sections": [
+        {
+          "heading": "Öğrenci hesapları nasıl açılır?",
+          "paragraphs": [
+            "Öğrenciler OGTA'ya kendi başlarına kayıt olamaz. Öğrenci hesapları yalnızca okul tarafından açılır ve okulun veli ile kurduğu ilişki çerçevesinde yönetilir."
+          ]
+        },
+        {
+          "heading": "Taahhütlerimiz",
+          "items": [
+            "Öğrenci verilerini reklam amacıyla kullanmayız.",
+            "Öğrenci verilerini satmaz, reklam ağlarıyla paylaşmayız.",
+            "Uygulamalarımızda üçüncü taraf reklam ya da reklam amaçlı izleme bulunmaz.",
+            "Öğrenciden yalnızca hizmet için gerekli olan veriyi toplarız.",
+            "Öğrenciler başka öğrencilerin kayıtlarını göremez."
+          ]
+        },
+        {
+          "heading": "Öğrenci uygulamasında neler var?",
+          "paragraphs": [
+            "Öğrenci yalnızca kendi ders programını, ödevlerini, notlarını, devamsızlık kayıtlarını ve okul duyurularını görür. Uygulamada öğrenciler arası mesajlaşma, herkese açık profil ya da uygulama içi satın alma yoktur."
+          ]
+        },
+        {
+          "heading": "Velinin hakları",
+          "paragraphs": [
+            "Veliler, çocuklarına ait verilerin görüntülenmesini, düzeltilmesini ya da silinmesini okuldan talep edebilir. Okula ulaşamadığınız durumlarda info@ogtasis.com adresine yazabilirsiniz; talebinizi ilgili okula iletiriz."
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/hesap-silme",
+      "navLabel": "Hesap Silme",
+      "title": "Hesap ve Veri Silme",
+      "description": "OGTA hesabınızın ve ilişkili verilerinizin silinmesini nasıl talep edebileceğiniz.",
+      "intro": "OGTA hesabınızın ve hesabınıza bağlı kişisel verilerin silinmesini istediğiniz zaman talep edebilirsiniz. Bu sayfa OGTA web paneli ile iOS ve Android uygulamaları için geçerlidir.",
+      "sections": [
+        {
+          "heading": "Silme talebi nasıl yapılır?",
+          "items": [
+            "1. Kayıtlı e-posta adresinizden info@ogtasis.com adresine “Hesap silme talebi” konulu bir e-posta gönderin.",
+            "2. E-postada adınızı, soyadınızı, okulunuzun adını ve hesabınızın e-posta adresini belirtin.",
+            "3. Talebinizi aldığımızda kimliğinizi doğrular ve okulunuzu bilgilendiririz.",
+            "4. Talebiniz en geç 30 gün içinde sonuçlandırılır ve size e-postayla bilgi verilir."
+          ],
+          "paragraphs": ["Dilerseniz talebinizi doğrudan okulunuzun yönetimine de iletebilirsiniz; okul hesabınızı kapatabilir."]
+        },
+        {
+          "heading": "Neler silinir?",
+          "items": [
+            "Hesap bilgileriniz: ad soyad, e-posta adresi, profil fotoğrafı, parola.",
+            "Cihazlarınıza ait bildirim belirteçleri.",
+            "Bildirim tercihleriniz ve uygulama ayarlarınız."
+          ]
+        },
+        {
+          "heading": "Neler saklanabilir?",
+          "paragraphs": [
+            "Okulun yasal olarak saklamakla yükümlü olduğu eğitim kayıtları (yoklama, not ve benzeri resmî kayıtlar), okulun veri sorumlusu olması nedeniyle ilgili mevzuatta öngörülen süre boyunca okul adına saklanabilir. Güvenlik amaçlı işlem kayıtları, güvenlik için gerekli süre boyunca tutulur.",
+            "Saklanması zorunlu olmayan tüm veriler, talebin onaylanmasından itibaren 30 gün içinde silinir ya da anonim hâle getirilir."
+          ]
+        },
+        {
+          "heading": "Yalnızca bazı verilerin silinmesi",
+          "paragraphs": [
+            "Hesabınızı kapatmadan yalnızca belirli verilerin (örneğin profil fotoğrafınızın) silinmesini de aynı adresten talep edebilirsiniz."
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/destek",
+      "navLabel": "Destek",
+      "title": "Destek",
+      "description": "OGTA web paneli ve mobil uygulamaları için destek: giriş sorunları, bildirimler ve iletişim.",
+      "intro": "OGTA'yı kullanırken bir sorun mu yaşıyorsunuz? Sık karşılaşılan durumların çözümü aşağıda. Çözemediğiniz konularda bize yazın.",
+      "sections": [
+        {
+          "heading": "Bize ulaşın",
+          "paragraphs": [
+            "E-posta: info@ogtasis.com",
+            "Mesajınızda okulunuzun adını, rolünüzü (öğrenci, veli, öğretmen, yönetici) ve kullandığınız cihazı belirtirseniz daha hızlı yardımcı olabiliriz. Talepleri mümkün olan en kısa sürede yanıtlarız."
+          ]
+        },
+        {
+          "heading": "Giriş yapamıyorum",
+          "items": [
+            "E-posta adresinizi okulunuzun size verdiği şekilde yazdığınızdan emin olun.",
+            "Giriş ekranındaki “Şifremi unuttum” bağlantısıyla şifrenizi yenileyin.",
+            "Hesabınız yoksa ya da kapatılmışsa okulunuzun yönetimine başvurun; hesaplar okul tarafından açılır."
+          ]
+        },
+        {
+          "heading": "Bildirim gelmiyor",
+          "items": [
+            "Telefonunuzun ayarlarından OGTA için bildirimlere izin verildiğini kontrol edin.",
+            "Uygulamada Profil bölümünden bildirim tercihlerinizi gözden geçirin.",
+            "Uygulamanın güncel sürümünü kullandığınızdan emin olun."
+          ]
+        },
+        {
+          "heading": "Bilgilerim yanlış görünüyor",
+          "paragraphs": [
+            "Sınıf, not, devamsızlık ya da ödev bilgileri okulunuz tarafından girilir. Bir hata olduğunu düşünüyorsanız ilgili öğretmene ya da okul yönetimine bildirin."
+          ]
+        },
+        {
+          "heading": "Okulumuz OGTA'yı kullanmak istiyor",
+          "paragraphs": ["Demo ve teklif için İletişim sayfasındaki formu doldurun ya da info@ogtasis.com adresine yazın."]
+        }
+      ]
+    }
+  ]
+}

@@ -8,10 +8,10 @@ import "./PrincipalOverviewPage.css";
 
 const CHART_TOOLTIP = {
   borderRadius: 10,
-  border: "1px solid #e2e8f0",
+  border: "1px solid #e0e0e0",
   background: "#fff",
-  color: "#0f172a",
-  boxShadow: "0 8px 24px rgba(15, 23, 42, 0.08)"
+  color: "#242424",
+  boxShadow: "0 8px 24px rgba(0, 0, 0, 0.08)"
 };
 
 const PRIORITY_LABEL: Record<string, string> = {
@@ -243,10 +243,10 @@ export function PrincipalOverviewPage({ data }: { data: PrincipalConsoleData }) 
             <div className="pov-chart">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={classAbsenceData} barGap={4}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} allowDecimals={false} />
-                  <Tooltip contentStyle={CHART_TOOLTIP} cursor={{ fill: "rgba(37, 99, 235, 0.04)" }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#616161" }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: "#616161" }} axisLine={false} tickLine={false} allowDecimals={false} />
+                  <Tooltip contentStyle={CHART_TOOLTIP} cursor={{ fill: "rgba(91, 95, 199, 0.04)" }} />
                   <Bar dataKey="absent" fill="#fb7185" radius={[6, 6, 0, 0]} name="Devamsız" />
                   <Bar dataKey="completed" fill="#38bdf8" radius={[6, 6, 0, 0]} name="Yoklama tamam" />
                 </BarChart>

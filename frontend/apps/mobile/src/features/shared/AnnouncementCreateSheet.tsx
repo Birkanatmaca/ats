@@ -1,3 +1,4 @@
+import { isRoleSuspended } from "@/shared/modules/suspendedModules";
 import { useQuery } from "@tanstack/react-query";
 import { Megaphone } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
@@ -7,6 +8,7 @@ import { queryKeys } from "@/shared/api/queryKeys";
 import type { AnnouncementAudienceTarget } from "@/shared/api/types";
 import { colors } from "@/shared/theme/colors";
 import { BottomSheet } from "@/shared/ui/BottomSheet";
+import { themed } from "@/shared/theme/dynamic";
 
 const roleOptions = [
   { value: "all", label: "Tüm kurum" },
@@ -145,7 +147,7 @@ export function AnnouncementCreateSheet({ visible, saving, error, onClose, onSub
       }
       headerAccessory={
         <View style={styles.headerIcon}>
-          <Megaphone color="#d97706" size={22} strokeWidth={2.2} />
+          <Megaphone color={themed("#d97706", "#fbbf24")} size={22} strokeWidth={2.2} />
         </View>
       }
       onClose={onClose}
@@ -169,7 +171,7 @@ export function AnnouncementCreateSheet({ visible, saving, error, onClose, onSub
         <View style={styles.formSection}>
           <Text style={styles.formSectionTitle}>Hedef kitle</Text>
           <View style={styles.audienceGrid}>
-            {roleOptions.map((option) => {
+            {roleOptions.filter((option) => !isRoleSuspended(option.value)).map((option) => {
               const active = roleTargets.includes(option.value);
               return (
                 <Pressable
@@ -266,29 +268,29 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 18,
-    backgroundColor: "#fff7ed",
+    backgroundColor: themed("#fff7ed", "rgba(245, 158, 11, 0.14)"),
     alignItems: "center",
     justifyContent: "center"
   },
   errorCard: {
-    backgroundColor: "#fef2f2",
+    backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"),
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#fecaca",
+    borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)"),
     padding: 12
   },
-  errorText: { fontSize: 13, color: colors.danger, fontWeight: "700" },
+  errorText: { fontSize: 13, color: colors.danger, fontWeight: "600" },
   noteCard: {
-    backgroundColor: "#fff7ed",
+    backgroundColor: themed("#fff7ed", "rgba(245, 158, 11, 0.14)"),
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#fed7aa",
+    borderColor: themed("#fed7aa", "rgba(245, 158, 11, 0.4)"),
     padding: 14,
     gap: 6
   },
-  noteTitle: { fontSize: 13, fontWeight: "800", color: "#9a3412" },
-  noteText: { fontSize: 14, fontWeight: "700", color: "#c2410c" },
-  noteHint: { fontSize: 12, lineHeight: 18, color: "#9a3412", fontWeight: "500" },
+  noteTitle: { fontSize: 13, fontWeight: "600", color: themed("#9a3412", "#fdba74") },
+  noteText: { fontSize: 14, fontWeight: "600", color: themed("#c2410c", "#fdba74") },
+  noteHint: { fontSize: 12, lineHeight: 18, color: themed("#9a3412", "#fdba74"), fontWeight: "400" },
   formSection: {
     backgroundColor: colors.background,
     borderRadius: 18,
@@ -299,7 +301,7 @@ const styles = StyleSheet.create({
   },
   formSectionTitle: {
     fontSize: 13,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.primaryLight,
     letterSpacing: 0.2
   },
@@ -312,9 +314,9 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: colors.border
   },
-  audienceChipActive: { backgroundColor: "#fff7ed", borderColor: "#d97706" },
-  audienceChipText: { fontSize: 13, fontWeight: "700", color: colors.text },
-  audienceChipTextActive: { color: "#c2410c" },
+  audienceChipActive: { backgroundColor: themed("#fff7ed", "rgba(245, 158, 11, 0.14)"), borderColor: "#d97706" },
+  audienceChipText: { fontSize: 13, fontWeight: "600", color: colors.text },
+  audienceChipTextActive: { color: themed("#c2410c", "#fdba74") },
   pickerList: { gap: 6 },
   pickerItem: {
     borderRadius: 12,
@@ -324,11 +326,11 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     backgroundColor: colors.surface
   },
-  pickerItemActive: { borderColor: "#d97706", backgroundColor: "#fff7ed" },
-  pickerItemText: { fontSize: 13, fontWeight: "600", color: colors.text },
-  pickerItemTextActive: { color: "#c2410c", fontWeight: "800" },
+  pickerItemActive: { borderColor: "#d97706", backgroundColor: themed("#fff7ed", "rgba(245, 158, 11, 0.14)") },
+  pickerItemText: { fontSize: 13, fontWeight: "500", color: colors.text },
+  pickerItemTextActive: { color: themed("#c2410c", "#fdba74"), fontWeight: "600" },
   field: { gap: 6 },
-  fieldLabel: { fontSize: 12, fontWeight: "700", color: colors.textMuted, letterSpacing: 0.2 },
+  fieldLabel: { fontSize: 12, fontWeight: "600", color: colors.textMuted, letterSpacing: 0.2 },
   input: {
     borderWidth: 1,
     borderColor: colors.border,
@@ -351,7 +353,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border
   },
   draftBtn: { flex: 1.1 },
-  secondaryBtnText: { fontSize: 14, fontWeight: "800", color: colors.text },
+  secondaryBtnText: { fontSize: 14, fontWeight: "600", color: colors.text },
   primaryBtn: {
     flex: 1.2,
     borderRadius: 14,
@@ -361,6 +363,6 @@ const styles = StyleSheet.create({
   },
   primaryBtnDisabled: { opacity: 0.55 },
   btnDisabled: { opacity: 0.55 },
-  primaryBtnText: { fontSize: 14, fontWeight: "800", color: "#fff" },
+  primaryBtnText: { fontSize: 14, fontWeight: "600", color: "#fff" },
   btnPressed: { opacity: 0.9 }
 });

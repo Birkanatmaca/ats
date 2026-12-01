@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api, type StudentAcademicSummary, type StudentAttendanceSummary } from "../../../lib/api";
 import { ResourceFileManager } from "../../components/ResourceFileManager";
+import { StudentAccountCard } from "../components/StudentAccountCard";
 import { StudentFormModal, type StudentFormPayload } from "../components/StudentFormModal";
 import type { ClassSection, ClassStudent, SchoolClass } from "../types";
 import "./PrincipalStudentDetailPage.css";
@@ -293,6 +294,8 @@ export function PrincipalStudentDetailPage({
           )}
         </article>
       </div>
+
+      <StudentAccountCard studentId={student.id} studentName={`${student.firstName} ${student.lastName}`.trim()} />
 
       <article className="psd-card">
         <div className="psd-card-head">

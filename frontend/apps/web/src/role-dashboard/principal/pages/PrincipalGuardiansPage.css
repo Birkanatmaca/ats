@@ -5,19 +5,19 @@
   gap: 16px;
   padding: 16px;
   border-radius: 14px;
-  border: 1px solid #bfdbfe;
-  background: linear-gradient(135deg, #eff6ff, #dbeafe);
+  border: 1px solid var(--sf-c5cbfa);
+  background: linear-gradient(135deg, var(--sf-e8ebfa), var(--sf-dce0fa));
 }
 
 .principal-guardians-hero h1 {
   margin: 0;
   font-size: 20px;
-  color: #1e3a8a;
+  color: var(--tx-3d3e78);
 }
 
 .principal-guardians-hero p {
   margin: 4px 0 0;
-  color: #1d4ed8;
+  color: var(--tx-4f52b2);
   font-size: 13px;
 }
 
@@ -29,20 +29,20 @@
 
 .principal-guardians-stats article {
   padding: 12px 14px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--sf-e0e0e0);
   border-radius: 12px;
-  background: #fff;
+  background: var(--sf-ffffff);
 }
 
 .principal-guardians-stats small {
   display: block;
-  color: #64748b;
+  color: var(--tx-616161);
   font-size: 12px;
 }
 
 .principal-guardians-stats strong {
   font-size: 22px;
-  color: #0f172a;
+  color: var(--tx-242424);
 }
 
 .principal-guardian-student-chip {
@@ -51,7 +51,7 @@
   justify-content: space-between;
   gap: 8px;
   font-size: 12px;
-  color: #334155;
+  color: var(--tx-424242);
 }
 
 .principal-guardian-actions {
@@ -68,8 +68,8 @@
 
 .principal-guardian-student-picker > span {
   font-size: 12px;
-  font-weight: 600;
-  color: #64748b;
+  font-weight: 500;
+  color: var(--tx-616161);
 }
 
 .principal-guardian-student-options {
@@ -79,18 +79,18 @@
 }
 
 .principal-guardian-student-options button {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--sf-e0e0e0);
   border-radius: 999px;
-  background: #f8fafc;
+  background: var(--sf-fafafa);
   padding: 6px 12px;
   font-size: 12px;
   cursor: pointer;
 }
 
 .principal-guardian-student-options button.active {
-  border-color: #2563eb;
-  background: #dbeafe;
-  color: #1d4ed8;
+  border-color: #5b5fc7;
+  background: var(--sf-dce0fa);
+  color: var(--tx-4f52b2);
 }
 
 .principal-checkbox-row {

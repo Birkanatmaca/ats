@@ -22,7 +22,7 @@
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--sa-ink);
   letter-spacing: -0.01em;
 }
@@ -39,14 +39,14 @@
   padding: 0 14px;
   border: 1px solid var(--sa-border);
   border-radius: 10px;
-  background: #fff;
+  background: var(--sf-ffffff);
   color: var(--sa-ink);
   font: inherit;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 .clp-back:hover {
@@ -64,8 +64,8 @@
   padding: 0 12px;
   border: 1px solid var(--sa-border);
   border-radius: 10px;
-  background: #fff;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  background: var(--sf-ffffff);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
@@ -97,8 +97,8 @@
   height: 20px;
   border: none;
   border-radius: 50%;
-  background: #e2e8f0;
-  color: #64748b;
+  background: var(--sf-e0e0e0);
+  color: var(--tx-616161);
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -109,7 +109,7 @@
   gap: 6px;
   border-radius: 10px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   flex-shrink: 0;
 }
 
@@ -120,14 +120,14 @@
   padding: 14px 16px;
   border-radius: 14px;
   border: 1px solid color-mix(in srgb, var(--sa-accent-mid) 30%, var(--sa-border));
-  background: linear-gradient(180deg, #fff 0%, var(--sa-tint-cream) 100%);
+  background: linear-gradient(180deg, var(--sf-ffffff) 0%, var(--sa-tint-cream) 100%);
   box-shadow: 0 8px 24px rgba(8, 145, 178, 0.08);
   animation: clp-slide-down 0.2s ease;
 }
 
 .clp-add-form-label {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--sa-muted);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -162,7 +162,7 @@
   padding: 0 14px;
   border-radius: 9px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* ── Okul hero ── */
@@ -174,7 +174,7 @@
   gap: 12px;
   padding: 18px 22px;
   border-radius: 18px;
-  background: linear-gradient(135deg, #0f766e 0%, #0891b2 55%, #1d4ed8 100%);
+  background: linear-gradient(135deg, #0f766e 0%, #0891b2 55%, #4f52b2 100%);
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.12) inset,
     0 16px 40px rgba(8, 145, 178, 0.22);
@@ -202,8 +202,8 @@
 .clp-hero-name {
   margin: 0;
   font-size: clamp(1.1rem, 2.2vw, 1.5rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   line-height: 1.2;
 }
 
@@ -227,14 +227,14 @@
 
 .clp-hero-stat strong {
   font-size: 1.55rem;
-  font-weight: 800;
-  letter-spacing: -0.04em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   line-height: 1;
 }
 
 .clp-hero-stat span {
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 500;
   color: rgba(255, 255, 255, 0.75);
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -253,9 +253,9 @@
   flex-direction: column;
   border-radius: 18px;
   overflow: hidden;
-  background: var(--clp-tone-bg, #f8fafc);
-  border: 1px solid color-mix(in srgb, var(--clp-tone, #475569) 16%, #e2e8f0);
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+  background: var(--clp-tone-bg, var(--sf-fafafa));
+  border: 1px solid color-mix(in srgb, var(--clp-tone, #525252) 16%, var(--sf-e0e0e0));
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
   animation: clp-fade-up 0.38s ease both;
   transition: transform 0.18s ease, box-shadow 0.18s ease;
   cursor: default;
@@ -263,12 +263,12 @@
 
 .clp-class-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.11);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.11);
 }
 
 .clp-class-card-accent {
   height: 4px;
-  background: var(--clp-tone, #475569);
+  background: var(--clp-tone, #525252);
   opacity: 0.85;
 }
 
@@ -293,10 +293,10 @@
 .clp-class-card-grade {
   padding: 20px 16px 0;
   font-size: 3rem;
-  font-weight: 900;
-  letter-spacing: -0.06em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   line-height: 1;
-  color: var(--clp-tone, #475569);
+  color: var(--clp-tone, var(--tx-525252));
   opacity: 0.2;
   user-select: none;
 }
@@ -309,7 +309,7 @@
 .clp-class-card-label {
   margin: 0 0 8px;
   font-size: 9px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--sa-muted);
@@ -328,9 +328,9 @@
   padding: 4px 8px;
   border-radius: 999px;
   font-size: 10px;
-  font-weight: 600;
-  background: var(--clp-tone-badge, #e2e8f0);
-  color: color-mix(in srgb, var(--clp-tone, #475569) 80%, #0f172a);
+  font-weight: 500;
+  background: var(--clp-tone-badge, var(--sf-e0e0e0));
+  color: color-mix(in srgb, var(--clp-tone, var(--tx-525252)) 80%, var(--tx-242424));
 }
 
 .clp-class-card-open {
@@ -341,19 +341,19 @@
   width: 100%;
   padding: 10px 16px;
   border: none;
-  border-top: 1px solid color-mix(in srgb, var(--clp-tone, #475569) 14%, #e2e8f0);
-  background: color-mix(in srgb, var(--clp-tone, #475569) 6%, #fff);
-  color: var(--clp-tone, #475569);
+  border-top: 1px solid color-mix(in srgb, var(--clp-tone, #525252) 14%, var(--sf-e0e0e0));
+  background: color-mix(in srgb, var(--clp-tone, #525252) 6%, var(--sf-ffffff));
+  color: var(--clp-tone, var(--tx-525252));
   font: inherit;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   letter-spacing: 0.01em;
   transition: background 0.15s;
 }
 
 .clp-class-card-open:hover {
-  background: color-mix(in srgb, var(--clp-tone, #475569) 12%, #fff);
+  background: color-mix(in srgb, var(--clp-tone, #525252) 12%, var(--sf-ffffff));
 }
 
 /* ── Sınıf hero (şube görünümü) ── */
@@ -363,26 +363,26 @@
   gap: 18px;
   padding: 20px 24px;
   border-radius: 18px;
-  background: linear-gradient(135deg, var(--clp-tone-bg, #f8fafc), #fff 60%);
-  border: 2px solid color-mix(in srgb, var(--clp-tone, #475569) 22%, transparent);
-  box-shadow: 0 6px 24px color-mix(in srgb, var(--clp-tone, #475569) 12%, transparent);
+  background: linear-gradient(135deg, var(--clp-tone-bg, var(--sf-fafafa)), var(--sf-ffffff) 60%);
+  border: 2px solid color-mix(in srgb, var(--clp-tone, #525252) 22%, transparent);
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--clp-tone, #525252) 12%, transparent);
   animation: clp-fade-up 0.3s ease;
 }
 
 .clp-class-hero-grade {
   font-size: clamp(3rem, 8vw, 5.5rem);
-  font-weight: 900;
-  letter-spacing: -0.06em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   line-height: 1;
-  color: var(--clp-tone, #475569);
+  color: var(--clp-tone, var(--tx-525252));
   flex-shrink: 0;
 }
 
 .clp-class-hero-info h2 {
   margin: 0 0 8px;
   font-size: 1.25rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--sa-ink);
 }
 
@@ -404,9 +404,9 @@
   display: flex;
   flex-direction: column;
   border-radius: 18px;
-  background: #fff;
-  border: 1px solid color-mix(in srgb, var(--clp-tone, #475569) 18%, #e2e8f0);
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+  background: var(--sf-ffffff);
+  border: 1px solid color-mix(in srgb, var(--clp-tone, #525252) 18%, var(--sf-e0e0e0));
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
   overflow: hidden;
   animation: clp-fade-up 0.38s ease both;
   transition: transform 0.18s ease, box-shadow 0.18s ease;
@@ -414,16 +414,16 @@
 
 .clp-section-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.1);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.1);
 }
 
 .clp-section-card-name {
   padding: 18px 18px 8px;
   font-size: 2rem;
-  font-weight: 900;
-  letter-spacing: -0.05em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   line-height: 1;
-  color: var(--clp-tone, #475569);
+  color: var(--clp-tone, var(--tx-525252));
 }
 
 .clp-section-card-stats {
@@ -442,7 +442,7 @@
 }
 
 .clp-section-stat svg {
-  color: var(--clp-tone, #475569);
+  color: var(--clp-tone, var(--tx-525252));
   flex-shrink: 0;
   opacity: 0.75;
 }
@@ -450,7 +450,7 @@
 .clp-section-stat strong {
   display: block;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--sa-ink);
   line-height: 1.2;
 }
@@ -458,7 +458,7 @@
 .clp-section-stat span {
   display: block;
   font-size: 9px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--sa-muted);
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -472,14 +472,14 @@
   height: 4px;
   margin: 0 18px 14px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--clp-tone, #475569) 14%, #e2e8f0);
+  background: color-mix(in srgb, var(--clp-tone, #525252) 14%, var(--sf-e0e0e0));
   overflow: hidden;
 }
 
 .clp-section-progress-fill {
   height: 100%;
   border-radius: 999px;
-  background: var(--clp-tone, #475569);
+  background: var(--clp-tone, #525252);
   transition: width 0.6s ease;
 }
 
@@ -490,19 +490,19 @@
   gap: 6px;
   padding: 10px 18px;
   border: none;
-  border-top: 1px solid color-mix(in srgb, var(--clp-tone, #475569) 14%, #e2e8f0);
-  background: color-mix(in srgb, var(--clp-tone, #475569) 5%, #fff);
-  color: var(--clp-tone, #475569);
+  border-top: 1px solid color-mix(in srgb, var(--clp-tone, #525252) 14%, var(--sf-e0e0e0));
+  background: color-mix(in srgb, var(--clp-tone, #525252) 5%, var(--sf-ffffff));
+  color: var(--clp-tone, var(--tx-525252));
   font: inherit;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition: background 0.15s;
   letter-spacing: 0.01em;
 }
 
 .clp-section-open:hover {
-  background: color-mix(in srgb, var(--clp-tone, #475569) 11%, #fff);
+  background: color-mix(in srgb, var(--clp-tone, #525252) 11%, var(--sf-ffffff));
 }
 
 /* ── Boş durum ── */
@@ -513,20 +513,20 @@
   gap: 10px;
   padding: 52px 24px;
   border-radius: 18px;
-  border: 1px dashed #cbd5e1;
-  background: #fafbfc;
+  border: 1px dashed var(--sf-d1d1d1);
+  background: var(--sf-fafafa);
   text-align: center;
-  color: #475569;
+  color: var(--tx-525252);
   animation: clp-fade-up 0.3s ease;
 }
 
 .clp-empty svg {
-  color: #94a3b8;
+  color: var(--tx-8a8a8a);
 }
 
 .clp-empty strong {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--sa-ink);
 }
 

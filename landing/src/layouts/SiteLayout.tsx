@@ -3,7 +3,6 @@ import { useEffect } from "react";
 import { Header } from "../components/Header";
 import { Footer } from "../components/Footer";
 import { CookieConsent } from "../components/CookieConsent";
-import { SectionScrollController } from "../components/SectionScrollController";
 
 export function SiteLayout() {
   const { pathname } = useLocation();
@@ -27,9 +26,10 @@ export function SiteLayout() {
     <>
       <div aria-hidden="true" className="page-glow" />
       {pathname !== "/" ? <ScrollRestoration /> : null}
-      {isHome ? <SectionScrollController /> : null}
       <Header />
-      <Outlet />
+      <div className={isHome ? undefined : "page-offset"}>
+        <Outlet />
+      </div>
       <Footer />
       <CookieConsent />
     </>

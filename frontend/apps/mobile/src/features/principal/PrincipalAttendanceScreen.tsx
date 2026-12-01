@@ -14,6 +14,7 @@ import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
 import { Screen } from "@/shared/ui/Screen";
 import { platformShadow } from "@/shared/ui/platformShadow";
+import { themed } from "@/shared/theme/dynamic";
 
 function todayIso() {
   const d = new Date();
@@ -134,8 +135,8 @@ export function PrincipalAttendanceScreen() {
         <View
           style={[
             styles.statsCard,
-            platformShadow("0 16px 36px rgba(28,53,87,0.10)", {
-              shadowColor: "#6366f1",
+            platformShadow("0 16px 36px rgba(29, 78, 216,0.10)", {
+              shadowColor: "#1d4ed8",
               shadowOffset: { width: 0, height: 12 },
               shadowOpacity: 0.12,
               shadowRadius: 20,
@@ -182,7 +183,7 @@ export function PrincipalAttendanceScreen() {
           <View style={styles.statsGrid}>
             <View style={[styles.statTile, styles.statTileGreen]}>
               <View style={[styles.statIconWrap, styles.statIconGreen]}>
-                <CircleCheck color="#15803d" size={18} strokeWidth={2.4} />
+                <CircleCheck color={themed("#15803d", "#86efac")} size={18} strokeWidth={2.4} />
               </View>
               <Text style={[styles.statValue, styles.statValueGreen]}>{stats.present}</Text>
               <Text style={styles.statLabel}>Geldi</Text>
@@ -190,7 +191,7 @@ export function PrincipalAttendanceScreen() {
 
             <View style={[styles.statTile, styles.statTileRose]}>
               <View style={[styles.statIconWrap, styles.statIconRose]}>
-                <UserX color="#be123c" size={18} strokeWidth={2.4} />
+                <UserX color={themed("#be123c", "#fda4af")} size={18} strokeWidth={2.4} />
               </View>
               <Text style={[styles.statValue, styles.statValueRose]}>{stats.absent}</Text>
               <Text style={styles.statLabel}>Devamsız</Text>
@@ -198,7 +199,7 @@ export function PrincipalAttendanceScreen() {
 
             <View style={[styles.statTile, styles.statTileIndigo]}>
               <View style={[styles.statIconWrap, styles.statIconIndigo]}>
-                <Layers3 color="#4338ca" size={18} strokeWidth={2.4} />
+                <Layers3 color={themed("#1e40af", "#9dbcff")} size={18} strokeWidth={2.4} />
               </View>
               <Text style={[styles.statValue, styles.statValueIndigo]}>{stats.sections}</Text>
               <Text style={styles.statLabel}>Şube</Text>
@@ -316,7 +317,7 @@ const styles = StyleSheet.create({
     height: 64,
     top: 72,
     right: 48,
-    backgroundColor: "rgba(99,102,241,0.08)"
+    backgroundColor: "rgba(29, 78, 216,0.08)"
   },
   statsHeader: {
     flexDirection: "row",
@@ -328,12 +329,12 @@ const styles = StyleSheet.create({
   statsHeaderCopy: { flex: 1, gap: 2 },
   statsEyebrow: {
     fontSize: 11,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.accent,
     letterSpacing: 0.6,
     textTransform: "uppercase"
   },
-  statsTitle: { fontSize: 20, fontWeight: "800", color: colors.text },
+  statsTitle: { fontSize: 20, fontWeight: "600", color: colors.text },
   statsRingWrap: {
     width: 72,
     height: 72,
@@ -346,7 +347,7 @@ const styles = StyleSheet.create({
     height: 72,
     borderRadius: 36,
     borderWidth: 6,
-    borderColor: "#e2e8f0"
+    borderColor: themed("#e3e7ef", "#283349")
   },
   statsRingArc: {
     position: "absolute",
@@ -360,16 +361,16 @@ const styles = StyleSheet.create({
     width: 54,
     height: 54,
     borderRadius: 27,
-    backgroundColor: "#f0fdf4",
+    backgroundColor: themed("#f0fdf4", "rgba(16, 185, 129, 0.14)"),
     alignItems: "center",
     justifyContent: "center"
   },
-  statsRingValue: { fontSize: 16, fontWeight: "800", color: "#15803d" },
-  statsRingLabel: { fontSize: 9, fontWeight: "700", color: "#16a34a", marginTop: -1 },
+  statsRingValue: { fontSize: 16, fontWeight: "600", color: themed("#15803d", "#86efac") },
+  statsRingLabel: { fontSize: 9, fontWeight: "600", color: "#16a34a", marginTop: -1 },
   statsProgressTrack: {
     height: 8,
     borderRadius: 999,
-    backgroundColor: "#eef2ff",
+    backgroundColor: themed("#e7efff", "#1c2a4a"),
     overflow: "hidden",
     marginBottom: 6
   },
@@ -397,16 +398,16 @@ const styles = StyleSheet.create({
     borderWidth: 1
   },
   statTileGreen: {
-    backgroundColor: "#f0fdf4",
-    borderColor: "#bbf7d0"
+    backgroundColor: themed("#f0fdf4", "rgba(16, 185, 129, 0.14)"),
+    borderColor: themed("#bbf7d0", "rgba(16, 185, 129, 0.4)")
   },
   statTileRose: {
-    backgroundColor: "#fff1f2",
-    borderColor: "#fecdd3"
+    backgroundColor: themed("#fff1f2", "rgba(239, 68, 68, 0.14)"),
+    borderColor: themed("#fecdd3", "rgba(239, 68, 68, 0.4)")
   },
   statTileIndigo: {
-    backgroundColor: "#eef2ff",
-    borderColor: "#c7d2fe"
+    backgroundColor: themed("#e7efff", "#1c2a4a"),
+    borderColor: themed("#bfd3ff", "#1e40af")
   },
   statIconWrap: {
     width: 34,
@@ -415,14 +416,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
-  statIconGreen: { backgroundColor: "#dcfce7" },
-  statIconRose: { backgroundColor: "#ffe4e6" },
-  statIconIndigo: { backgroundColor: "#e0e7ff" },
-  statValue: { fontSize: 22, fontWeight: "800" },
-  statValueGreen: { color: "#15803d" },
-  statValueRose: { color: "#be123c" },
-  statValueIndigo: { color: "#4338ca" },
-  statLabel: { fontSize: 11, fontWeight: "700", color: colors.textMuted },
+  statIconGreen: { backgroundColor: themed("#dcfce7", "rgba(16, 185, 129, 0.14)") },
+  statIconRose: { backgroundColor: themed("#ffe4e6", "rgba(239, 68, 68, 0.14)") },
+  statIconIndigo: { backgroundColor: themed("#d6e3ff", "#24365e") },
+  statValue: { fontSize: 22, fontWeight: "600" },
+  statValueGreen: { color: themed("#15803d", "#86efac") },
+  statValueRose: { color: themed("#be123c", "#fda4af") },
+  statValueIndigo: { color: themed("#1e40af", "#9dbcff") },
+  statLabel: { fontSize: 11, fontWeight: "600", color: colors.textMuted },
   dateRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -452,16 +453,16 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 12
   },
-  dateLabel: { fontSize: 13, fontWeight: "700", color: colors.text, flexShrink: 1 },
+  dateLabel: { fontSize: 13, fontWeight: "600", color: colors.text, flexShrink: 1 },
   todayBadge: {
     backgroundColor: colors.accentLight,
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 3
   },
-  todayBadgeText: { fontSize: 10, fontWeight: "700", color: colors.accent },
+  todayBadgeText: { fontSize: 10, fontWeight: "600", color: colors.accent },
   todayJump: { alignSelf: "flex-start", marginBottom: 10 },
-  todayJumpText: { color: colors.accent, fontWeight: "700", fontSize: 13 },
+  todayJumpText: { color: colors.accent, fontWeight: "600", fontSize: 13 },
   searchWrap: {
     flexDirection: "row",
     alignItems: "center",
@@ -475,7 +476,7 @@ const styles = StyleSheet.create({
     marginBottom: 14
   },
   searchInput: { flex: 1, fontSize: 15, color: colors.text, paddingVertical: 10 },
-  sectionHeading: { fontSize: 13, fontWeight: "700", color: colors.textMuted, marginBottom: 10 },
+  sectionHeading: { fontSize: 13, fontWeight: "600", color: colors.textMuted, marginBottom: 10 },
   sectionCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -495,9 +496,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
-  sectionBadgeText: { fontSize: 16, fontWeight: "800" },
+  sectionBadgeText: { fontSize: 16, fontWeight: "600" },
   sectionBody: { flex: 1, gap: 4 },
-  sectionTitle: { fontSize: 16, fontWeight: "800", color: colors.text },
+  sectionTitle: { fontSize: 16, fontWeight: "600", color: colors.text },
   sectionMeta: { fontSize: 12, color: colors.textMuted },
   progressTrack: {
     height: 6,
@@ -512,6 +513,6 @@ const styles = StyleSheet.create({
     paddingVertical: 28,
     paddingHorizontal: 16
   },
-  emptyTitle: { fontSize: 16, fontWeight: "700", color: colors.text },
+  emptyTitle: { fontSize: 16, fontWeight: "600", color: colors.text },
   emptyText: { fontSize: 13, color: colors.textMuted, textAlign: "center", marginTop: 6, lineHeight: 18 }
 });

@@ -1,0 +1,138 @@
+# OGTA — paylaşımlı test sunucusu (153.56.210.50) yığını.
+#
+# Sunucuda başka projeler de çalıştığı için bu yığın 80/443'e dokunmaz; yalnızca
+# PANEL_PORT (web) ve MOBILE_PORT (mobil web) dışarı açılır; alan adları (HTTPS) sunucudaki
+# ortak Caddy üzerinden gelir (./deploy.sh domains). Veritabanı ve API
+# yalnızca yığının kendi ağında erişilebilirdir.
+#
+# Doğrudan çalıştırmayın: depo kökündeki ./deploy.sh kullanın.
+name: ogta
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ots
+      POSTGRES_USER: ots
+      POSTGRES_PASSWORD: ${OTS_POSTGRES_PASSWORD:?OTS_POSTGRES_PASSWORD gerekli}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ots -d ots"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    image: postgres:16-alpine
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ots
+      PGUSER: ots
+      PGPASSWORD: ${OTS_POSTGRES_PASSWORD:?OTS_POSTGRES_PASSWORD gerekli}
+    volumes:
+      - ../../backend/migrations:/migrations:ro
+      - ../migrate.sh:/migrate.sh:ro
+    command: ["sh", "/migrate.sh"]
+
+  backend:
+    build:
+      context: ../../backend
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      APP_ENV: ${APP_ENV:-staging}
+      HTTP_ADDR: ":8080"
+      DATABASE_URL: postgres://ots:${OTS_POSTGRES_PASSWORD:?OTS_POSTGRES_PASSWORD gerekli}@postgres:5432/ots?sslmode=disable
+      ALLOW_IN_MEMORY_FALLBACK: "false"
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET gerekli}
+      # Askıdaki modüller. Hepsini açmak için .env içinde SUSPENDED_MODULES=none yazın.
+      SUSPENDED_MODULES: ${SUSPENDED_MODULES:-guidance,transport}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      FILE_STORAGE_PATH: /app/uploads
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
+      EXPO_PUSH_ENABLED: ${EXPO_PUSH_ENABLED:-false}
+    volumes:
+      - uploads:/app/uploads
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  web:
+    build:
+      context: ../../frontend/apps/web
+      args:
+        VITE_API_BASE_URL: ""
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${PANEL_PORT:-8095}:80"
+    networks:
+      default:
+      caddy:
+        aliases: [ogta-panel]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  mobile:
+    build:
+      context: ../../frontend/apps/mobile
+      args:
+        EXPO_PUBLIC_API_URL: ""
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${MOBILE_PORT:-8096}:80"
+    networks:
+      default:
+      caddy:
+        aliases: [ogta-mobile]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  landing:
+    build:
+      context: ../../landing
+      args:
+        VITE_APP_URL: ${PANEL_URL:-https://panel.ogtasis.com}
+        VITE_LANDING_URL: ${LANDING_URL:-https://ogtasis.com}
+    restart: unless-stopped
+    networks:
+      default:
+      caddy:
+        aliases: [ogta-landing]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+volumes:
+  postgres_data:
+  uploads:
+
+networks:
+  # Sunucudaki ortak Caddy (443) bu ağ üzerinden panel, mobil web ve tanıtım sitesine ulaşır.
+  caddy:
+    name: ${CADDY_NETWORK:-web}
+    external: true

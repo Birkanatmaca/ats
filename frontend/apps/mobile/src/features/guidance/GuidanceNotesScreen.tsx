@@ -25,10 +25,11 @@ import { LoadingBlock } from "@/shared/ui/LoadingBlock";
 import { Screen } from "@/shared/ui/Screen";
 import { platformShadow } from "@/shared/ui/platformShadow";
 import { formatDate, sensitivityLabel } from "@/shared/utils/labels";
+import { themed } from "@/shared/theme/dynamic";
 
 const NOTE_TYPES = [
-  { value: "meeting", label: "Görüşme", accent: "#7c3aed", bg: "#faf5ff", border: "#ddd6fe" },
-  { value: "follow_up", label: "Takip", accent: "#2563eb", bg: "#eff6ff", border: "#bfdbfe" },
+  { value: "meeting", label: "Görüşme", accent: "#1d4ed8", bg: "#f1f5ff", border: "#bfd3ff" },
+  { value: "follow_up", label: "Takip", accent: "#0284c7", bg: "#f0f9ff", border: "#bae6fd" },
   { value: "observation", label: "Gözlem", accent: "#0d9488", bg: "#f0fdfa", border: "#99f6e4" }
 ] as const;
 
@@ -169,8 +170,8 @@ export function GuidanceNotesScreen() {
           <View
             style={[
               styles.hero,
-              platformShadow("0 14px 32px rgba(124,58,237,0.22)", {
-                shadowColor: "#7c3aed",
+              platformShadow("0 14px 32px rgba(29, 78, 216,0.22)", {
+                shadowColor: "#1d4ed8",
                 shadowOffset: { width: 0, height: 10 },
                 shadowOpacity: 0.18,
                 shadowRadius: 18,
@@ -244,7 +245,7 @@ export function GuidanceNotesScreen() {
                   ]}
                 >
                   <SlidersHorizontal
-                    color={filtersOpen || activeFilterCount > 0 ? "#7c3aed" : colors.textMuted}
+                    color={filtersOpen || activeFilterCount > 0 ? themed("#1d4ed8", "#8db1ff") : colors.textMuted}
                     size={18}
                     strokeWidth={2.2}
                   />
@@ -442,7 +443,7 @@ function NoteCard({
 const styles = StyleSheet.create({
   heroShell: { marginHorizontal: -4, marginBottom: 12 },
   hero: {
-    backgroundColor: "#7c3aed",
+    backgroundColor: "#1d4ed8",
     borderRadius: 22,
     paddingHorizontal: 18,
     paddingTop: 18,
@@ -459,8 +460,8 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   heroCopy: { flex: 1, gap: 4 },
-  heroTitle: { color: "#fff", fontSize: 24, fontWeight: "800", letterSpacing: -0.4 },
-  heroSubtitle: { color: "rgba(255,255,255,0.78)", fontSize: 13, fontWeight: "500", lineHeight: 18 },
+  heroTitle: { color: "#fff", fontSize: 24, fontWeight: "600", letterSpacing: -0.4 },
+  heroSubtitle: { color: "rgba(255,255,255,0.78)", fontSize: 13, fontWeight: "400", lineHeight: 18 },
   heroMetaRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -470,8 +471,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8
   },
   heroMetaPill: { flex: 1, alignItems: "center", gap: 2 },
-  heroMetaValue: { color: "#fff", fontSize: 20, fontWeight: "800" },
-  heroMetaLabel: { color: "rgba(255,255,255,0.72)", fontSize: 10, fontWeight: "600" },
+  heroMetaValue: { color: "#fff", fontSize: 20, fontWeight: "600" },
+  heroMetaLabel: { color: "rgba(255,255,255,0.72)", fontSize: 10, fontWeight: "500" },
   heroMetaDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.18)" },
   heroAddBtn: {
     flexDirection: "row",
@@ -485,7 +486,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.22)"
   },
   heroAddBtnPressed: { opacity: 0.9 },
-  heroAddBtnText: { color: "#fff", fontSize: 14, fontWeight: "800" },
+  heroAddBtnText: { color: "#fff", fontSize: 14, fontWeight: "600" },
   filtersCard: {
     backgroundColor: colors.surface,
     borderRadius: 16,
@@ -519,7 +520,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
-  filterBtnActive: { backgroundColor: "#faf5ff", borderColor: "#ddd6fe" },
+  filterBtnActive: { backgroundColor: themed("#f1f5ff", "#1c2a4a"), borderColor: themed("#bfd3ff", "#1e40af") },
   filterBtnPressed: { opacity: 0.88 },
   filterBadge: {
     position: "absolute",
@@ -528,16 +529,16 @@ const styles = StyleSheet.create({
     minWidth: 18,
     height: 18,
     borderRadius: 999,
-    backgroundColor: "#7c3aed",
+    backgroundColor: "#1d4ed8",
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 4
   },
-  filterBadgeText: { color: "#fff", fontSize: 10, fontWeight: "800" },
+  filterBadgeText: { color: "#fff", fontSize: 10, fontWeight: "600" },
   filtersPanel: { gap: 10, paddingTop: 4 },
   filterLabel: {
     fontSize: 11,
-    fontWeight: "700",
+    fontWeight: "600",
     color: colors.textMuted,
     textTransform: "uppercase",
     letterSpacing: 0.4
@@ -551,19 +552,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border
   },
-  chipActive: { backgroundColor: "#faf5ff", borderColor: "#7c3aed" },
-  chipText: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
-  chipTextActive: { color: "#6d28d9" },
+  chipActive: { backgroundColor: themed("#f1f5ff", "#1c2a4a"), borderColor: "#1d4ed8" },
+  chipText: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
+  chipTextActive: { color: themed("#1e40af", "#9dbcff") },
   clearFiltersBtn: { alignSelf: "flex-start", paddingVertical: 4 },
-  clearFiltersText: { fontSize: 13, fontWeight: "700", color: "#7c3aed" },
+  clearFiltersText: { fontSize: 13, fontWeight: "600", color: themed("#1d4ed8", "#8db1ff") },
   listHead: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 10
   },
-  listTitle: { fontSize: 15, fontWeight: "800", color: colors.text },
-  listCount: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
+  listTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
+  listCount: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
   noteCard: {
     borderRadius: 16,
     borderWidth: 1,
@@ -578,27 +579,27 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
-  noteAvatarText: { fontSize: 14, fontWeight: "800" },
+  noteAvatarText: { fontSize: 14, fontWeight: "600" },
   noteMain: { flex: 1, gap: 6 },
   noteTitleRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  noteTitle: { flex: 1, fontSize: 15, fontWeight: "800", color: colors.text },
+  noteTitle: { flex: 1, fontSize: 15, fontWeight: "600", color: colors.text },
   typeBadge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4 },
-  typeBadgeText: { fontSize: 10, fontWeight: "800" },
+  typeBadgeText: { fontSize: 10, fontWeight: "600" },
   studentLink: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start" },
-  studentLinkText: { fontSize: 12, fontWeight: "700" },
-  notePreview: { fontSize: 13, color: colors.textMuted, lineHeight: 19, fontWeight: "500" },
-  noteMeta: { fontSize: 11, fontWeight: "600", color: colors.textMuted },
+  studentLinkText: { fontSize: 12, fontWeight: "600" },
+  notePreview: { fontSize: 13, color: colors.textMuted, lineHeight: 19, fontWeight: "400" },
+  noteMeta: { fontSize: 11, fontWeight: "500", color: colors.textMuted },
   sensitiveBadge: {
     alignSelf: "flex-start",
-    backgroundColor: "#fff7ed",
+    backgroundColor: themed("#fff7ed", "rgba(245, 158, 11, 0.14)"),
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderWidth: 1,
-    borderColor: "#fed7aa"
+    borderColor: themed("#fed7aa", "rgba(245, 158, 11, 0.4)")
   },
-  sensitiveBadgeText: { fontSize: 10, fontWeight: "700", color: "#c2410c" },
+  sensitiveBadgeText: { fontSize: 10, fontWeight: "600", color: themed("#c2410c", "#fdba74") },
   actionRow: { flexDirection: "row", gap: 12, marginTop: 4 },
   actionBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 4 },
-  actionBtnText: { fontSize: 12, fontWeight: "700" }
+  actionBtnText: { fontSize: 12, fontWeight: "600" }
 });

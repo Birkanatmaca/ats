@@ -3,6 +3,7 @@ import { colors } from "@/shared/theme/colors";
 import { attendanceLabel } from "@/shared/utils/labels";
 import { conflictReasonLabel, draftHasLocalChanges } from "./conflict";
 import { useOfflineAttendance } from "./OfflineAttendanceContext";
+import { themed } from "@/shared/theme/dynamic";
 
 export function SyncConflictSheet() {
   const {
@@ -77,7 +78,7 @@ export function SyncConflictSheet() {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(15,23,42,0.45)",
+    backgroundColor: "rgba(0,0,0,0.45)",
     justifyContent: "flex-end"
   },
   sheet: {
@@ -88,14 +89,14 @@ const styles = StyleSheet.create({
     padding: 18,
     gap: 10
   },
-  title: { fontSize: 18, fontWeight: "800", color: colors.text },
-  subtitle: { fontSize: 13, lineHeight: 19, color: colors.textMuted, fontWeight: "600" },
-  warning: { fontSize: 12, color: "#b45309", fontWeight: "700" },
+  title: { fontSize: 18, fontWeight: "600", color: colors.text },
+  subtitle: { fontSize: 13, lineHeight: 19, color: colors.textMuted, fontWeight: "500" },
+  warning: { fontSize: 12, color: themed("#b45309", "#fbbf24"), fontWeight: "600" },
   scroll: { maxHeight: 260 },
   scrollContent: { gap: 4, paddingBottom: 8 },
-  sectionTitle: { fontSize: 12, fontWeight: "800", color: colors.textMuted, textTransform: "uppercase" },
+  sectionTitle: { fontSize: 12, fontWeight: "600", color: colors.textMuted, textTransform: "uppercase" },
   sectionGap: { marginTop: 10 },
-  line: { fontSize: 13, color: colors.text, fontWeight: "600" },
+  line: { fontSize: 13, color: colors.text, fontWeight: "500" },
   lineMuted: { fontSize: 13, color: colors.textMuted },
   actions: { flexDirection: "row", gap: 8, marginTop: 4 },
   primaryBtn: {
@@ -105,7 +106,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: "center"
   },
-  primaryText: { color: "#fff", fontWeight: "700", fontSize: 14 },
+  primaryText: { color: "#fff", fontWeight: "600", fontSize: 14 },
   secondaryBtn: {
     flex: 1,
     borderWidth: 1,
@@ -113,9 +114,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: "center",
-    backgroundColor: "#f8fafc"
+    backgroundColor: themed("#f9fafc", "#1c2536")
   },
-  secondaryText: { color: colors.text, fontWeight: "700", fontSize: 14 },
+  secondaryText: { color: colors.text, fontWeight: "600", fontSize: 14 },
   dismissBtn: { alignItems: "center", paddingVertical: 8 },
-  dismissText: { color: colors.textMuted, fontWeight: "600", fontSize: 13 }
+  dismissText: { color: colors.textMuted, fontWeight: "500", fontSize: 13 }
 });

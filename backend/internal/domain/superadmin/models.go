@@ -33,6 +33,8 @@ type ModuleStatus struct {
 
 type SystemStatus struct {
 	Maintenance MaintenanceMode `json:"maintenance"`
+	// SuspendedModules platform genelinde askıya alınmış modüller (ör. guidance, transport).
+	SuspendedModules []string `json:"suspendedModules"`
 }
 
 type SystemMetrics struct {

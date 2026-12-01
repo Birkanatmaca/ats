@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors } from "@/shared/theme/colors";
 import { useOfflineAttendance } from "./OfflineAttendanceContext";
 import { SyncFailedCard } from "./SyncFailedCard";
+import { themed } from "@/shared/theme/dynamic";
 
 export function PendingAttendanceQueue() {
   const { drafts, retryFailedDraft } = useOfflineAttendance();
@@ -38,7 +39,7 @@ export function PendingAttendanceQueue() {
             </View>
             {draft.syncStatus === "queued" ? (
               <View style={styles.badge}>
-                <TriangleAlert color="#1d4ed8" size={12} strokeWidth={2.2} />
+                <TriangleAlert color={themed("#0369a1", "#7dd3fc")} size={12} strokeWidth={2.2} />
                 <Text style={styles.badgeText}>BEKLEMEDE</Text>
               </View>
             ) : null}
@@ -64,30 +65,30 @@ const styles = StyleSheet.create({
     gap: 10
   },
   header: { flexDirection: "row", alignItems: "center", gap: 8 },
-  title: { fontSize: 13, fontWeight: "800", color: colors.text },
+  title: { fontSize: 13, fontWeight: "600", color: colors.text },
   item: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: "#f8fafc",
+    backgroundColor: themed("#f9fafc", "#1c2536"),
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
     borderColor: colors.border
   },
   itemCopy: { flex: 1, gap: 2 },
-  itemTitle: { fontSize: 13, fontWeight: "700", color: colors.text },
-  itemMeta: { fontSize: 12, color: colors.textMuted, fontWeight: "500" },
+  itemTitle: { fontSize: 13, fontWeight: "600", color: colors.text },
+  itemMeta: { fontSize: 12, color: colors.textMuted, fontWeight: "400" },
   badge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#dbeafe",
+    backgroundColor: themed("#e0f2fe", "rgba(14, 165, 233, 0.14)"),
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 4
   },
-  badgeText: { fontSize: 10, fontWeight: "800", color: "#1d4ed8" },
+  badgeText: { fontSize: 10, fontWeight: "600", color: themed("#0369a1", "#7dd3fc") },
   note: { paddingTop: 2 },
   noteText: { fontSize: 11, color: colors.textMuted }
 });

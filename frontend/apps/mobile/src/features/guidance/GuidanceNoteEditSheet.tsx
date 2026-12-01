@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import type { GuidanceNote } from "@/shared/api/types";
 import { colors } from "@/shared/theme/colors";
 import { BottomSheet } from "@/shared/ui/BottomSheet";
+import { themed } from "@/shared/theme/dynamic";
 
 const NOTE_TYPES = [
   { value: "meeting", label: "Görüşme" },
@@ -71,7 +72,7 @@ export function GuidanceNoteEditSheet({ visible, note, saving, error, onClose, o
       }
       headerAccessory={
         <View style={styles.headerIcon}>
-          <FileText color="#7c3aed" size={22} strokeWidth={2.2} />
+          <FileText color={themed("#1d4ed8", "#8db1ff")} size={22} strokeWidth={2.2} />
         </View>
       }
       onClose={onClose}
@@ -127,22 +128,22 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: "#faf5ff",
+    backgroundColor: themed("#f1f5ff", "#1c2a4a"),
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#ddd6fe"
+    borderColor: themed("#bfd3ff", "#1e40af")
   },
   errorCard: {
-    backgroundColor: "#fef2f2",
+    backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"),
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#fecaca",
+    borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)"),
     padding: 12
   },
-  errorText: { color: colors.danger, fontSize: 13, fontWeight: "600" },
+  errorText: { color: colors.danger, fontSize: 13, fontWeight: "500" },
   formSection: { gap: 8 },
-  formLabel: { fontSize: 12, fontWeight: "700", color: colors.textMuted, textTransform: "uppercase", letterSpacing: 0.4 },
+  formLabel: { fontSize: 12, fontWeight: "600", color: colors.textMuted, textTransform: "uppercase", letterSpacing: 0.4 },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     paddingHorizontal: 12,
@@ -152,9 +153,9 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.background
   },
-  chipActive: { backgroundColor: "#faf5ff", borderColor: "#7c3aed" },
-  chipText: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
-  chipTextActive: { color: "#6d28d9" },
+  chipActive: { backgroundColor: themed("#f1f5ff", "#1c2a4a"), borderColor: "#1d4ed8" },
+  chipText: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
+  chipTextActive: { color: themed("#1e40af", "#9dbcff") },
   input: {
     borderWidth: 1,
     borderColor: colors.border,
@@ -176,15 +177,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: colors.background
   },
-  secondaryBtnText: { fontSize: 14, fontWeight: "700", color: colors.text },
+  secondaryBtnText: { fontSize: 14, fontWeight: "600", color: colors.text },
   primaryBtn: {
     flex: 1,
     borderRadius: 12,
     paddingVertical: 13,
     alignItems: "center",
-    backgroundColor: "#7c3aed"
+    backgroundColor: "#1d4ed8"
   },
   primaryBtnDisabled: { opacity: 0.5 },
-  primaryBtnText: { fontSize: 14, fontWeight: "800", color: "#fff" },
+  primaryBtnText: { fontSize: 14, fontWeight: "600", color: "#fff" },
   btnPressed: { opacity: 0.88 }
 });

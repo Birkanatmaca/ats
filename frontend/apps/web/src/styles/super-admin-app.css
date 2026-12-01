@@ -9,24 +9,24 @@
   font-family: var(--shell-font, var(--font-sans, "Source Sans 3", system-ui, sans-serif));
   font-size: 12px;
 
-  --sa-bg: #eef4fb;
-  --sa-surface: #ffffff;
-  --sa-muted: #5a6d82;
-  --sa-border: #b8cce0;
-  --sa-ink: #0c2340;
-  --sa-accent: #06b6d4;
-  --sa-accent-2: #67e8f9;
-  --sa-chart-soft: #3b82f6;
-  --sa-shadow: 0 20px 48px rgba(12, 35, 64, 0.085);
+  --sa-bg: var(--sf-f0f0f0);
+  --sa-surface: var(--sf-ffffff);
+  --sa-muted: var(--tx-616161);
+  --sa-border: var(--sf-c7c7c7);
+  --sa-ink: var(--tx-242424);
+  --sa-accent: #5b5fc7;
+  --sa-accent-2: var(--sf-aab1fa);
+  --sa-chart-soft: #7579eb;
+  --sa-shadow: 0 20px 48px rgba(0, 0, 0, 0.085);
 
-  --sa-tint-warm: #e8f4ff;
-  --sa-tint-cream: #f5faff;
-  --sa-surface-tint: #f8fbff;
-  --sa-accent-deep: #1a4a7a;
-  --sa-accent-mid: #0891b2;
-  --sa-navy: #163b63;
+  --sa-tint-warm: var(--sf-e8ebfa);
+  --sa-tint-cream: var(--sf-fafafa);
+  --sa-surface-tint: var(--sf-fafafa);
+  --sa-accent-deep: var(--tx-444791);
+  --sa-accent-mid: var(--tx-0891b2);
+  --sa-navy: #3d3e78;
 
-  background: linear-gradient(168deg, #dfeaf5 0%, var(--sa-bg) 40%, #f0f7ff 100%);
+  background: linear-gradient(168deg, var(--sf-e0e0e0) 0%, var(--sa-bg) 40%, var(--sf-f5f6ff) 100%);
 }
 
 .admin-shell.super-admin-app .sa-main,
@@ -43,7 +43,7 @@
 .admin-shell.principal-console .principal-stat-card {
   border-radius: 12px;
   border: 1px solid var(--sa-border);
-  box-shadow: 0 1px 12px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 1px 12px rgba(0, 0, 0, 0.05);
 }
 
 .admin-shell.super-admin-app .sa-kpi,
@@ -55,7 +55,7 @@
 
 .admin-shell.principal-console .principal-stat-card {
   background: linear-gradient(155deg, var(--sa-surface) 0%, var(--sa-surface-tint) 100%);
-  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.06);
 }
 
 .admin-shell.principal-console .principal-kpi-icon {
@@ -65,8 +65,8 @@
 
 .admin-shell.super-admin-app .sa-page-header h1,
 .admin-shell.principal-console .sa-page-header h1 {
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .admin-shell.super-admin-app .sa-page-header p,
@@ -84,8 +84,8 @@
 .admin-shell.guardian-console .guardian-page-title h1,
 .admin-shell.guidance-console .guidance-card-head h2,
 .admin-shell.guidance-console .guidance-page-title h1 {
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .admin-shell.super-admin-app .sa-kicker,
@@ -117,7 +117,7 @@
 
 .admin-shell.principal-console .sa-inst-card:not(.sa-inst-card--add) {
   background: linear-gradient(168deg, var(--sa-surface) 0%, var(--sa-surface-tint) 100%);
-  box-shadow: 0 2px 18px rgba(15, 23, 42, 0.055);
+  box-shadow: 0 2px 18px rgba(0, 0, 0, 0.055);
 }
 
 .admin-shell.principal-console .sa-inst-card--add {
@@ -149,10 +149,10 @@
 
 /* Öğretmen paneli */
 .admin-shell.teacher-console {
-  --teacher-sky: #2563eb;
+  --teacher-sky: #5b5fc7;
   --teacher-emerald: var(--sa-accent);
   --teacher-amber: var(--sa-accent-mid);
-  --teacher-violet: #6366f1;
+  --teacher-violet: #5b5fc7;
 }
 
 .admin-shell.teacher-console .teacher-active-lesson,
@@ -190,10 +190,10 @@
 
 /* Veli paneli */
 .admin-shell.guardian-console {
-  --guardian-sky: #2563eb;
+  --guardian-sky: #5b5fc7;
   --guardian-emerald: var(--sa-accent);
   --guardian-amber: var(--sa-accent-mid);
-  --guardian-violet: #6366f1;
+  --guardian-violet: #5b5fc7;
 }
 
 .admin-shell.guardian-console .guardian-child-card,
@@ -228,10 +228,10 @@
 
 /* Rehberlik paneli */
 .admin-shell.guidance-console {
-  --guidance-sky: #2563eb;
+  --guidance-sky: #5b5fc7;
   --guidance-emerald: var(--sa-accent);
   --guidance-amber: var(--sa-accent-mid);
-  --guidance-violet: #6366f1;
+  --guidance-violet: #5b5fc7;
   --guidance-rose: #b91c1c;
 }
 

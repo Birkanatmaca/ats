@@ -11,13 +11,13 @@
   padding: 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #fbfdff;
+  background: var(--sf-fcfcfc);
 }
 
 .principal-dashboard .class-status-row strong {
   display: block;
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .principal-dashboard .class-status-row span,

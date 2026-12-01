@@ -42,6 +42,7 @@ export function announcementAudienceLabel(value: string, audiences?: Array<{ typ
     if (target.type === "role") {
       if (target.role === "teacher") return "Öğretmenler";
       if (target.role === "guardian") return "Veliler";
+      if (target.role === "student") return "Öğrenciler";
       return target.role ?? "Rol";
     }
     if (target.type === "class" || target.type === "section") return "Sınıf / şube";
@@ -77,6 +78,7 @@ export function notificationKindLabel(kind: string) {
   if (kind.includes("absence") || kind.includes("attendance")) return "Devamsızlık";
   if (kind.includes("announcement")) return "Duyuru";
   if (kind.includes("observation")) return "Gözlem";
+  if (kind.includes("homework")) return "Ödev";
   return "Bildirim";
 }
 

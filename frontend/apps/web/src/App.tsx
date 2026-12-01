@@ -1,3 +1,4 @@
+import { setSuspendedModules } from "./lib/modules";
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import type { AuthSession, SystemStatus } from "./lib/api";
@@ -5,6 +6,7 @@ import { api, readAuthSession } from "./lib/api";
 import { handleLogout } from "./auth/handleLogout";
 import { SuperAdminConsole } from "./admin/SuperAdminConsole";
 import { AppSeo } from "./components/AppSeo";
+import { AdminLoginPage } from "./pages/AdminLoginPage";
 import { FirstLoginPasswordPage } from "./pages/FirstLoginPasswordPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -15,12 +17,14 @@ import { RoleDashboardPage } from "./pages/RoleDashboardPage";
 export function App() {
   const [session, setSession] = useState<AuthSession | null>(() => readAuthSession());
   const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
-  const [showAdminLoginOnMaintenance, setShowAdminLoginOnMaintenance] = useState(false);
 
   useEffect(() => {
     api
       .systemStatus()
-      .then(setSystemStatus)
+      .then((status) => {
+        setSuspendedModules(status.suspendedModules);
+        setSystemStatus(status);
+      })
       .catch(() => setSystemStatus(null));
   }, []);
 
@@ -28,7 +32,7 @@ export function App() {
     ? session.principal.mustChangePassword
       ? "/first-login"
       : session.principal.role === "super_admin"
-        ? "/admin/overview"
+        ? "/securityadmin/overview"
         : session.principal.role === "principal" || session.principal.role === "system_admin"
           ? "/dashboard/overview"
           : "/dashboard"
@@ -43,8 +47,8 @@ export function App() {
         element={
           session ? (
             <Navigate to={homePath} replace />
-          ) : systemStatus?.maintenance.enabled && !showAdminLoginOnMaintenance ? (
-            <MaintenancePage status={systemStatus} onAdminLogin={() => setShowAdminLoginOnMaintenance(true)} />
+          ) : systemStatus?.maintenance.enabled ? (
+            <MaintenancePage status={systemStatus} />
           ) : (
             <LoginPage onLogin={setSession} />
           )
@@ -56,7 +60,7 @@ export function App() {
         element={
           systemStatus ? (
             session?.principal.role === "super_admin" && !session.principal.mustChangePassword ? (
-              <Navigate to="/admin/overview" replace />
+              <Navigate to="/securityadmin/overview" replace />
             ) : (
               <MaintenancePage status={systemStatus} onLogout={session ? () => handleLogout(setSession) : undefined} />
             )
@@ -82,17 +86,16 @@ export function App() {
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
 
+      {/* Platform yönetimi: okul girişinden ayrı kapı. Oturum yoksa yönetim girişi gösterilir. */}
       <Route
-        path="/admin/*"
+        path="/securityadmin/*"
         element={
           !session ? (
-            <Navigate to="/login" replace />
-          ) : session.principal.mustChangePassword ? (
-            <Navigate to="/first-login" replace />
+            <AdminLoginPage onLogin={setSession} />
           ) : session.principal.role !== "super_admin" ? (
             <Navigate to="/dashboard" replace />
-          ) : systemStatus?.maintenance.enabled && session.principal.role !== "super_admin" ? (
-            <Navigate to="/maintenance" replace />
+          ) : session.principal.mustChangePassword ? (
+            <Navigate to="/first-login" replace />
           ) : (
             <SuperAdminConsole
               session={session}
@@ -103,6 +106,7 @@ export function App() {
           )
         }
       />
+      <Route path="/admin/*" element={<Navigate to="/securityadmin" replace />} />
 
       <Route
         path="/dashboard/*"
@@ -114,7 +118,7 @@ export function App() {
           ) : session.principal.mustChangePassword ? (
             <Navigate to="/first-login" replace />
           ) : session.principal.role === "super_admin" ? (
-            <Navigate to="/admin/overview" replace />
+            <Navigate to="/securityadmin/overview" replace />
           ) : (
             <RoleDashboardPage session={session} onLogout={() => handleLogout(setSession)} onSessionUpdate={setSession} />
           )

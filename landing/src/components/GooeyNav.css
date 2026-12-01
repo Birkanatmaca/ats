@@ -24,7 +24,7 @@
   margin: 0;
   position: relative;
   z-index: 3;
-  color: white;
+  color: #1b1d3a;
 }
 
 .gooey-nav-container nav ul li {
@@ -32,7 +32,7 @@
   position: relative;
   cursor: pointer;
   transition: color 0.3s ease;
-  color: #cbd5e1;
+  color: #4a4e6e;
   font-size: 0.92rem;
   font-weight: 500;
   font-family: "Roboto", system-ui, sans-serif;
@@ -45,11 +45,11 @@
 }
 
 .gooey-nav-container nav ul li:hover {
-  color: #ffffff;
+  color: #1b1d3a;
 }
 
 .gooey-nav-container nav ul li:focus-within:has(:focus-visible) {
-  outline: 2px solid rgba(147, 197, 253, 0.55);
+  outline: 2px solid rgba(91, 95, 199, 0.55);
   outline-offset: 2px;
 }
 
@@ -108,7 +108,7 @@
   transform: scale(0.85);
   opacity: 0;
   border-radius: 100vw;
-  box-shadow: 0 4px 20px rgba(59, 130, 246, 0.18);
+  box-shadow: 0 4px 20px rgba(91, 95, 199, 0.18);
   transition:
     transform 0.35s cubic-bezier(0.34, 1.4, 0.64, 1),
     opacity 0.25s ease;

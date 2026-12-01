@@ -3,9 +3,9 @@
   gap: 8px;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--sa-border, #dbe7f3);
+  border: 1px solid var(--sa-border, var(--sf-dbdbdb));
   border-radius: 12px;
-  background: linear-gradient(180deg, #f8fafc 0%, #eef6ff 100%);
+  background: linear-gradient(180deg, var(--sf-fafafa) 0%, var(--sf-e8ebfa) 100%);
 }
 
 .service-live-map-svg {
@@ -24,18 +24,18 @@
   place-items: center;
   padding: 20px;
   border-style: dashed;
-  color: #64748b;
+  color: var(--tx-616161);
   text-align: center;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .service-live-map-bg {
-  fill: #eef6ff;
+  fill: #e8ebfa;
 }
 
 .service-live-map-grid-line {
-  stroke: rgba(37, 99, 235, 0.11);
+  stroke: rgba(91, 95, 199, 0.11);
   stroke-width: 0.35;
 }
 
@@ -49,7 +49,7 @@
 }
 
 .service-live-map-start {
-  fill: #2563eb;
+  fill: var(--tx-5b5fc7);
   stroke: #fff;
   stroke-width: 1.2;
   vector-effect: non-scaling-stroke;
@@ -68,9 +68,9 @@
 }
 
 .service-live-map-stop text {
-  fill: #92400e;
+  fill: var(--tx-92400e);
   font-size: 3.4px;
-  font-weight: 800;
+  font-weight: 600;
   paint-order: stroke;
   stroke: #fff7ed;
   stroke-width: 0.8;
@@ -78,7 +78,7 @@
 }
 
 .service-live-map-vehicle circle {
-  fill: #0f766e;
+  fill: var(--tx-0f766e);
   stroke: #ecfeff;
   stroke-width: 1.4;
   vector-effect: non-scaling-stroke;
@@ -89,7 +89,7 @@
 }
 
 .service-live-map-canvas.is-stale {
-  background: linear-gradient(180deg, #fff7ed 0%, #fffbeb 100%);
+  background: linear-gradient(180deg, var(--sf-fff7ed) 0%, var(--sf-fffbeb) 100%);
 }
 
 .service-live-map-canvas.is-stale .service-live-map-bg {
@@ -109,25 +109,25 @@
   min-height: 24px;
   display: inline-flex;
   align-items: center;
-  border: 1px solid rgba(148, 163, 184, 0.35);
+  border: 1px solid rgba(138, 138, 138, 0.35);
   border-radius: 999px;
   padding: 3px 8px;
-  color: #334155;
+  color: var(--tx-424242);
   background: rgba(255, 255, 255, 0.72);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
   text-decoration: none;
 }
 
 .service-live-map-meta a {
   margin-left: auto;
-  color: #075985;
+  color: var(--tx-075985);
 }
 
 .service-live-map-meta .is-warning {
-  color: #92400e;
-  background: #fffbeb;
-  border-color: #fed7aa;
+  color: var(--tx-92400e);
+  background: var(--sf-fffbeb);
+  border-color: var(--sf-fed7aa);
 }
 
 @media (max-width: 720px) {

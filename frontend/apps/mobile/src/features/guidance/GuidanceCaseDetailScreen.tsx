@@ -15,6 +15,7 @@ import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
 import { Screen } from "@/shared/ui/Screen";
 import { formatDate } from "@/shared/utils/labels";
+import { themed } from "@/shared/theme/dynamic";
 
 export function GuidanceCaseDetailScreen() {
   const { caseId } = useLocalSearchParams<{ caseId: string }>();
@@ -170,10 +171,10 @@ export function GuidanceCaseDetailScreen() {
 
 const styles = StyleSheet.create({
   hero: {
-    backgroundColor: "#f5f3ff",
+    backgroundColor: themed("#e7efff", "#1c2a4a"),
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#ddd6fe",
+    borderColor: themed("#bfd3ff", "#1e40af"),
     padding: 14,
     gap: 8
   },
@@ -187,11 +188,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4
   },
-  priorityText: { fontSize: 11, fontWeight: "800" },
-  title: { fontSize: 20, fontWeight: "800", color: "#5b21b6" },
-  meta: { fontSize: 13, color: "#6d28d9", fontWeight: "600" },
+  priorityText: { fontSize: 11, fontWeight: "600" },
+  title: { fontSize: 20, fontWeight: "600", color: themed("#444791", "#bfd3ff") },
+  meta: { fontSize: 13, color: themed("#1e40af", "#9dbcff"), fontWeight: "500" },
   summary: { fontSize: 14, lineHeight: 20, color: colors.text },
-  owner: { fontSize: 12, color: colors.textMuted, fontWeight: "600" },
+  owner: { fontSize: 12, color: colors.textMuted, fontWeight: "500" },
   actions: { flexDirection: "row", gap: 8 },
   primaryBtn: {
     flex: 1,
@@ -199,11 +200,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: "#7c3aed",
+    backgroundColor: "#1d4ed8",
     borderRadius: 12,
     paddingVertical: 12
   },
-  primaryText: { color: "#fff", fontWeight: "700" },
+  primaryText: { color: "#fff", fontWeight: "600" },
   secondaryBtn: {
     flex: 1,
     alignItems: "center",
@@ -212,10 +213,10 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: 12,
     paddingVertical: 12,
-    backgroundColor: "#f8fafc"
+    backgroundColor: themed("#f9fafc", "#1c2536")
   },
-  secondaryText: { color: colors.text, fontWeight: "700" },
-  sectionTitle: { fontSize: 13, fontWeight: "800", color: colors.textMuted, textTransform: "uppercase" },
+  secondaryText: { color: colors.text, fontWeight: "600" },
+  sectionTitle: { fontSize: 13, fontWeight: "600", color: colors.textMuted, textTransform: "uppercase" },
   eventCard: {
     backgroundColor: colors.surface,
     borderRadius: 14,
@@ -225,9 +226,9 @@ const styles = StyleSheet.create({
     gap: 4
   },
   eventTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  eventType: { fontSize: 11, fontWeight: "800", color: "#7c3aed", textTransform: "uppercase" },
-  eventDate: { fontSize: 11, color: colors.textMuted, fontWeight: "600" },
-  eventTitle: { fontSize: 15, fontWeight: "700", color: colors.text },
+  eventType: { fontSize: 11, fontWeight: "600", color: themed("#1d4ed8", "#8db1ff"), textTransform: "uppercase" },
+  eventDate: { fontSize: 11, color: colors.textMuted, fontWeight: "500" },
+  eventTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
   eventBody: { fontSize: 13, lineHeight: 19, color: colors.text },
-  eventActor: { fontSize: 11, color: colors.textMuted, fontWeight: "600", marginTop: 2 }
+  eventActor: { fontSize: 11, color: colors.textMuted, fontWeight: "500", marginTop: 2 }
 });

@@ -82,8 +82,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border
   },
-  heroTitle: { fontSize: 18, fontWeight: "900", color: colors.text },
-  heroCopy: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
+  heroTitle: { fontSize: 18, fontWeight: "700", color: colors.text },
+  heroCopy: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
   empty: {
     alignItems: "center",
     gap: 8,
@@ -93,8 +93,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface
   },
-  emptyTitle: { fontSize: 15, fontWeight: "900", color: colors.text },
-  emptyCopy: { fontSize: 12, fontWeight: "700", color: colors.textMuted, textAlign: "center" },
+  emptyTitle: { fontSize: 15, fontWeight: "700", color: colors.text },
+  emptyCopy: { fontSize: 12, fontWeight: "600", color: colors.textMuted, textAlign: "center" },
   tripCard: {
     gap: 10,
     padding: 14,
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface
   },
   tripHead: { gap: 2 },
-  tripTitle: { fontSize: 15, fontWeight: "900", color: colors.text },
-  tripMeta: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
-  liveStatus: { fontSize: 12, fontWeight: "800", color: colors.accent }
+  tripTitle: { fontSize: 15, fontWeight: "700", color: colors.text },
+  tripMeta: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
+  liveStatus: { fontSize: 12, fontWeight: "600", color: colors.accent }
 });

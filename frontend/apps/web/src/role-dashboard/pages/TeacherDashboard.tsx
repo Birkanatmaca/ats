@@ -54,7 +54,7 @@ export function TeacherDashboard({ data, onRefresh }: { data: DashboardData; onR
     }
     await api.createObservation(observationForm);
     setObservationForm((current) => ({ ...current, note: "" }));
-    setTeacherMessage("Gözlem kaydı rehberlik kuyruğuna aktarıldı.");
+    setTeacherMessage("Gözlem kaydedildi.");
     await onRefresh();
   }
 

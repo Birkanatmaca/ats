@@ -1,5 +1,6 @@
+import { OgtaAiGlyph } from "@/features/ai/OgtaAiGlyph";
 import { LinearGradient } from "expo-linear-gradient";
-import { ArrowUpRight, Sparkles } from "lucide-react-native";
+import { ArrowUpRight } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { OgtaAiCosmicBackground } from "@/features/ai/OgtaAiCosmicBackground";
 import { useOgtaAi } from "@/features/ai/OgtaAiContext";
@@ -42,8 +43,8 @@ export function GuidanceStudentOgtaAiStrip(props: Props) {
       <View
         style={[
           styles.card,
-          platformShadow("0 16px 36px rgba(49,46,129,0.28)", {
-            shadowColor: "#312e81",
+          platformShadow("0 16px 36px rgba(23, 37, 84,0.28)", {
+            shadowColor: "#172554",
             shadowOffset: { width: 0, height: 10 },
             shadowOpacity: 0.22,
             shadowRadius: 20,
@@ -56,12 +57,12 @@ export function GuidanceStudentOgtaAiStrip(props: Props) {
         <View style={styles.header}>
           <View style={styles.brandRow}>
             <LinearGradient
-              colors={["rgba(167,139,250,0.35)", "rgba(96,165,250,0.22)"]}
+              colors={["rgba(146,153,247,0.35)", "rgba(56,189,248,0.22)"]}
               end={{ x: 1, y: 1 }}
               start={{ x: 0, y: 0 }}
               style={styles.sparkWrap}
             >
-              <Sparkles color="#e9d5ff" size={15} strokeWidth={2.2} />
+              <OgtaAiGlyph color="#bfd3ff" size={15} strokeWidth={2.2} />
             </LinearGradient>
             <Text style={styles.brand}>ogta.ai</Text>
           </View>
@@ -75,19 +76,19 @@ export function GuidanceStudentOgtaAiStrip(props: Props) {
         </Text>
 
         <LinearGradient
-          colors={["rgba(255,255,255,0.14)", "rgba(147,197,253,0.12)"]}
+          colors={["rgba(255,255,255,0.14)", "rgba(125,211,252,0.12)"]}
           end={{ x: 1, y: 0.5 }}
           start={{ x: 0, y: 0.5 }}
           style={styles.actionShell}
         >
           <Text style={styles.actionLabel}>Notlara göre analiz et</Text>
           <LinearGradient
-            colors={["rgba(124,58,237,0.85)", "rgba(37,99,235,0.85)"]}
+            colors={["rgba(29, 78, 216,0.85)", "rgba(2,132,199,0.85)"]}
             end={{ x: 1, y: 1 }}
             start={{ x: 0, y: 0 }}
             style={styles.actionBtn}
           >
-            <ArrowUpRight color="#eef2ff" size={16} strokeWidth={2.4} />
+            <ArrowUpRight color="#e7efff" size={16} strokeWidth={2.4} />
           </LinearGradient>
         </LinearGradient>
       </View>
@@ -106,8 +107,8 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
     gap: 10,
     borderWidth: 1,
-    borderColor: "rgba(165,180,252,0.18)",
-    backgroundColor: "#172554"
+    borderColor: "rgba(170,177,250,0.18)",
+    backgroundColor: "#0c4a6e"
   },
   header: { alignItems: "center", gap: 4 },
   brandRow: { flexDirection: "row", alignItems: "center", gap: 8 },
@@ -118,14 +119,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(196,181,253,0.28)"
+    borderColor: "rgba(170,177,250,0.28)"
   },
-  brand: { color: "#f5f3ff", fontSize: 16, fontWeight: "800", letterSpacing: 0.4 },
-  subtitle: { color: "rgba(199,210,254,0.78)", fontSize: 12, fontWeight: "600" },
+  brand: { color: "#e7efff", fontSize: 16, fontWeight: "600", letterSpacing: 0.4 },
+  subtitle: { color: "rgba(197,203,250,0.78)", fontSize: 12, fontWeight: "500" },
   prompt: {
     color: "rgba(255,255,255,0.92)",
     fontSize: 14,
-    fontWeight: "600",
+    fontWeight: "500",
     lineHeight: 20,
     textAlign: "center",
     paddingHorizontal: 4
@@ -140,9 +141,9 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     minHeight: 46,
     borderWidth: 1,
-    borderColor: "rgba(165,180,252,0.22)"
+    borderColor: "rgba(170,177,250,0.22)"
   },
-  actionLabel: { flex: 1, fontSize: 14, fontWeight: "700", color: "#eef2ff" },
+  actionLabel: { flex: 1, fontSize: 14, fontWeight: "600", color: "#e7efff" },
   actionBtn: {
     width: 36,
     height: 36,
@@ -150,6 +151,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(196,181,253,0.3)"
+    borderColor: "rgba(170,177,250,0.3)"
   }
 });

@@ -16,6 +16,7 @@ import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
 import { Screen } from "@/shared/ui/Screen";
 import { formatDate } from "@/shared/utils/labels";
+import { themed } from "@/shared/theme/dynamic";
 
 const STATUS_FILTERS = [
   { value: "", label: "Tümü" },
@@ -102,7 +103,7 @@ export function GuidanceCasesScreen({ embedded = false }: { embedded?: boolean }
 
       <View style={styles.hero}>
         <View style={styles.heroIcon}>
-          <FolderOpen color="#7c3aed" size={22} strokeWidth={2.2} />
+          <FolderOpen color={themed("#1d4ed8", "#8db1ff")} size={22} strokeWidth={2.2} />
         </View>
         <View style={styles.heroCopy}>
           <Text style={styles.heroTitle}>Vaka inbox</Text>
@@ -126,7 +127,7 @@ export function GuidanceCasesScreen({ embedded = false }: { embedded?: boolean }
             <Text style={styles.statLabel}>izleniyor</Text>
           </View>
           <View style={[styles.statPill, styles.statPillDanger]}>
-            <AlertTriangle color="#b91c1c" size={14} strokeWidth={2.2} />
+            <AlertTriangle color={themed("#b91c1c", "#fca5a5")} size={14} strokeWidth={2.2} />
             <Text style={[styles.statValue, styles.statValueDanger]}>{statsQ.data.criticalCount}</Text>
             <Text style={[styles.statLabel, styles.statLabelDanger]}>kritik</Text>
           </View>
@@ -188,28 +189,28 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: "#f5f3ff",
+    backgroundColor: themed("#e7efff", "#1c2a4a"),
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#ddd6fe",
+    borderColor: themed("#bfd3ff", "#1e40af"),
     padding: 14
   },
   heroIcon: {
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: "#ede9fe",
+    backgroundColor: themed("#d6e3ff", "#24365e"),
     alignItems: "center",
     justifyContent: "center"
   },
   heroCopy: { flex: 1, gap: 2 },
-  heroTitle: { fontSize: 18, fontWeight: "800", color: "#5b21b6" },
-  heroSub: { fontSize: 12, color: "#6d28d9", fontWeight: "600" },
+  heroTitle: { fontSize: 18, fontWeight: "600", color: themed("#444791", "#bfd3ff") },
+  heroSub: { fontSize: 12, color: themed("#1e40af", "#9dbcff"), fontWeight: "500" },
   createBtn: {
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: "#7c3aed",
+    backgroundColor: "#1d4ed8",
     alignItems: "center",
     justifyContent: "center"
   },
@@ -224,11 +225,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 2
   },
-  statPillDanger: { backgroundColor: "#fef2f2", borderColor: "#fecaca", flexDirection: "row", justifyContent: "center" },
-  statValue: { fontSize: 18, fontWeight: "800", color: colors.text },
-  statValueDanger: { color: "#b91c1c", fontSize: 16 },
-  statLabel: { fontSize: 11, color: colors.textMuted, fontWeight: "600" },
-  statLabelDanger: { color: "#b91c1c" },
+  statPillDanger: { backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"), borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)"), flexDirection: "row", justifyContent: "center" },
+  statValue: { fontSize: 18, fontWeight: "600", color: colors.text },
+  statValueDanger: { color: themed("#b91c1c", "#fca5a5"), fontSize: 16 },
+  statLabel: { fontSize: 11, color: colors.textMuted, fontWeight: "500" },
+  statLabelDanger: { color: themed("#b91c1c", "#fca5a5") },
   searchRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -248,10 +249,10 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 7,
-    backgroundColor: "#f8fafc"
+    backgroundColor: themed("#f9fafc", "#1c2536")
   },
-  filterChipActive: { backgroundColor: "#7c3aed", borderColor: "#7c3aed" },
-  filterChipText: { fontSize: 12, fontWeight: "700", color: colors.text },
+  filterChipActive: { backgroundColor: "#1d4ed8", borderColor: "#1d4ed8" },
+  filterChipText: { fontSize: 12, fontWeight: "600", color: colors.text },
   filterChipTextActive: { color: "#fff" },
   card: {
     backgroundColor: colors.surface,
@@ -263,10 +264,10 @@ const styles = StyleSheet.create({
   },
   cardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   priorityBadge: { borderRadius: 999, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 4 },
-  priorityText: { fontSize: 11, fontWeight: "800" },
-  statusText: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
-  cardTitle: { fontSize: 16, fontWeight: "800", color: colors.text },
-  cardMeta: { fontSize: 13, color: colors.textMuted, fontWeight: "600" },
+  priorityText: { fontSize: 11, fontWeight: "600" },
+  statusText: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
+  cardTitle: { fontSize: 16, fontWeight: "600", color: colors.text },
+  cardMeta: { fontSize: 13, color: colors.textMuted, fontWeight: "500" },
   cardSummary: { fontSize: 13, lineHeight: 19, color: colors.text },
-  cardFoot: { fontSize: 11, color: colors.textMuted, fontWeight: "600", marginTop: 2 }
+  cardFoot: { fontSize: 11, color: colors.textMuted, fontWeight: "500", marginTop: 2 }
 });

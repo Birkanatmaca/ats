@@ -2,12 +2,12 @@
 
 .guidance-surface-page {
   --go-font: var(--font-sans, "Source Sans 3", system-ui, sans-serif);
-  --go-card-bg: #ffffff;
-  --go-card-border: #e2e8f0;
-  --go-text: #0f172a;
-  --go-muted: #64748b;
+  --go-card-bg: var(--sf-ffffff);
+  --go-card-border: var(--sf-e0e0e0);
+  --go-text: var(--tx-242424);
+  --go-muted: var(--tx-616161);
   --go-accent: #0e7490;
-  --go-accent-soft: #ecfeff;
+  --go-accent-soft: var(--sf-ecfeff);
   font-family: var(--go-font);
 }
 
@@ -31,7 +31,7 @@
   border: 1px solid var(--go-card-border);
   border-radius: 12px;
   background: var(--go-card-bg);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -40,8 +40,8 @@
 }
 
 .guidance-surface-page .guidance-metric-card:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+  border-color: var(--sf-d1d1d1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
 }
 
 .guidance-surface-page .guidance-metric-icon {
@@ -56,23 +56,23 @@
 }
 
 .guidance-surface-page .guidance-metric-card--rose .guidance-metric-icon {
-  color: #be123c;
-  background: #fff1f2;
+  color: var(--tx-be123c);
+  background: var(--sf-fff1f2);
 }
 
 .guidance-surface-page .guidance-metric-card--amber .guidance-metric-icon {
-  color: #b45309;
-  background: #fffbeb;
+  color: var(--tx-b45309);
+  background: var(--sf-fffbeb);
 }
 
 .guidance-surface-page .guidance-metric-card--emerald .guidance-metric-icon {
-  color: #047857;
-  background: #ecfdf5;
+  color: var(--tx-047857);
+  background: var(--sf-ecfdf5);
 }
 
 .guidance-surface-page .guidance-metric-card--violet .guidance-metric-icon {
-  color: #6d28d9;
-  background: #f5f3ff;
+  color: var(--tx-be2e8a);
+  background: var(--sf-fdf2f9);
 }
 
 .guidance-surface-page .guidance-metric-copy {
@@ -84,15 +84,15 @@
 
 .guidance-surface-page .guidance-metric-label {
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--go-muted);
   line-height: 1.35;
 }
 
 .guidance-surface-page .guidance-metric-value {
   font-size: 1.5rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 500;
+  letter-spacing: -0.01em;
   line-height: 1.2;
   color: var(--go-text);
 }
@@ -100,7 +100,7 @@
 .guidance-surface-page .guidance-metric-detail {
   font-size: 11px;
   font-weight: 400;
-  color: #94a3b8;
+  color: var(--tx-8a8a8a);
   line-height: 1.4;
 }
 

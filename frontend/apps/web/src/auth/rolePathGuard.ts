@@ -22,6 +22,7 @@ const principalSegments = new Set([
 
 const teacherSegments = new Set(["overview", "lessons", "homework", "attendance", "observations", "announcements", "notifications", "support", "profile"]);
 const guardianSegments = new Set(["overview", "child", "homework", "schedule", "attendance", "announcements", "notifications", "support", "profile"]);
+const studentSegments = new Set(["today", "homework", "schedule", "grades", "attendance", "announcements", "notifications", "profile"]);
 const guidanceSegments = new Set(["overview", "observations", "notes", "students", "risks", "plans", "announcements", "notifications", "support", "profile"]);
 
 function allowedSegments(role: Role): Set<string> | null {
@@ -35,6 +36,8 @@ function allowedSegments(role: Role): Set<string> | null {
       return guardianSegments;
     case "guidance":
       return guidanceSegments;
+    case "student":
+      return studentSegments;
     default:
       return null;
   }

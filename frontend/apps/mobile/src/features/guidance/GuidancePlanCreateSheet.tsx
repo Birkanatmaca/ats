@@ -5,6 +5,7 @@ import type { GuidanceStudent } from "@/shared/api/types";
 import { colors } from "@/shared/theme/colors";
 import { BottomSheet } from "@/shared/ui/BottomSheet";
 import { supportStatusLabel } from "@/features/guidance/utils";
+import { themed } from "@/shared/theme/dynamic";
 
 const STATUS_OPTIONS = [
   { value: "open", label: "Açık" },
@@ -104,7 +105,7 @@ export function GuidancePlanCreateSheet({ visible, saving, error, students, onCl
       }
       headerAccessory={
         <View style={styles.headerIcon}>
-          <HeartHandshake color="#2563eb" size={22} strokeWidth={2.2} />
+          <HeartHandshake color={themed("#0284c7", "#38bdf8")} size={22} strokeWidth={2.2} />
         </View>
       }
       onClose={onClose}
@@ -195,22 +196,22 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: "#eff6ff",
+    backgroundColor: themed("#f0f9ff", "rgba(14, 165, 233, 0.14)"),
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#bfdbfe"
+    borderColor: themed("#bae6fd", "rgba(14, 165, 233, 0.4)")
   },
   errorCard: {
-    backgroundColor: "#fef2f2",
+    backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"),
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#fecaca",
+    borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)"),
     padding: 12
   },
-  errorText: { color: colors.danger, fontSize: 13, fontWeight: "600" },
+  errorText: { color: colors.danger, fontSize: 13, fontWeight: "500" },
   formSection: { gap: 8 },
-  formLabel: { fontSize: 12, fontWeight: "700", color: colors.textMuted, textTransform: "uppercase", letterSpacing: 0.4 },
+  formLabel: { fontSize: 12, fontWeight: "600", color: colors.textMuted, textTransform: "uppercase", letterSpacing: 0.4 },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     paddingHorizontal: 12,
@@ -220,9 +221,9 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.background
   },
-  chipActive: { backgroundColor: "#eff6ff", borderColor: "#2563eb" },
-  chipText: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
-  chipTextActive: { color: "#1d4ed8" },
+  chipActive: { backgroundColor: themed("#f0f9ff", "rgba(14, 165, 233, 0.14)"), borderColor: "#0284c7" },
+  chipText: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
+  chipTextActive: { color: themed("#0369a1", "#7dd3fc") },
   input: {
     borderWidth: 1,
     borderColor: colors.border,
@@ -243,10 +244,10 @@ const styles = StyleSheet.create({
     padding: 10,
     gap: 2
   },
-  studentRowActive: { backgroundColor: "#eff6ff", borderColor: "#2563eb" },
-  studentName: { fontSize: 14, fontWeight: "700", color: colors.text },
-  studentNameActive: { color: "#1d4ed8" },
-  studentMeta: { fontSize: 12, color: colors.textMuted, fontWeight: "600" },
+  studentRowActive: { backgroundColor: themed("#f0f9ff", "rgba(14, 165, 233, 0.14)"), borderColor: "#0284c7" },
+  studentName: { fontSize: 14, fontWeight: "600", color: colors.text },
+  studentNameActive: { color: themed("#0369a1", "#7dd3fc") },
+  studentMeta: { fontSize: 12, color: colors.textMuted, fontWeight: "500" },
   footerRow: { flexDirection: "row", gap: 10 },
   secondaryBtn: {
     flex: 1,
@@ -257,15 +258,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: colors.background
   },
-  secondaryBtnText: { fontSize: 14, fontWeight: "700", color: colors.text },
+  secondaryBtnText: { fontSize: 14, fontWeight: "600", color: colors.text },
   primaryBtn: {
     flex: 1,
     borderRadius: 12,
     paddingVertical: 13,
     alignItems: "center",
-    backgroundColor: "#2563eb"
+    backgroundColor: "#0284c7"
   },
   primaryBtnDisabled: { opacity: 0.5 },
-  primaryBtnText: { fontSize: 14, fontWeight: "800", color: "#fff" },
+  primaryBtnText: { fontSize: 14, fontWeight: "600", color: "#fff" },
   btnPressed: { opacity: 0.88 }
 });

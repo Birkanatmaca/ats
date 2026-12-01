@@ -16,7 +16,7 @@
 
 .principal-billing-hero p {
 	margin: 6px 0 0;
-	color: var(--text-muted, #64748b);
+	color: var(--text-muted, var(--tx-616161));
 }
 
 .principal-billing-kpis {
@@ -30,14 +30,14 @@
 	gap: 6px;
 	padding: 14px;
 	border-radius: 14px;
-	border: 1px solid var(--sa-border, #e2e8f0);
-	background: var(--sa-surface, #fff);
+	border: 1px solid var(--sa-border, var(--sf-e0e0e0));
+	background: var(--sa-surface, var(--sf-ffffff));
 }
 
 .principal-billing-kpis small {
-	color: var(--text-muted, #64748b);
+	color: var(--text-muted, var(--tx-616161));
 	font-size: 0.78rem;
-	font-weight: 700;
+	font-weight: 600;
 	text-transform: uppercase;
 	letter-spacing: 0.04em;
 }
@@ -47,7 +47,7 @@
 }
 
 .principal-billing-kpis article.is-danger strong {
-	color: #dc2626;
+	color: var(--tx-dc2626);
 }
 
 .principal-billing-card-head {
@@ -68,27 +68,27 @@
 	display: grid;
 	gap: 6px;
 	font-size: 0.82rem;
-	color: var(--text-muted, #64748b);
+	color: var(--text-muted, var(--tx-616161));
 }
 
 .principal-billing-filters select,
 .principal-billing-student-select select,
 .principal-billing-search input {
-	border: 1px solid var(--sa-border, #e2e8f0);
+	border: 1px solid var(--sa-border, var(--sf-e0e0e0));
 	border-radius: 10px;
 	padding: 10px 12px;
-	background: #fff;
-	color: var(--sa-ink, #0f172a);
+	background: var(--sf-ffffff);
+	color: var(--sa-ink, var(--tx-242424));
 }
 
 .principal-billing-search-field {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	border: 1px solid var(--sa-border, #e2e8f0);
+	border: 1px solid var(--sa-border, var(--sf-e0e0e0));
 	border-radius: 10px;
 	padding: 0 12px;
-	background: #fff;
+	background: var(--sf-ffffff);
 }
 
 .principal-billing-search-field input {
@@ -102,7 +102,7 @@
 	gap: 6px;
 	margin-bottom: 12px;
 	font-size: 0.82rem;
-	color: var(--text-muted, #64748b);
+	color: var(--text-muted, var(--tx-616161));
 }
 
 @media (max-width: 960px) {

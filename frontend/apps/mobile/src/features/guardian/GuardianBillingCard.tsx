@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import { colors } from "@/shared/theme/colors";
+import { themed } from "@/shared/theme/dynamic";
 
 function money(value?: number) {
   return `${Math.round(value ?? 0).toLocaleString("tr-TR")} TL`;
@@ -75,18 +76,18 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 12,
-    backgroundColor: "#ecfdf5",
+    backgroundColor: themed("#ecfdf5", "rgba(16, 185, 129, 0.14)"),
     alignItems: "center",
     justifyContent: "center"
   },
   copy: { flex: 1, gap: 2 },
-  title: { fontSize: 15, fontWeight: "800", color: colors.text },
+  title: { fontSize: 15, fontWeight: "600", color: colors.text },
   subtitle: { fontSize: 12, color: colors.textMuted },
-  amount: { fontSize: 15, fontWeight: "900", color: colors.success },
+  amount: { fontSize: 15, fontWeight: "700", color: colors.success },
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
   rowCopy: { flex: 1, gap: 2 },
-  rowTitle: { fontSize: 13, fontWeight: "800", color: colors.text },
+  rowTitle: { fontSize: 13, fontWeight: "600", color: colors.text },
   rowMeta: { fontSize: 11, color: colors.textMuted },
-  rowAmount: { fontSize: 12, fontWeight: "900", color: colors.text },
+  rowAmount: { fontSize: 12, fontWeight: "700", color: colors.text },
   history: { fontSize: 12, color: colors.textMuted, lineHeight: 17 }
 });

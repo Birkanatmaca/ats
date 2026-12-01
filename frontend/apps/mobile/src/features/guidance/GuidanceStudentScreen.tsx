@@ -35,6 +35,7 @@ import { LoadingBlock } from "@/shared/ui/LoadingBlock";
 import { Screen } from "@/shared/ui/Screen";
 import { platformShadow } from "@/shared/ui/platformShadow";
 import { categoryLabel, formatDate } from "@/shared/utils/labels";
+import { themed } from "@/shared/theme/dynamic";
 
 const NOTE_TYPES = [
   { value: "meeting", label: "Görüşme" },
@@ -222,8 +223,8 @@ export function GuidanceStudentScreen() {
         <View
           style={[
             styles.hero,
-            platformShadow("0 14px 32px rgba(124,58,237,0.22)", {
-              shadowColor: "#7c3aed",
+            platformShadow("0 14px 32px rgba(29, 78, 216,0.22)", {
+              shadowColor: "#1d4ed8",
               shadowOffset: { width: 0, height: 10 },
               shadowOpacity: 0.18,
               shadowRadius: 18,
@@ -318,12 +319,12 @@ export function GuidanceStudentScreen() {
 
       {tracking ? (
         <View style={styles.trackedBanner}>
-          <ShieldCheck color="#047857" size={16} strokeWidth={2.2} />
+          <ShieldCheck color={themed("#047857", "#6ee7b7")} size={16} strokeWidth={2.2} />
           <Text style={styles.trackedBannerText}>Bu öğrenci rehberlik risk takibinde.</Text>
         </View>
       ) : risks.length > 0 ? (
         <View style={styles.riskBanner}>
-          <AlertTriangle color="#b91c1c" size={16} strokeWidth={2.2} />
+          <AlertTriangle color={themed("#b91c1c", "#fca5a5")} size={16} strokeWidth={2.2} />
           <Text style={styles.riskBannerText}>
             {risks.length} öğretmen sinyali var — inceleyip risk takibine alabilirsiniz.
           </Text>
@@ -332,7 +333,7 @@ export function GuidanceStudentScreen() {
 
       <View style={styles.formCard}>
         <Pressable onPress={() => setFormOpen((current) => !current)} style={styles.formHead}>
-          <FileText color="#7c3aed" size={18} strokeWidth={2.2} />
+          <FileText color={themed("#1d4ed8", "#8db1ff")} size={18} strokeWidth={2.2} />
           <Text style={styles.formHeadTitle}>Rehberlik notu ekle</Text>
           <Text style={styles.formHeadAction}>{formOpen ? "Gizle" : "Göster"}</Text>
         </Pressable>
@@ -423,9 +424,9 @@ function FilterChip({ label, active, onPress }: { label: string; active: boolean
 function NoteCard({ entry }: { entry: UnifiedNote }) {
   const isGuidance = entry.kind === "guidance";
   const Icon = isGuidance ? FileText : GraduationCap;
-  const accent = isGuidance ? "#7c3aed" : "#2563eb";
-  const surface = isGuidance ? "#faf5ff" : "#eff6ff";
-  const border = isGuidance ? "#ddd6fe" : "#bfdbfe";
+  const accent = isGuidance ? themed("#1d4ed8", "#8db1ff") : themed("#0284c7", "#38bdf8");
+  const surface = isGuidance ? themed("#f1f5ff", "#1c2a4a") : themed("#f0f9ff", "rgba(14, 165, 233, 0.14)");
+  const border = isGuidance ? themed("#bfd3ff", "#1e40af") : themed("#bae6fd", "rgba(14, 165, 233, 0.4)");
 
   return (
     <View style={[styles.noteCard, { backgroundColor: surface, borderColor: border }]}>
@@ -450,7 +451,7 @@ function NoteCard({ entry }: { entry: UnifiedNote }) {
       <Text style={styles.noteBody}>{entry.body}</Text>
       {!isGuidance ? (
         <View style={styles.teacherHint}>
-          <BookOpen color="#2563eb" size={12} strokeWidth={2.2} />
+          <BookOpen color={themed("#0284c7", "#38bdf8")} size={12} strokeWidth={2.2} />
           <Text style={styles.teacherHintText}>Öğretmen gözlem kaydı</Text>
         </View>
       ) : null}
@@ -472,13 +473,13 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 10,
     alignItems: "center",
-    backgroundColor: "#f8fafc"
+    backgroundColor: themed("#f9fafc", "#1c2536")
   },
-  tabBtnActive: { backgroundColor: "#7c3aed", borderColor: "#7c3aed" },
-  tabBtnText: { fontSize: 13, fontWeight: "700", color: colors.textMuted },
+  tabBtnActive: { backgroundColor: "#1d4ed8", borderColor: "#1d4ed8" },
+  tabBtnText: { fontSize: 13, fontWeight: "600", color: colors.textMuted },
   tabBtnTextActive: { color: "#fff" },
   hero: {
-    backgroundColor: "#7c3aed",
+    backgroundColor: "#1d4ed8",
     borderRadius: 22,
     paddingHorizontal: 18,
     paddingTop: 18,
@@ -496,11 +497,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.22)"
   },
-  avatarText: { color: "#fff", fontSize: 18, fontWeight: "800" },
+  avatarText: { color: "#fff", fontSize: 18, fontWeight: "600" },
   heroCopy: { flex: 1, gap: 3 },
-  heroTitle: { color: "#fff", fontSize: 20, fontWeight: "800", letterSpacing: -0.3 },
-  heroSubtitle: { color: "rgba(255,255,255,0.86)", fontSize: 13, fontWeight: "600" },
-  heroMeta: { color: "rgba(237,233,254,0.9)", fontSize: 12, fontWeight: "700" },
+  heroTitle: { color: "#fff", fontSize: 20, fontWeight: "600", letterSpacing: -0.3 },
+  heroSubtitle: { color: "rgba(255,255,255,0.86)", fontSize: 13, fontWeight: "500" },
+  heroMeta: { color: "rgba(237,233,254,0.9)", fontSize: 12, fontWeight: "600" },
   heroMetaRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -510,36 +511,36 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6
   },
   heroMetaPill: { flex: 1, alignItems: "center", gap: 2 },
-  heroMetaValue: { color: "#fff", fontSize: 18, fontWeight: "800" },
+  heroMetaValue: { color: "#fff", fontSize: 18, fontWeight: "600" },
   heroMetaDanger: { color: "#fecaca" },
-  heroMetaLabel: { color: "rgba(255,255,255,0.72)", fontSize: 9, fontWeight: "600", textAlign: "center" },
+  heroMetaLabel: { color: "rgba(255,255,255,0.72)", fontSize: 9, fontWeight: "500", textAlign: "center" },
   heroMetaDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.18)" },
   riskBanner: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "#fff5f5",
+    backgroundColor: themed("#fff5f5", "rgba(239, 68, 68, 0.14)"),
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#fecaca",
+    borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)"),
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginBottom: 12
   },
-  riskBannerText: { flex: 1, fontSize: 13, fontWeight: "700", color: "#b91c1c" },
+  riskBannerText: { flex: 1, fontSize: 13, fontWeight: "600", color: themed("#b91c1c", "#fca5a5") },
   trackedBanner: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "#ecfdf5",
+    backgroundColor: themed("#ecfdf5", "rgba(16, 185, 129, 0.14)"),
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#a7f3d0",
+    borderColor: themed("#a7f3d0", "rgba(16, 185, 129, 0.4)"),
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginBottom: 12
   },
-  trackedBannerText: { flex: 1, fontSize: 13, fontWeight: "700", color: "#047857" },
+  trackedBannerText: { flex: 1, fontSize: 13, fontWeight: "600", color: themed("#047857", "#6ee7b7") },
   trackingBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -550,7 +551,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12
   },
   trackingBtnActive: { backgroundColor: "#047857" },
-  trackingBtnTextActive: { color: "#fff", fontSize: 14, fontWeight: "800" },
+  trackingBtnTextActive: { color: "#fff", fontSize: 14, fontWeight: "600" },
   formCard: {
     backgroundColor: colors.surface,
     borderRadius: 16,
@@ -567,10 +568,10 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     backgroundColor: colors.background
   },
-  formHeadTitle: { flex: 1, fontSize: 15, fontWeight: "800", color: colors.text },
-  formHeadAction: { fontSize: 12, fontWeight: "700", color: "#7c3aed" },
+  formHeadTitle: { flex: 1, fontSize: 15, fontWeight: "600", color: colors.text },
+  formHeadAction: { fontSize: 12, fontWeight: "600", color: themed("#1d4ed8", "#8db1ff") },
   formBody: { padding: 14, gap: 10, borderTopWidth: 1, borderTopColor: colors.border },
-  formLabel: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
+  formLabel: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     paddingHorizontal: 12,
@@ -580,9 +581,9 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.background
   },
-  chipActive: { backgroundColor: "#faf5ff", borderColor: "#7c3aed" },
-  chipText: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
-  chipTextActive: { color: "#6d28d9" },
+  chipActive: { backgroundColor: themed("#f1f5ff", "#1c2a4a"), borderColor: "#1d4ed8" },
+  chipText: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
+  chipTextActive: { color: themed("#1e40af", "#9dbcff") },
   input: {
     borderWidth: 1,
     borderColor: colors.border,
@@ -594,23 +595,23 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background
   },
   textArea: { minHeight: 96, textAlignVertical: "top" },
-  errorText: { fontSize: 12, fontWeight: "600", color: colors.danger },
+  errorText: { fontSize: 12, fontWeight: "500", color: colors.danger },
   submitBtn: {
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: "center",
-    backgroundColor: "#7c3aed"
+    backgroundColor: "#1d4ed8"
   },
   submitBtnDisabled: { opacity: 0.5 },
-  submitBtnText: { fontSize: 14, fontWeight: "800", color: "#fff" },
+  submitBtnText: { fontSize: 14, fontWeight: "600", color: "#fff" },
   listHead: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 10
   },
-  listTitle: { fontSize: 15, fontWeight: "800", color: colors.text },
-  listCount: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
+  listTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
+  listCount: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
   filterRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 },
   filterChip: {
     paddingHorizontal: 12,
@@ -620,9 +621,9 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.background
   },
-  filterChipActive: { backgroundColor: "#faf5ff", borderColor: "#7c3aed" },
-  filterChipText: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
-  filterChipTextActive: { color: "#6d28d9" },
+  filterChipActive: { backgroundColor: themed("#f1f5ff", "#1c2a4a"), borderColor: "#1d4ed8" },
+  filterChipText: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
+  filterChipTextActive: { color: themed("#1e40af", "#9dbcff") },
   noteCard: {
     borderRadius: 16,
     borderWidth: 1,
@@ -640,11 +641,11 @@ const styles = StyleSheet.create({
   },
   noteCopy: { flex: 1, gap: 4 },
   noteTitleRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  noteTitle: { flex: 1, fontSize: 14, fontWeight: "800", color: colors.text },
+  noteTitle: { flex: 1, fontSize: 14, fontWeight: "600", color: colors.text },
   kindBadge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
-  kindBadgeText: { fontSize: 10, fontWeight: "800" },
-  noteMeta: { fontSize: 11, fontWeight: "600", color: colors.textMuted, lineHeight: 16 },
-  noteBody: { fontSize: 14, color: colors.text, lineHeight: 20, fontWeight: "500" },
+  kindBadgeText: { fontSize: 10, fontWeight: "600" },
+  noteMeta: { fontSize: 11, fontWeight: "500", color: colors.textMuted, lineHeight: 16 },
+  noteBody: { fontSize: 14, color: colors.text, lineHeight: 20, fontWeight: "400" },
   teacherHint: { flexDirection: "row", alignItems: "center", gap: 6 },
-  teacherHintText: { fontSize: 11, fontWeight: "700", color: "#2563eb" }
+  teacherHintText: { fontSize: 11, fontWeight: "600", color: themed("#0284c7", "#38bdf8") }
 });

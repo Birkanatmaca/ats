@@ -2,10 +2,13 @@ import { Redirect, Stack } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
 import { useAuth } from "@/shared/auth/AuthContext";
 import { resolveMobileShell } from "@/shared/auth/roleRoutes";
+import { ModuleSuspendedScreen } from "@/features/shared/ModuleSuspendedScreen";
+import { useSuspendedModules } from "@/shared/modules/suspendedModules";
 import { colors } from "@/shared/theme/colors";
 
 export default function AppLayout() {
   const { session, loading } = useAuth();
+  const suspended = useSuspendedModules();
 
   if (loading) {
     return (
@@ -24,6 +27,10 @@ export default function AppLayout() {
   }
 
   const shell = resolveMobileShell(session.principal.role);
+  // Rehberlik ve şoför kabukları, modülleri askıdayken açılmaz.
+  if ((shell === "guidance" && suspended.guidance) || (shell === "driver" && suspended.transport)) {
+    return <ModuleSuspendedScreen />;
+  }
   if (shell === "super_admin_blocked") {
     return <Redirect href="/(app)/super-admin-blocked" />;
   }
@@ -33,6 +40,7 @@ export default function AppLayout() {
       <Stack.Screen name="principal" />
       <Stack.Screen name="teacher" />
       <Stack.Screen name="guardian" />
+      <Stack.Screen name="student" />
       <Stack.Screen name="guidance" />
       <Stack.Screen name="driver" />
       <Stack.Screen name="super-admin-blocked" options={{ headerShown: true, title: "Web panel" }} />

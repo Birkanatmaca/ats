@@ -1,3 +1,4 @@
+import { useSuspendedModules } from "../../../lib/modules";
 import { Bell, Bus, CalendarDays, CheckCircle2, ClipboardCheck, Clock3, Hash, Radio, School, UserRound, XCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { GuidanceKpiCard } from "../../guidance/components/GuidanceKpiCard";
@@ -169,6 +170,7 @@ export function GuardianChildPage({
   data: GuardianData;
   lessons: GuardianData["scheduleLessons"];
 }) {
+  const suspended = useSuspendedModules();
   const stats = useMemo(() => {
     const presentCount = data.attendanceRecords.filter((record) => record.status === "present").length;
     const absentCount = data.attendanceRecords.filter((record) => record.status === "absent").length;
@@ -290,9 +292,11 @@ export function GuardianChildPage({
           </div>
         </GuidanceSectionPanel>
 
-        <GuidanceSectionPanel title="Servis">
-          <GuardianServicePanel studentId={child.id} />
-        </GuidanceSectionPanel>
+        {suspended.transport ? null : (
+          <GuidanceSectionPanel title="Servis">
+            <GuardianServicePanel studentId={child.id} />
+          </GuidanceSectionPanel>
+        )}
 
         <GuidanceSectionPanel title="Ders programı">
           <GuardianLessonList lessons={lessons} limit={4} />
@@ -306,9 +310,11 @@ export function GuardianChildPage({
           )}
         </GuidanceSectionPanel>
 
-        <GuidanceSectionPanel title="Rehberlik paylaşımları">
-          <GuardianGuidanceUpdatesList items={data.guidanceUpdates} />
-        </GuidanceSectionPanel>
+        {suspended.guidance ? null : (
+          <GuidanceSectionPanel title="Rehberlik paylaşımları">
+            <GuardianGuidanceUpdatesList items={data.guidanceUpdates} />
+          </GuidanceSectionPanel>
+        )}
 
         <GuidanceSectionPanel title="Tahsilat">
           <GuardianBillingCard studentId={child.id} />

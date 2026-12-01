@@ -22,7 +22,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     gap: 4
   },
-  label: { fontSize: 12, color: colors.textMuted, fontWeight: "600" },
-  value: { fontSize: 22, fontWeight: "700", color: colors.text },
+  label: { fontSize: 12, color: colors.textMuted, fontWeight: "500" },
+  value: { fontSize: 22, fontWeight: "600", color: colors.text },
   hint: { fontSize: 11, color: colors.textMuted }
 });

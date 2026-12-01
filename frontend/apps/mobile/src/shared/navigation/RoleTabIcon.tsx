@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   CalendarDays,
   ClipboardCheck,
   LayoutDashboard,
@@ -14,8 +15,9 @@ import {
 import { StyleSheet, View } from "react-native";
 import type { TabConfig } from "@/shared/navigation/roleTabs";
 import { colors } from "@/shared/theme/colors";
+import { themed } from "@/shared/theme/dynamic";
 
-const ICONS: Record<TabConfig["icon"], LucideIcon> = {
+export const TAB_ICON_COMPONENTS: Record<TabConfig["icon"], LucideIcon> = {
   home: LayoutDashboard,
   users: Users,
   school: School,
@@ -25,12 +27,13 @@ const ICONS: Record<TabConfig["icon"], LucideIcon> = {
   "book-open": PenLine,
   "alert-triangle": ShieldAlert,
   "file-text": NotebookPen,
-  "user-round": UserRound
+  "user-round": UserRound,
+  homework: BookOpen
 };
 
 export function RoleTabIcon({ icon, focused }: { icon: TabConfig["icon"]; focused: boolean }) {
-  const Icon = ICONS[icon];
-  const tone = focused ? colors.accent : "#94a3b8";
+  const Icon = TAB_ICON_COMPONENTS[icon];
+  const tone = focused ? colors.accent : themed("#8791a8", "#7e89a3");
 
   return (
     <View style={[styles.wrap, focused && styles.wrapActive]}>

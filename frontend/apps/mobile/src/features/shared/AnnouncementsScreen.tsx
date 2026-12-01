@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BellRing, ChevronDown, ChevronUp, Megaphone, Plus, Search, Users } from "lucide-react-native";
+import { CheckCheck, ChevronDown, ChevronUp, Megaphone, Plus, Search, Users, X } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { AnnouncementCreateSheet } from "@/features/shared/AnnouncementCreateSheet";
@@ -7,280 +7,285 @@ import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import type { Announcement } from "@/shared/api/types";
 import { useAuth } from "@/shared/auth/AuthContext";
-import { colors } from "@/shared/theme/colors";
-import { DetailBackBar } from "@/shared/ui/DetailBackBar";
-import { EmptyState } from "@/shared/ui/EmptyState";
+import { accents, colors } from "@/shared/theme/colors";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
-import { platformShadow } from "@/shared/ui/platformShadow";
+import { PageSheet } from "@/shared/ui/PageSheet";
+import { TabletColumns } from "@/shared/ui/TabletColumns";
 import { announcementAudienceLabel, formatDate } from "@/shared/utils/labels";
 
-type AudienceFilter = "every" | "teachers" | "guardians" | "class";
+type Filter = "every" | "unread" | "week" | "teachers" | "guardians" | "drafts";
+type GroupKey = "today" | "week" | "older" | "drafts";
 
-const AUDIENCE_TONES: Record<string, { bg: string; border: string; text: string }> = {
-  all: { bg: "#faf5ff", border: "#ddd6fe", text: "#6d28d9" },
-  teachers: { bg: "#eff6ff", border: "#bfdbfe", text: "#2563eb" },
-  guardians: { bg: "#ecfdf5", border: "#a7f3d0", text: "#047857" },
-  class: { bg: "#fff7ed", border: "#fed7aa", text: "#c2410c" }
-};
+const DAY = 24 * 60 * 60 * 1000;
+const GROUP_LABELS: Record<GroupKey, string> = { drafts: "Taslak ve planlı", today: "Bugün", week: "Bu hafta", older: "Daha eski" };
+const GROUP_ORDER: GroupKey[] = ["drafts", "today", "week", "older"];
 
-function audienceTone(audience: string) {
-  if (audience.startsWith("class:")) return AUDIENCE_TONES.class;
-  return AUDIENCE_TONES[audience] ?? AUDIENCE_TONES.all;
+function audienceAccent(audience: string) {
+  if (audience.startsWith("class:")) return accents.violet;
+  if (audience === "teachers") return accents.blue;
+  if (audience === "guardians") return accents.green;
+  return accents.orange;
 }
 
-function formatRelativeDate(value: string) {
+function isDraft(item: Announcement) {
+  return item.status === "draft" || item.status === "scheduled";
+}
+
+function publishedTime(item: Announcement) {
+  const time = item.publishedAt ? new Date(item.publishedAt).getTime() : NaN;
+  return Number.isFinite(time) ? time : 0;
+}
+
+function relativeDate(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return formatDate(value);
-  const diffMs = Date.now() - date.getTime();
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  if (diffDays <= 0) return "Bugün";
-  if (diffDays === 1) return "Dün";
-  if (diffDays < 7) return `${diffDays} gün önce`;
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const days = Math.ceil((startOfToday.getTime() - date.getTime()) / DAY);
+  if (days <= 0) return `Bugün ${date.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}`;
+  if (days === 1) return "Dün";
+  if (days < 7) return `${days} gün önce`;
   return formatDate(value);
 }
 
-function computeStats(announcements: Announcement[]) {
-  const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-  const recent = announcements.filter((item) => {
-    const publishedAt = item.publishedAt ? new Date(item.publishedAt).getTime() : 0;
-    return publishedAt >= weekAgo;
-  }).length;
-  const drafts = announcements.filter((item) => item.status === "draft" || item.status === "scheduled").length;
-  return { total: announcements.length, recent, drafts };
+function groupOf(item: Announcement): GroupKey {
+  if (isDraft(item)) return "drafts";
+  const time = publishedTime(item);
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  if (time >= startOfToday.getTime()) return "today";
+  if (time >= Date.now() - 7 * DAY) return "week";
+  return "older";
 }
 
-export function AnnouncementsScreen({ mode }: { mode: "user" | "guardian" | "principal" }) {
+/**
+ * Duyurular. Okunmamışlar öne çıkar, liste güne göre gruplanır; duyuru açılınca okundu sayılır.
+ * Yönetici ayrıca taslakları, okunma oranını görür ve yeni duyuru oluşturur.
+ */
+export function AnnouncementsScreen({ mode, layout = "stack" }: { mode: "user" | "guardian" | "principal"; layout?: "tab" | "stack" }) {
   const { session } = useAuth();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
-  const [audienceFilter, setAudienceFilter] = useState<AudienceFilter>("every");
+  const [filter, setFilter] = useState<Filter>("every");
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+  // Sunucu yanıtı gelmeden okundu göstermek için.
+  const [readLocally, setReadLocally] = useState<Record<string, true>>({});
 
   const isPrincipal = mode === "principal" || session?.principal.role === "principal" || session?.principal.role === "system_admin";
+  const queryKey = queryKeys.announcements(mode, isPrincipal);
 
   const query = useQuery({
-    queryKey: queryKeys.announcements(mode, isPrincipal),
-    queryFn: () =>
-      mode === "guardian"
-        ? api.guardianAnnouncements()
-        : api.announcements(isPrincipal ? { manage: true } : undefined)
+    queryKey,
+    queryFn: () => (mode === "guardian" ? api.guardianAnnouncements() : api.announcements(isPrincipal ? { manage: true } : undefined))
   });
 
   const readMut = useMutation({
-    mutationFn: (announcementId: string) => api.markAnnouncementRead(announcementId)
+    mutationFn: async (ids: string[]) => {
+      await Promise.all(ids.map((id) => api.markAnnouncementRead(id)));
+    },
+    onMutate: (ids) => setReadLocally((all) => ({ ...all, ...Object.fromEntries(ids.map((id) => [id, true as const])) })),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey })
   });
 
   const createMut = useMutation({
-    mutationFn: (payload: {
-      title: string;
-      body: string;
-      audiences: NonNullable<Announcement["audiences"]>;
-      publish: boolean;
-    }) =>
-      api.createAnnouncement({
-        title: payload.title,
-        body: payload.body,
-        audiences: payload.audiences,
-        publish: payload.publish
-      }),
+    mutationFn: (payload: { title: string; body: string; audiences: NonNullable<Announcement["audiences"]>; publish: boolean }) =>
+      api.createAnnouncement(payload),
     onSuccess: () => {
       setCreateError(null);
       void queryClient.invalidateQueries({ queryKey: queryKeys.announcements(mode) });
     },
-    onError: (err) => {
-      setCreateError(err instanceof Error ? err.message : "Duyuru oluşturulamadı.");
-    }
+    onError: (err) => setCreateError(err instanceof Error ? err.message : "Duyuru oluşturulamadı.")
   });
 
-  const announcements = query.data ?? [];
-  const stats = useMemo(() => computeStats(announcements), [announcements]);
+  const announcements = useMemo(
+    () => [...(query.data ?? [])].sort((a, b) => publishedTime(b) - publishedTime(a)),
+    [query.data]
+  );
+  // Yönetici kendi yayınladığı duyuruları "okunmamış" olarak takip etmez.
+  const isUnread = (item: Announcement) => !isPrincipal && !isDraft(item) && !item.readAt && !readLocally[item.id];
+  const unread = announcements.filter(isUnread);
+  const weekAgo = Date.now() - 7 * DAY;
+  const recent = announcements.filter((item) => publishedTime(item) >= weekAgo).length;
+  const drafts = announcements.filter(isDraft).length;
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return announcements.filter((item) => {
-      const audienceMatch =
-        audienceFilter === "every" ||
-        item.audience === audienceFilter ||
-        (audienceFilter === "class" && item.audience.startsWith("class:"));
-      if (!audienceMatch) return false;
-      if (!q) return true;
-      return `${item.title} ${item.body} ${announcementAudienceLabel(item.audience, item.audiences)}`.toLowerCase().includes(q);
-    });
-  }, [announcements, search, audienceFilter]);
+  const filters: { key: Filter; label: string; count?: number }[] = isPrincipal
+    ? [
+        { key: "every", label: "Tümü" },
+        { key: "week", label: "Bu hafta", count: recent },
+        { key: "drafts", label: "Taslak", count: drafts },
+        { key: "teachers", label: "Öğretmenler" },
+        { key: "guardians", label: "Veliler" }
+      ]
+    : [
+        { key: "every", label: "Tümü" },
+        { key: "unread", label: "Okunmamış", count: unread.length },
+        { key: "week", label: "Bu hafta", count: recent }
+      ];
 
-  const audienceFilters: Array<{ key: AudienceFilter; label: string }> = [
-    { key: "every", label: "Tümü" },
-    { key: "teachers", label: "Öğretmenler" },
-    { key: "guardians", label: "Veliler" }
-  ];
+  const q = search.trim().toLocaleLowerCase("tr-TR");
+  const filtered = announcements.filter((item) => {
+    if (filter === "unread" && !isUnread(item)) return false;
+    if (filter === "week" && publishedTime(item) < weekAgo) return false;
+    if (filter === "drafts" && !isDraft(item)) return false;
+    if ((filter === "teachers" || filter === "guardians") && item.audience !== filter) return false;
+    if (!q) return true;
+    return `${item.title} ${item.body} ${announcementAudienceLabel(item.audience, item.audiences)}`.toLocaleLowerCase("tr-TR").includes(q);
+  });
 
-  async function handleCreate(payload: {
-    title: string;
-    body: string;
-    audiences: NonNullable<Announcement["audiences"]>;
-    publish: boolean;
-  }) {
-    setCreateError(null);
-    await createMut.mutateAsync(payload);
-  }
+  const groups = GROUP_ORDER.map((key) => ({ key, items: filtered.filter((item) => groupOf(item) === key) })).filter((group) => group.items.length > 0);
 
-  if (query.isLoading) {
-    return (
-      <Screen layout="stack">
-        <DetailBackBar label="Daha Fazla" />
-        <LoadingBlock />
-      </Screen>
-    );
-  }
-
-  if (query.isError) {
-    return (
-      <Screen layout="stack">
-        <DetailBackBar label="Daha Fazla" />
-        <ErrorState message={query.error.message} onRetry={() => void query.refetch()} />
-      </Screen>
-    );
+  function toggle(item: Announcement) {
+    const next = expandedId === item.id ? null : item.id;
+    setExpandedId(next);
+    if (next && isUnread(item)) readMut.mutate([item.id]);
   }
 
   return (
     <>
-      <Screen layout="stack" refreshing={query.isRefetching} topInsetExtra={6} onRefresh={() => void query.refetch()}>
-        <DetailBackBar label="Daha Fazla" />
-
-        <View style={styles.heroShell}>
-          <View
-            style={[
-              styles.hero,
-              platformShadow("0 14px 32px rgba(217,119,6,0.18)", {
-                shadowColor: "#d97706",
-                shadowOffset: { width: 0, height: 10 },
-                shadowOpacity: 0.16,
-                shadowRadius: 18,
-                elevation: 8
-              })
-            ]}
-          >
-            <View style={[styles.heroBlob, styles.heroBlobWarm, { pointerEvents: "none" }]} />
-            <View style={[styles.heroBlob, styles.heroBlobGold, { pointerEvents: "none" }]} />
-
-            <View style={styles.heroTop}>
-              <View style={styles.heroIconWrap}>
-                <Megaphone color="#fff" size={22} strokeWidth={2.2} />
-              </View>
-              <View style={styles.heroCopy}>
-                <Text style={styles.heroTitle}>Duyurular</Text>
-                <Text style={styles.heroSubtitle}>
-                  {isPrincipal ? "Kurum duyurularını yönetin" : "Okul duyurularını takip edin"}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.heroStats}>
-              <View style={styles.heroStat}>
-                <Text style={styles.heroStatValue}>{stats.total}</Text>
-                <Text style={styles.heroStatLabel}>toplam</Text>
-              </View>
-              <View style={styles.heroStatDivider} />
-              <View style={styles.heroStat}>
-                <Text style={styles.heroStatValue}>{stats.recent}</Text>
-                <Text style={styles.heroStatLabel}>son 7 gün</Text>
-              </View>
-              {isPrincipal ? (
-                <>
-                  <View style={styles.heroStatDivider} />
-                  <View style={styles.heroStat}>
-                    <Text style={styles.heroStatValue}>{stats.drafts}</Text>
-                    <Text style={styles.heroStatLabel}>taslak</Text>
-                  </View>
-                </>
-              ) : null}
-            </View>
-
+      <PageSheet
+        header={
+          <View style={styles.statRow}>
             {isPrincipal ? (
-              <Pressable
-                onPress={() => {
-                  setCreateError(null);
-                  setCreateOpen(true);
-                }}
-                style={({ pressed }) => [styles.heroAddBtn, pressed && styles.heroAddBtnPressed]}
-              >
-                <Plus color="#fff" size={18} strokeWidth={2.4} />
-                <Text style={styles.heroAddBtnText}>Yeni duyuru oluştur</Text>
-              </Pressable>
-            ) : null}
+              <>
+                <HeaderStat label="toplam" value={announcements.length} />
+                <HeaderStat label="son 7 gün" value={recent} />
+                <HeaderStat label="taslak" value={drafts} />
+              </>
+            ) : (
+              <>
+                <HeaderStat highlight={unread.length > 0} label="okunmamış" value={unread.length} />
+                <HeaderStat label="son 7 gün" value={recent} />
+                <HeaderStat label="toplam" value={announcements.length} />
+              </>
+            )}
           </View>
-        </View>
-
-        <View style={styles.filtersCard}>
-          <View style={styles.searchWrap}>
-            <Search color={colors.textMuted} size={18} strokeWidth={2} />
-            <TextInput
-              onChangeText={setSearch}
-              placeholder="Başlık veya içerik ara..."
-              placeholderTextColor={colors.textMuted}
-              style={styles.searchInput}
-              value={search}
-            />
-          </View>
-
-          <View style={styles.filterRow}>
-            {audienceFilters.map((item) => {
-              const active = audienceFilter === item.key;
-              return (
-                <Pressable
-                  key={item.key}
-                  onPress={() => setAudienceFilter(item.key)}
-                  style={[styles.filterChip, active && styles.filterChipActive]}
-                >
-                  <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>{item.label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
-        <View style={styles.listHead}>
-          <Text style={styles.listTitle}>{isPrincipal ? "Duyuru yönetimi" : "Yayınlanan duyurular"}</Text>
-          <Text style={styles.listCount}>{filtered.length} kayıt</Text>
-        </View>
-
-        {filtered.length === 0 ? (
-          <EmptyState
-            message={
-              announcements.length === 0
-                ? "Henüz yayınlanmış bir duyuru bulunmuyor."
-                : "Arama veya filtreye uyan duyuru bulunamadı."
-            }
-            title={announcements.length === 0 ? "Duyuru yok" : "Sonuç bulunamadı"}
-          />
-        ) : (
-          filtered.map((item) => (
-            <AnnouncementCard
-              key={item.id}
-              expanded={expandedId === item.id}
-              isPrincipal={isPrincipal}
-              item={item}
-              onToggle={() => {
-                const next = expandedId === item.id ? null : item.id;
-                setExpandedId(next);
-                if (next && item.status === "published" && !isPrincipal) {
-                  readMut.mutate(item.id);
-                }
+        }
+        layout={layout}
+        refreshing={query.isRefetching}
+        subtitle={isPrincipal ? "Kurum duyurularını yönetin" : unread.length ? `${unread.length} okunmamış duyurunuz var` : "Tüm duyurular okundu"}
+        title="Duyurular"
+        trailing={
+          isPrincipal ? (
+            <Pressable
+              accessibilityLabel="Yeni duyuru oluştur"
+              accessibilityRole="button"
+              onPress={() => {
+                setCreateError(null);
+                setCreateOpen(true);
               }}
-            />
-          ))
-        )}
-      </Screen>
+              style={({ pressed }) => [styles.addBtn, pressed && styles.pressed]}
+            >
+              <Plus color={colors.primary} size={17} strokeWidth={2.6} />
+              <Text style={styles.addBtnText}>Yeni</Text>
+            </Pressable>
+          ) : undefined
+        }
+        onRefresh={() => void query.refetch()}
+      >
+        <View style={styles.searchWrap}>
+          <Search color={colors.textMuted} size={17} strokeWidth={2.2} />
+          <TextInput
+            onChangeText={setSearch}
+            placeholder="Başlık ya da içerik ara"
+            placeholderTextColor={colors.textMuted}
+            style={styles.searchInput}
+            value={search}
+          />
+          {search ? (
+            <Pressable accessibilityLabel="Aramayı temizle" hitSlop={10} onPress={() => setSearch("")}>
+              <X color={colors.textMuted} size={17} strokeWidth={2.2} />
+            </Pressable>
+          ) : null}
+        </View>
+
+        <View style={styles.filterRow}>
+          {filters.map((item) => {
+            const active = filter === item.key;
+            return (
+              <Pressable
+                key={item.key}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                onPress={() => setFilter(item.key)}
+                style={[styles.chip, active && styles.chipActive]}
+              >
+                <Text style={[styles.chipText, active && styles.chipTextActive]}>{item.label}</Text>
+                {item.count ? (
+                  <View style={[styles.chipCount, active && styles.chipCountActive]}>
+                    <Text style={[styles.chipCountText, active && styles.chipCountTextActive]}>{item.count}</Text>
+                  </View>
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {unread.length > 1 ? (
+          <Pressable
+            accessibilityRole="button"
+            disabled={readMut.isPending}
+            onPress={() => readMut.mutate(unread.map((item) => item.id))}
+            style={({ pressed }) => [styles.readAll, pressed && styles.pressed]}
+          >
+            <CheckCheck color={accents.green.fg} size={16} strokeWidth={2.4} />
+            <Text style={styles.readAllText}>Tümünü okundu işaretle</Text>
+          </Pressable>
+        ) : null}
+
+        {query.isLoading ? <LoadingBlock /> : null}
+        {query.isError ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} /> : null}
+
+        {!query.isLoading && !query.isError && groups.length === 0 ? (
+          <View style={styles.empty}>
+            <View style={styles.emptyIcon}>
+              <Megaphone color={accents.blue.fg} size={22} strokeWidth={2.2} />
+            </View>
+            <Text style={styles.emptyTitle}>
+              {announcements.length === 0 ? "Duyuru yok" : filter === "unread" && !q ? "Hepsi okundu" : "Sonuç bulunamadı"}
+            </Text>
+            <Text style={styles.emptyText}>
+              {announcements.length === 0
+                ? "Henüz yayınlanmış bir duyuru bulunmuyor."
+                : filter === "unread" && !q
+                  ? "Okunmamış duyurunuz kalmadı."
+                  : "Arama ya da filtreye uyan duyuru bulunamadı."}
+            </Text>
+          </View>
+        ) : null}
+
+        {groups.map((group) => (
+          <View key={group.key} style={styles.group}>
+            <View style={styles.groupHead}>
+              <Text style={styles.groupTitle}>{GROUP_LABELS[group.key]}</Text>
+              <Text style={styles.groupCount}>{group.items.length}</Text>
+            </View>
+            <TabletColumns>
+              {group.items.map((item) => (
+                <AnnouncementCard
+                  key={item.id}
+                  expanded={expandedId === item.id}
+                  isPrincipal={isPrincipal}
+                  item={item}
+                  unread={isUnread(item)}
+                  onToggle={() => toggle(item)}
+                />
+              ))}
+            </TabletColumns>
+          </View>
+        ))}
+      </PageSheet>
 
       {isPrincipal ? (
         <AnnouncementCreateSheet
           error={createError}
           onClose={() => setCreateOpen(false)}
-          onSubmit={handleCreate}
+          onSubmit={async (payload) => {
+            setCreateError(null);
+            await createMut.mutateAsync(payload);
+          }}
           saving={createMut.isPending}
           visible={createOpen}
         />
@@ -289,208 +294,184 @@ export function AnnouncementsScreen({ mode }: { mode: "user" | "guardian" | "pri
   );
 }
 
+function HeaderStat({ label, value, highlight }: { label: string; value: number; highlight?: boolean }) {
+  return (
+    <View style={[styles.stat, highlight && styles.statHighlight]}>
+      <Text style={[styles.statValue, highlight && styles.statValueHighlight]}>{value}</Text>
+      <Text numberOfLines={1} style={[styles.statLabel, highlight && styles.statLabelHighlight]}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
 function AnnouncementCard({
   item,
   expanded,
   isPrincipal,
+  unread,
   onToggle
 }: {
   item: Announcement;
   expanded: boolean;
   isPrincipal: boolean;
+  unread: boolean;
   onToggle: () => void;
 }) {
-  const tone = audienceTone(item.audience);
-  const preview = item.body.length > 120 && !expanded ? `${item.body.slice(0, 120)}…` : item.body;
-  const isDraft = item.status === "draft" || item.status === "scheduled";
-  const publishedLabel = item.publishedAt ? formatRelativeDate(item.publishedAt) : item.status === "scheduled" ? "Planlandı" : "Taslak";
+  const accent = audienceAccent(item.audience);
+  const draft = isDraft(item);
+  const long = item.body.length > 120;
+  const preview = long && !expanded ? `${item.body.slice(0, 120).trimEnd()}…` : item.body;
+  const dateLabel = item.publishedAt ? relativeDate(item.publishedAt) : item.status === "scheduled" ? "Planlandı" : "Taslak";
+  const target = item.targetCount ?? 0;
+  const readRatio = target > 0 ? Math.min(1, (item.readCount ?? 0) / target) : 0;
 
   return (
-    <Pressable onPress={onToggle} style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
-      <View style={[styles.cardStripe, { backgroundColor: isDraft ? "#94a3b8" : tone.text }]} />
-
-      <View style={styles.cardBody}>
-        <View style={styles.cardTop}>
-          <View style={[styles.cardIcon, { backgroundColor: tone.bg, borderColor: tone.border }]}>
-            <Megaphone color={tone.text} size={16} strokeWidth={2.2} />
-          </View>
-          <View style={styles.cardHeadCopy}>
-            <Text style={styles.cardTitle}>{item.title}</Text>
-            <View style={styles.cardMetaRow}>
-              <View style={[styles.audiencePill, { backgroundColor: tone.bg, borderColor: tone.border }]}>
-                <Users color={tone.text} size={11} strokeWidth={2.2} />
-                <Text style={[styles.audiencePillText, { color: tone.text }]}>
-                  {announcementAudienceLabel(item.audience, item.audiences)}
-                </Text>
-              </View>
-              {isDraft ? (
-                <View style={styles.draftPill}>
-                  <Text style={styles.draftPillText}>{item.status === "scheduled" ? "Planlı" : "Taslak"}</Text>
-                </View>
-              ) : null}
-              <View style={styles.datePill}>
-                <BellRing color={colors.textMuted} size={11} strokeWidth={2.2} />
-                <Text style={styles.datePillText}>{publishedLabel}</Text>
-              </View>
-            </View>
-            {isPrincipal && item.targetCount != null ? (
-              <Text style={styles.readStats}>
-                Okundu: {item.readCount ?? 0}/{item.targetCount}
-              </Text>
-            ) : null}
-          </View>
-          {expanded ? (
-            <ChevronUp color={colors.textMuted} size={18} strokeWidth={2.2} />
-          ) : (
-            <ChevronDown color={colors.textMuted} size={18} strokeWidth={2.2} />
-          )}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded }}
+      onPress={onToggle}
+      style={({ pressed }) => [styles.card, unread && styles.cardUnread, pressed && styles.pressed]}
+    >
+      <View style={styles.cardTop}>
+        <View style={[styles.cardIcon, { backgroundColor: draft ? colors.background : accent.bg }]}>
+          <Megaphone color={draft ? colors.textMuted : accent.fg} size={18} strokeWidth={2.2} />
+          {unread ? <View style={styles.unreadDot} /> : null}
         </View>
-
-        <Text style={[styles.cardContent, expanded && styles.cardContentExpanded]}>{preview}</Text>
-
-        {!expanded && item.body.length > 120 ? <Text style={styles.readMore}>Devamını oku</Text> : null}
-        {expanded && item.publishedAt ? <Text style={styles.fullDate}>{formatDate(item.publishedAt)}</Text> : null}
+        <View style={styles.cardCopy}>
+          <Text style={[styles.cardTitle, unread && styles.cardTitleUnread]}>{item.title}</Text>
+          <View style={styles.metaRow}>
+            <View style={[styles.pill, { backgroundColor: accent.bg }]}>
+              <Users color={accent.fg} size={11} strokeWidth={2.4} />
+              <Text style={[styles.pillText, { color: accent.fg }]}>{announcementAudienceLabel(item.audience, item.audiences)}</Text>
+            </View>
+            {draft ? (
+              <View style={[styles.pill, { backgroundColor: colors.background }]}>
+                <Text style={[styles.pillText, { color: colors.textMuted }]}>{item.status === "scheduled" ? "Planlı" : "Taslak"}</Text>
+              </View>
+            ) : null}
+            {unread ? (
+              <View style={[styles.pill, { backgroundColor: accents.orange.bg }]}>
+                <Text style={[styles.pillText, { color: accents.orange.fg }]}>Yeni</Text>
+              </View>
+            ) : null}
+            <Text style={styles.date}>{dateLabel}</Text>
+          </View>
+        </View>
+        {expanded ? <ChevronUp color={colors.textMuted} size={18} strokeWidth={2.2} /> : <ChevronDown color={colors.textMuted} size={18} strokeWidth={2.2} />}
       </View>
+
+      <Text style={[styles.body, expanded && styles.bodyExpanded]}>{preview}</Text>
+      {long && !expanded ? <Text style={styles.readMore}>Devamını oku</Text> : null}
+      {expanded && item.publishedAt ? <Text style={styles.fullDate}>{formatDate(item.publishedAt)} tarihinde yayınlandı</Text> : null}
+
+      {isPrincipal && !draft && item.targetCount != null ? (
+        <View style={styles.readRow}>
+          <View style={styles.readTrack}>
+            <View style={[styles.readFill, { width: `${Math.round(readRatio * 100)}%` }]} />
+          </View>
+          <Text style={styles.readText}>
+            {item.readCount ?? 0}/{target} okudu
+          </Text>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  heroShell: { marginBottom: 12 },
-  hero: {
-    borderRadius: 22,
-    padding: 18,
-    backgroundColor: "#ea580c",
-    overflow: "hidden",
-    gap: 14
-  },
-  heroBlob: { position: "absolute", borderRadius: 999 },
-  heroBlobWarm: { width: 120, height: 120, backgroundColor: "rgba(255,255,255,0.14)", top: -28, right: -18 },
-  heroBlobGold: { width: 88, height: 88, backgroundColor: "rgba(251,191,36,0.35)", bottom: -18, left: -8 },
-  heroTop: { flexDirection: "row", alignItems: "center", gap: 12 },
-  heroIconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: "rgba(255,255,255,0.18)",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  heroCopy: { flex: 1, gap: 2 },
-  heroTitle: { fontSize: 20, fontWeight: "800", color: "#fff", letterSpacing: -0.3 },
-  heroSubtitle: { fontSize: 13, color: "rgba(255,255,255,0.86)", fontWeight: "500" },
-  heroStats: {
-    flexDirection: "row",
-    alignItems: "center",
+  statRow: { flexDirection: "row", gap: 8 },
+  stat: {
+    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 16,
     backgroundColor: "rgba(255,255,255,0.14)",
-    borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 8
-  },
-  heroStat: { flex: 1, alignItems: "center", gap: 2 },
-  heroStatValue: { fontSize: 22, fontWeight: "800", color: "#fff" },
-  heroStatLabel: { fontSize: 11, color: "rgba(255,255,255,0.78)", fontWeight: "600" },
-  heroStatDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.2)" },
-  heroAddBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    backgroundColor: "#fff",
-    borderRadius: 14,
-    paddingVertical: 13
-  },
-  heroAddBtnPressed: { opacity: 0.92 },
-  heroAddBtnText: { color: "#c2410c", fontWeight: "800", fontSize: 15 },
-  filtersCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.border,
-    padding: 12,
-    gap: 10,
-    marginBottom: 12
+    borderColor: "rgba(255,255,255,0.24)",
+    gap: 1
   },
+  statHighlight: { backgroundColor: "#fff", borderColor: "#fff" },
+  statValue: { fontSize: 20, fontWeight: "700", color: "#fff", letterSpacing: -0.3 },
+  statValueHighlight: { color: accents.orange.fg },
+  statLabel: { fontSize: 11.5, fontWeight: "500", color: "rgba(255,255,255,0.86)" },
+  statLabelHighlight: { color: colors.textMuted },
+  addBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999, backgroundColor: "#fff" },
+  addBtnText: { fontSize: 13.5, fontWeight: "700", color: colors.primary },
+  pressed: { opacity: 0.86 },
+
   searchWrap: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    backgroundColor: colors.background,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 12,
-    paddingVertical: 10
-  },
-  searchInput: { flex: 1, fontSize: 15, color: colors.text, padding: 0 },
-  filterRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  filterChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: colors.background,
+    gap: 9,
+    paddingHorizontal: 14,
+    minHeight: 46,
+    borderRadius: 14,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border
   },
-  filterChipActive: { backgroundColor: "#fff7ed", borderColor: "#d97706" },
-  filterChipText: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
-  filterChipTextActive: { color: "#c2410c" },
-  listHead: {
+  searchInput: { flex: 1, fontSize: 14.5, color: colors.text, paddingVertical: 10 },
+  filterRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 10
-  },
-  listTitle: { fontSize: 15, fontWeight: "800", color: colors.text },
-  listCount: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
-  card: {
-    flexDirection: "row",
+    gap: 6,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 999,
     backgroundColor: colors.surface,
-    borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: 10,
-    overflow: "hidden"
+    borderColor: colors.border
   },
-  cardPressed: { opacity: 0.94, backgroundColor: "#fffcf8" },
-  cardStripe: { width: 4 },
-  cardBody: { flex: 1, padding: 14, gap: 10 },
-  cardTop: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
-  cardIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center"
+  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { fontSize: 12.5, fontWeight: "600", color: colors.textMuted },
+  chipTextActive: { color: "#fff" },
+  chipCount: { minWidth: 20, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 999, backgroundColor: colors.background, alignItems: "center" },
+  chipCountActive: { backgroundColor: "rgba(255,255,255,0.22)" },
+  chipCountText: { fontSize: 11, fontWeight: "700", color: colors.textMuted },
+  chipCountTextActive: { color: "#fff" },
+  readAll: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: accents.green.bg },
+  readAllText: { fontSize: 12.5, fontWeight: "700", color: accents.green.fg },
+
+  group: { gap: 10 },
+  groupHead: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 2 },
+  groupTitle: { fontSize: 13, fontWeight: "700", color: colors.textMuted, textTransform: "uppercase", letterSpacing: 0.5 },
+  groupCount: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
+
+  card: { backgroundColor: colors.surface, borderRadius: 20, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 9 },
+  cardUnread: { borderColor: accents.orange.fg },
+  cardTop: { flexDirection: "row", alignItems: "flex-start", gap: 11 },
+  cardIcon: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  unreadDot: {
+    position: "absolute",
+    top: -3,
+    right: -3,
+    width: 11,
+    height: 11,
+    borderRadius: 6,
+    backgroundColor: accents.orange.fg,
+    borderWidth: 2,
+    borderColor: colors.surface
   },
-  cardHeadCopy: { flex: 1, gap: 8 },
-  cardTitle: { fontSize: 16, fontWeight: "800", color: colors.text, lineHeight: 21 },
-  cardMetaRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  audiencePill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 4
-  },
-  audiencePillText: { fontSize: 11, fontWeight: "800" },
-  datePill: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 2, paddingVertical: 4 },
-  datePillText: { fontSize: 11, fontWeight: "600", color: colors.textMuted },
-  cardContent: { fontSize: 14, lineHeight: 21, color: colors.textMuted, fontWeight: "500" },
-  cardContentExpanded: { color: colors.text },
-  readMore: { fontSize: 12, fontWeight: "800", color: "#d97706" },
-  fullDate: { fontSize: 11, color: colors.textMuted, fontWeight: "600" },
-  draftPill: {
-    borderRadius: 999,
-    backgroundColor: "#f1f5f9",
-    borderWidth: 1,
-    borderColor: "#cbd5e1",
-    paddingHorizontal: 8,
-    paddingVertical: 4
-  },
-  draftPillText: { fontSize: 11, fontWeight: "800", color: "#475569" },
-  readStats: { fontSize: 11, fontWeight: "700", color: colors.textMuted }
+  cardCopy: { flex: 1, gap: 7 },
+  cardTitle: { fontSize: 15.5, fontWeight: "600", color: colors.text, lineHeight: 20, letterSpacing: -0.2 },
+  cardTitleUnread: { fontWeight: "700" },
+  metaRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
+  pill: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  pillText: { fontSize: 11, fontWeight: "700" },
+  date: { fontSize: 11.5, fontWeight: "500", color: colors.textMuted },
+  body: { fontSize: 13.5, lineHeight: 20, color: colors.textMuted },
+  bodyExpanded: { color: colors.text },
+  readMore: { fontSize: 12.5, fontWeight: "700", color: colors.primary },
+  fullDate: { fontSize: 11.5, fontWeight: "500", color: colors.textMuted },
+  readRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  readTrack: { flex: 1, height: 6, borderRadius: 999, backgroundColor: colors.background, overflow: "hidden" },
+  readFill: { height: 6, borderRadius: 999, backgroundColor: accents.green.fg },
+  readText: { fontSize: 11.5, fontWeight: "600", color: colors.textMuted },
+
+  empty: { alignItems: "center", gap: 6, paddingVertical: 34, paddingHorizontal: 22, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  emptyIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: accents.blue.bg, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  emptyTitle: { fontSize: 15.5, fontWeight: "700", color: colors.text },
+  emptyText: { fontSize: 13, color: colors.textMuted, textAlign: "center", lineHeight: 19 }
 });

@@ -1,12 +1,12 @@
 /* Genel bakış — mavi / beyaz, yalnızca bu sayfa */
 
 .admin-shell.super-admin-app .overview-workspace {
-  --sa-bg: #f4f7fb;
-  --sa-muted: #64748b;
-  --sa-ink: #0f172a;
-  --sa-accent: #2563eb;
+  --sa-bg: var(--sf-f5f5f5);
+  --sa-muted: var(--tx-616161);
+  --sa-ink: var(--tx-242424);
+  --sa-accent: #5b5fc7;
   color: var(--sa-ink);
-  background: #f4f7fb;
+  background: var(--sf-f5f5f5);
 }
 
 .ov {
@@ -25,17 +25,17 @@
 .ov-kicker {
   margin: 0 0 4px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #2563eb;
+  color: var(--tx-5b5fc7);
 }
 
 .ov-hero h1 {
   margin: 0;
   font-size: 1.45rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .ov-hero-meta {
@@ -51,30 +51,30 @@
   min-height: 28px;
   padding: 0 10px;
   border-radius: 999px;
-  border: 1px solid #e2e8f0;
-  background: #fff;
-  color: #475569;
+  border: 1px solid var(--sf-e0e0e0);
+  background: var(--sf-ffffff);
+  color: var(--tx-525252);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .ov-pill--healthy {
-  color: #047857;
-  background: #ecfdf5;
-  border-color: #a7f3d0;
+  color: var(--tx-047857);
+  background: var(--sf-ecfdf5);
+  border-color: var(--sf-a7f3d0);
 }
 
 .ov-pill--warning,
 .ov-pill--warn {
-  color: #b45309;
-  background: #fffbeb;
-  border-color: #fde68a;
+  color: var(--tx-b45309);
+  background: var(--sf-fffbeb);
+  border-color: var(--sf-fde68a);
 }
 
 .ov-pill--critical {
-  color: #be123c;
-  background: #fff1f2;
-  border-color: #fecdd3;
+  color: var(--tx-be123c);
+  background: var(--sf-fff1f2);
+  border-color: var(--sf-fecdd3);
 }
 
 .ov-kpi-grid {
@@ -88,10 +88,10 @@
   flex-direction: column;
   gap: 4px;
   padding: 16px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--sf-e0e0e0);
   border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  background: var(--sf-ffffff);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   text-decoration: none;
   color: inherit;
 }
@@ -103,42 +103,42 @@
   margin-bottom: 8px;
   place-items: center;
   border-radius: 10px;
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--sf-e8ebfa);
+  color: var(--tx-5b5fc7);
 }
 
 .ov-kpi-icon--violet {
-  background: #f5f3ff;
-  color: #6d28d9;
+  background: var(--sf-fdf2f9);
+  color: var(--tx-be2e8a);
 }
 
 .ov-kpi-icon--amber {
-  background: #fffbeb;
-  color: #b45309;
+  background: var(--sf-fffbeb);
+  color: var(--tx-b45309);
 }
 
 .ov-kpi-icon--green {
-  background: #ecfdf5;
-  color: #047857;
+  background: var(--sf-ecfdf5);
+  color: var(--tx-047857);
 }
 
 .ov-kpi span {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #64748b;
+  color: var(--tx-616161);
 }
 
 .ov-kpi strong {
   font-size: 1.45rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   line-height: 1.15;
 }
 
 .ov-kpi small {
-  color: #64748b;
+  color: var(--tx-616161);
   font-size: 12px;
 }
 
@@ -155,10 +155,10 @@
 .ov-card {
   min-width: 0;
   padding: 16px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--sf-e0e0e0);
   border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  background: var(--sf-ffffff);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 .ov-card-head {
@@ -172,26 +172,26 @@
 .ov-card-head span {
   display: block;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #2563eb;
+  color: var(--tx-5b5fc7);
 }
 
 .ov-card-head h2 {
   margin: 3px 0 0;
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .ov-card-head svg {
-  color: #94a3b8;
+  color: var(--tx-8a8a8a);
 }
 
 .ov-card-head a {
   font-size: 12px;
-  font-weight: 600;
-  color: #2563eb;
+  font-weight: 500;
+  color: var(--tx-5b5fc7);
   text-decoration: none;
 }
 
@@ -215,7 +215,7 @@
   gap: 10px;
   padding: 10px;
   border-radius: 12px;
-  background: #f8fafc;
+  background: var(--sf-fafafa);
   text-decoration: none;
   color: inherit;
 }
@@ -224,13 +224,13 @@
 .ov-role-meta span {
   display: block;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 500;
 }
 
 .ov-row small {
   display: block;
   margin-top: 2px;
-  color: #64748b;
+  color: var(--tx-616161);
   font-size: 11px;
 }
 
@@ -241,15 +241,15 @@
   flex-shrink: 0;
   place-items: center;
   border-radius: 10px;
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: var(--sf-e8ebfa);
+  color: var(--tx-4f52b2);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .ov-empty {
   margin: 0;
-  color: #64748b;
+  color: var(--tx-616161);
   font-size: 13px;
 }
 
@@ -263,20 +263,20 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  color: #334155;
+  color: var(--tx-424242);
 }
 
 .ov-role-track {
   height: 7px;
   overflow: hidden;
   border-radius: 999px;
-  background: #e2e8f0;
+  background: var(--sf-e0e0e0);
 }
 
 .ov-role-fill {
   height: 100%;
   border-radius: inherit;
-  background: #2563eb;
+  background: #5b5fc7;
 }
 
 .ov-infra {
@@ -305,15 +305,15 @@
   flex-shrink: 0;
   place-items: center;
   border-radius: 50%;
-  background: conic-gradient(#2563eb calc(var(--p) * 1%), #e2e8f0 0);
+  background: conic-gradient(#5b5fc7 calc(var(--p) * 1%), var(--sf-e0e0e0) 0);
 }
 
 .ov-meter--warn .ov-ring {
-  background: conic-gradient(#d97706 calc(var(--p) * 1%), #e2e8f0 0);
+  background: conic-gradient(#d97706 calc(var(--p) * 1%), var(--sf-e0e0e0) 0);
 }
 
 .ov-meter--critical .ov-ring {
-  background: conic-gradient(#e11d48 calc(var(--p) * 1%), #e2e8f0 0);
+  background: conic-gradient(#e11d48 calc(var(--p) * 1%), var(--sf-e0e0e0) 0);
 }
 
 .ov-ring::before {
@@ -321,26 +321,26 @@
   position: absolute;
   inset: 6px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--sf-ffffff);
 }
 
 .ov-ring strong {
   position: relative;
   z-index: 1;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .ov-meter-copy span {
   display: block;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .ov-meter-copy small {
   display: block;
   margin-top: 2px;
-  color: #64748b;
+  color: var(--tx-616161);
   font-size: 11px;
   line-height: 1.35;
 }
@@ -388,13 +388,13 @@
 
 .ov-service-copy span {
   margin-top: 2px;
-  color: #64748b;
+  color: var(--tx-616161);
   font-size: 11px;
 }
 
 .ov-service-latency {
   min-width: 48px;
-  color: #64748b;
+  color: var(--tx-616161);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -403,23 +403,23 @@
 .admin-shell.super-admin-app .overview-workspace .status-badge.active,
 .admin-shell.super-admin-app .overview-workspace .status-badge.operational,
 .admin-shell.super-admin-app .overview-workspace .status-badge.healthy {
-  color: #047857;
-  background: #ecfdf5;
+  color: var(--tx-047857);
+  background: var(--sf-ecfdf5);
 }
 
 .admin-shell.super-admin-app .overview-workspace .status-badge.warning,
 .admin-shell.super-admin-app .overview-workspace .status-badge.trial,
 .admin-shell.super-admin-app .overview-workspace .status-badge.normal {
-  color: #b45309;
-  background: #fffbeb;
+  color: var(--tx-b45309);
+  background: var(--sf-fffbeb);
 }
 
 .admin-shell.super-admin-app .overview-workspace .status-badge.critical,
 .admin-shell.super-admin-app .overview-workspace .status-badge.open,
 .admin-shell.super-admin-app .overview-workspace .status-badge.high,
 .admin-shell.super-admin-app .overview-workspace .status-badge.urgent {
-  color: #be123c;
-  background: #fff1f2;
+  color: var(--tx-be123c);
+  background: var(--sf-fff1f2);
 }
 
 @media (max-width: 1100px) {

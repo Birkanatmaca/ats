@@ -46,7 +46,7 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.85 },
   body: { flex: 1, gap: 4 },
-  title: { fontSize: 15, fontWeight: "600", color: colors.text },
+  title: { fontSize: 15, fontWeight: "500", color: colors.text },
   subtitle: { fontSize: 13, color: colors.textMuted },
-  meta: { fontSize: 12, color: colors.accent, fontWeight: "600" }
+  meta: { fontSize: 12, color: colors.accent, fontWeight: "500" }
 });

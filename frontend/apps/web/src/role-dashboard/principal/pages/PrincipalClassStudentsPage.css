@@ -21,15 +21,15 @@
   padding: 0;
   border-radius: 9px;
   color: var(--sa-muted);
-  background: #fff;
+  background: var(--sf-ffffff);
 }
 
 .principal-section-students-title-row h1 {
   margin: 0;
   font-size: clamp(1.65rem, 3.2vw, 2.35rem);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.015em;
-  color: var(--ink, #162235);
+  color: var(--ink, var(--tx-242424));
 }
 
 .principal-section-students-add.primary-action {
@@ -40,7 +40,7 @@
   border-radius: 9px;
   gap: 6px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -57,7 +57,7 @@
   min-height: 34px;
   border-radius: 9px;
   border: 1px solid var(--sa-border);
-  background: #fff;
+  background: var(--sf-ffffff);
 }
 
 .principal-section-students-search,
@@ -94,7 +94,7 @@
 .principal-section-students-card {
   padding: 10px;
   border-radius: 13px;
-  box-shadow: 0 4px 14px rgba(22, 34, 53, 0.045);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.045);
 }
 
 .principal-section-students-card .principal-table-wrap {
@@ -113,7 +113,7 @@
 
 .principal-section-students-table th {
   font-size: 9px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.045em;
 }
 
@@ -121,9 +121,9 @@
   font-size: 11px;
   padding: 2px 6px;
   border-radius: 7px;
-  background: rgba(45, 127, 199, 0.08);
-  color: var(--sky, #2d7fc7);
-  font-weight: 500;
+  background: rgba(91, 95, 199, 0.08);
+  color: var(--sky, var(--tx-5b5fc7));
+  font-weight: 400;
 }
 
 .principal-section-student-badge {
@@ -133,18 +133,18 @@
   padding: 3px 7px;
   border-radius: 999px;
   font-size: 9.5px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
 
 .principal-section-student-badge--active {
-  color: #047857;
+  color: var(--tx-047857);
   background: rgba(16, 185, 129, 0.16);
 }
 
 .principal-section-student-badge--passive {
-  color: #9f1239;
+  color: var(--tx-9f1239);
   background: rgba(244, 63, 94, 0.14);
 }
 
@@ -172,7 +172,7 @@
   padding: 9px 10px;
   border-radius: 10px;
   border: 1px solid var(--sa-border);
-  background: #fff;
+  background: var(--sf-ffffff);
   cursor: pointer;
 }
 
@@ -188,7 +188,7 @@
 .principal-assign-row strong {
   display: block;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .principal-assign-row small {

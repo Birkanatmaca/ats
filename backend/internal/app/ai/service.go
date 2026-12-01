@@ -197,6 +197,30 @@ func (s *Service) GetConversation(ctx context.Context, principal identity.Princi
 	return conversation, nil
 }
 
+// ConversationMessages kullanıcının kendi konuşmasındaki kullanıcı ve asistan mesajlarını döndürür
+// (geçmiş bir konuşmayı yeniden açmak için). Sistem ve araç mesajları paylaşılmaz.
+func (s *Service) ConversationMessages(ctx context.Context, principal identity.Principal, conversationID string) ([]aidomain.Message, error) {
+	conversation, err := s.GetConversation(ctx, principal, conversationID)
+	if err != nil {
+		return nil, err
+	}
+	messages, err := s.repo.ListMessages(ctx, principal.TenantID, conversation.ID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]aidomain.Message, 0, len(messages))
+	for _, message := range messages {
+		if message.Role != "user" && message.Role != "assistant" {
+			continue
+		}
+		if strings.TrimSpace(message.Content) == "" {
+			continue
+		}
+		out = append(out, message)
+	}
+	return out, nil
+}
+
 func (s *Service) SendMessage(ctx context.Context, principal identity.Principal, conversationID string, input aidomain.SendMessageInput) (aidomain.SendMessageResult, error) {
 	content := strings.TrimSpace(input.Content)
 	if content == "" && strings.TrimSpace(input.SelectedCandidateID) == "" {

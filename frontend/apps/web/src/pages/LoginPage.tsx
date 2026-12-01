@@ -7,6 +7,7 @@ import { useToast } from "../components/toast/ToastProvider";
 import type { AuthSession } from "../lib/api";
 import { api, storeAuthSession } from "../lib/api";
 import { OgtaLogoLink } from "../components/OgtaLogoLink";
+import { ThemeToggle } from "../components/ThemeToggle";
 import "./LoginPage.css";
 
 export function LoginPage({ onLogin }: { onLogin: (session: AuthSession) => void }) {
@@ -34,8 +35,10 @@ export function LoginPage({ onLogin }: { onLogin: (session: AuthSession) => void
       const session = await api.login({ email: trimmedEmail, password });
       storeAuthSession(session);
       onLogin(session);
-    } catch {
-      toast.error("Hatalı giriş yaptınız, tekrar deneyiniz.");
+    } catch (loginError) {
+      // Askıdaki hesap türleri (rehberlik, şoför) için sunucunun açıklamasını göster.
+      const message = loginError instanceof Error ? loginError.message : "";
+      toast.error(message.includes("askıda") ? message : "Hatalı giriş yaptınız, tekrar deneyiniz.");
     } finally {
       setLoading(false);
     }
@@ -47,64 +50,74 @@ export function LoginPage({ onLogin }: { onLogin: (session: AuthSession) => void
         <ArrowLeft aria-hidden size={18} />
         Anasayfaya dön
       </a>
+      <ThemeToggle className="theme-toggle login-theme-toggle" />
 
-      <section aria-label="Giriş" className="login-card">
-        <div className="login-form__brand">
-          <OgtaLogoLink />
-          <div className="login-form__titles">
-            <h1>Panele giriş</h1>
-            <p>Kurum hesabınızla okul yönetim paneline devam edin.</p>
+      <div className="login-shell">
+        <aside className="login-hero">
+          <span aria-hidden className="login-hero__bubble login-hero__bubble--lg" />
+          <span aria-hidden className="login-hero__bubble login-hero__bubble--sm" />
+          <div className="login-hero__badge">
+            <OgtaLogoLink className="login-hero__logo" height={48} width={156} />
           </div>
-        </div>
+          <h1>Hoş geldiniz</h1>
+          <p>Ödev, yoklama, not ve duyurular; öğrenci, veli ve okul için tek yerde.</p>
+        </aside>
 
-        <form className="login-form" noValidate onSubmit={(event) => void submit(event)}>
-          <label className="field login-field">
-            <span>E-posta</span>
-            <div className="field-control login-field-control">
-              <Mail aria-hidden size={18} />
-              <input
-                autoComplete="email"
-                inputMode="email"
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="ornek@kurum.com"
-                type="text"
-                value={email}
-              />
-            </div>
-          </label>
+        <section aria-label="Giriş" className="login-pane">
+          <div className="login-form__titles">
+            <h2>Giriş yap</h2>
+            <p>Okulunuzun verdiği e-posta ve şifreyle giriş yapın.</p>
+          </div>
 
-          <label className="field login-field">
-            <span>Şifre</span>
-            <div className="field-control login-field-control">
-              <LockKeyhole aria-hidden size={18} />
-              <input
-                autoComplete="current-password"
-                onChange={(event) => setPassword(event.target.value)}
-                placeholder="Şifrenizi girin"
-                type={showPassword ? "text" : "password"}
-                value={password}
-              />
-              <button
-                aria-label={showPassword ? "Şifreyi gizle" : "Şifreyi göster"}
-                className="login-password-toggle"
-                onClick={() => setShowPassword((open) => !open)}
-                type="button"
-              >
-                {showPassword ? <EyeOff aria-hidden size={18} /> : <Eye aria-hidden size={18} />}
-              </button>
-            </div>
-          </label>
+          <form className="login-form" noValidate onSubmit={(event) => void submit(event)}>
+            <label className="field login-field">
+              <span>E-posta</span>
+              <div className="field-control login-field-control">
+                <Mail aria-hidden size={18} />
+                <input
+                  autoComplete="email"
+                  inputMode="email"
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="ornek@kurum.com"
+                  type="text"
+                  value={email}
+                />
+              </div>
+            </label>
 
-          <button className="primary-action login-submit" disabled={loading} type="submit">
-            {loading ? <Loader2 aria-hidden className="spin" size={18} /> : <KeyRound aria-hidden size={18} />}
-            Giriş yap
-          </button>
+            <label className="field login-field">
+              <span>Şifre</span>
+              <div className="field-control login-field-control">
+                <LockKeyhole aria-hidden size={18} />
+                <input
+                  autoComplete="current-password"
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder="Şifrenizi girin"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                />
+                <button
+                  aria-label={showPassword ? "Şifreyi gizle" : "Şifreyi göster"}
+                  className="login-password-toggle"
+                  onClick={() => setShowPassword((open) => !open)}
+                  type="button"
+                >
+                  {showPassword ? <EyeOff aria-hidden size={18} /> : <Eye aria-hidden size={18} />}
+                </button>
+              </div>
+            </label>
 
-          <p className="login-footer-link">
-            <Link to="/forgot-password">Şifremi unuttum</Link>
-          </p>
-        </form>
-      </section>
+            <button className="primary-action login-submit" disabled={loading} type="submit">
+              {loading ? <Loader2 aria-hidden className="spin" size={18} /> : <KeyRound aria-hidden size={18} />}
+              Giriş yap
+            </button>
+
+            <p className="login-footer-link">
+              <Link to="/forgot-password">Şifremi unuttum</Link>
+            </p>
+          </form>
+        </section>
+      </div>
     </main>
   );
 }

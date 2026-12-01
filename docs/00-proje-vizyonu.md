@@ -2,7 +2,7 @@
 
 ## Amaç
 
-Platform; özel eğitim kurumlarının günlük operasyonlarını tek merkezden yönetmesini sağlayan profesyonel bir SaaS okul yönetim sistemidir. Ürün öğrenciler arası sosyal iletişim uygulaması değildir. Ana odak okul yönetimi, öğretmen, veli ve rehberlik birimi arasındaki operasyonel süreçleri dijitalleştirmektir.
+Platform; özel eğitim kurumlarının günlük operasyonlarını tek merkezden yönetmesini sağlayan profesyonel bir SaaS okul yönetim sistemidir. Ürün öğrenciler arası sosyal iletişim uygulaması değildir. Ana odak; öğrenciyi takip edip başarıya ulaştırmak, veliyi bilgilendirmek ve okul yönetimi, öğretmen, veli ve rehberlik birimi arasındaki operasyonel süreçleri dijitalleştirmektir.
 
 ## Hedef Kurumlar
 
@@ -19,7 +19,8 @@ Platform; özel eğitim kurumlarının günlük operasyonlarını tek merkezden 
 - Müdür/yönetici: Kurum içi yönetimi, sınıfları, öğretmenleri, öğrencileri, ders programını ve raporları yönetir.
 - Rehberlik birimi: Öğrenci gözlemlerini, görüşme kayıtlarını, takip planlarını ve destek süreçlerini yönetir.
 - Öğretmen: Günlük ders takvimini görür, yoklama alır, öğrenci gözlemi girer ve duyuruları takip eder.
-- Veli: Çocuğunun ders programını, devamsızlık durumunu, duyuruları ve kendisine iletilen bilgilendirmeleri görür.
+- Veli: Çocuğunun ders programını, devamsızlık durumunu, ödev ve değerlendirme sonuçlarını, duyuruları ve kendisine iletilen bilgilendirmeleri görür.
+- Öğrenci: Telefon, tablet veya bilgisayardan kendi hesabıyla girer; bugünkü derslerini, ödevlerini, notlarını ve devamsızlığını görür, ödevini teslim eder. Yalnızca kendi verisine erişir; öğrenciler arası mesajlaşma yoktur.
 
 ## Ürün İlkeleri
 

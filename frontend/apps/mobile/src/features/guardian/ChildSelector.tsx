@@ -1,7 +1,17 @@
-import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useGuardian } from "@/features/guardian/GuardianContext";
-import { colors } from "@/shared/theme/colors";
+import { colors, radius, roleColors } from "@/shared/theme/colors";
 
+function initials(name: string) {
+  return name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toLocaleUpperCase("tr-TR") ?? "")
+    .join("");
+}
+
+/** Birden çok çocuğu olan veliler için çocuk seçici. Tek çocukta görünmez. */
 export function ChildSelector() {
   const { children, selectedChildId, setSelectedChildId } = useGuardian();
   if (children.length <= 1) return null;
@@ -13,11 +23,19 @@ export function ChildSelector() {
         return (
           <Pressable
             key={child.id}
+            accessibilityLabel={`${child.fullName}, ${child.className}`}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
             onPress={() => setSelectedChildId(child.id)}
             style={[styles.chip, active && styles.chipActive]}
           >
-            <Text style={[styles.chipText, active && styles.chipTextActive]}>{child.fullName}</Text>
-            <Text style={[styles.chipMeta, active && styles.chipTextActive]}>{child.className}</Text>
+            <View style={[styles.avatar, active && styles.avatarActive]}>
+              <Text style={[styles.avatarText, active && styles.avatarTextActive]}>{initials(child.fullName)}</Text>
+            </View>
+            <View>
+              <Text style={[styles.chipText, active && styles.chipTextActive]}>{child.fullName}</Text>
+              <Text style={[styles.chipMeta, active && styles.chipMetaActive]}>{child.className}</Text>
+            </View>
           </Pressable>
         );
       })}
@@ -26,19 +44,34 @@ export function ChildSelector() {
 }
 
 const styles = StyleSheet.create({
-  row: { marginBottom: 8, maxHeight: 72 },
-  content: { gap: 8, paddingVertical: 4 },
+  row: { flexGrow: 0 },
+  content: { gap: 8 },
   chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minHeight: 52,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    minWidth: 120
+    borderRadius: radius.pill,
+    paddingLeft: 6,
+    paddingRight: 16
   },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontWeight: "700", fontSize: 14, color: colors.text },
-  chipTextActive: { color: "#fff" },
-  chipMeta: { fontSize: 11, color: colors.textMuted, marginTop: 2 }
+  chipActive: { backgroundColor: roleColors.guardian.main, borderColor: roleColors.guardian.main },
+  avatar: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: roleColors.guardian.soft
+  },
+  avatarActive: { backgroundColor: "rgba(255,255,255,0.22)" },
+  avatarText: { fontSize: 13, fontWeight: "700", color: roleColors.guardian.main },
+  avatarTextActive: { color: "#ffffff" },
+  chipText: { fontWeight: "600", fontSize: 14, color: colors.text },
+  chipTextActive: { color: "#ffffff" },
+  chipMeta: { fontSize: 11, color: colors.textMuted },
+  chipMetaActive: { color: "rgba(255,255,255,0.85)" }
 });

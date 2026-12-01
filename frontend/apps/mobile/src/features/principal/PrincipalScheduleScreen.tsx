@@ -1,5 +1,6 @@
+import { OgtaAiGlyph } from "@/features/ai/OgtaAiGlyph";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, CalendarDays, History, Minus, Plus, Sparkles, Wand2 } from "lucide-react-native";
+import { BookOpen, CalendarDays, History, Minus, Plus, Zap } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { sortClasses, sortSections } from "@/features/principal/classUtils";
@@ -30,6 +31,7 @@ import { LoadingBlock } from "@/shared/ui/LoadingBlock";
 import { Screen } from "@/shared/ui/Screen";
 import { platformShadow } from "@/shared/ui/platformShadow";
 import { sortLessons } from "@/shared/utils/lessonSchedule";
+import { themed } from "@/shared/theme/dynamic";
 
 type TabMode = "program" | "planlama" | "musaitlik";
 type ViewMode = "class" | "teacher";
@@ -360,8 +362,8 @@ export function PrincipalScheduleScreen() {
           <View
             style={[
               styles.hero,
-              platformShadow("0 14px 32px rgba(28,53,87,0.18)", {
-                shadowColor: "#2563eb",
+              platformShadow("0 14px 32px rgba(29, 78, 216,0.18)", {
+                shadowColor: "#3b82f6",
                 shadowOffset: { width: 0, height: 10 },
                 shadowOpacity: 0.16,
                 shadowRadius: 18,
@@ -414,7 +416,7 @@ export function PrincipalScheduleScreen() {
                   <ActivityIndicator color="#fff" />
                 ) : (
                   <>
-                    <Wand2 color={colors.primary} size={16} strokeWidth={2.2} />
+                    <Zap color={colors.primary} size={16} strokeWidth={2.2} />
                     <Text style={styles.heroBtnPrimaryText}>Otomatik oluştur</Text>
                   </>
                 )}
@@ -449,7 +451,7 @@ export function PrincipalScheduleScreen() {
 
         {banner ? (
           <View style={styles.banner}>
-            <Sparkles color={colors.accent} size={14} strokeWidth={2.2} />
+            <OgtaAiGlyph color={colors.accent} size={14} strokeWidth={2.2} />
             <Text style={styles.bannerText}>{banner}</Text>
           </View>
         ) : null}
@@ -690,7 +692,7 @@ const styles = StyleSheet.create({
   },
   heroBlob: { position: "absolute", borderRadius: 999 },
   heroBlobSky: { width: 120, height: 120, backgroundColor: "rgba(255,255,255,0.12)", top: -30, right: -20 },
-  heroBlobIndigo: { width: 90, height: 90, backgroundColor: "rgba(99,102,241,0.35)", bottom: -20, left: -10 },
+  heroBlobIndigo: { width: 90, height: 90, backgroundColor: "rgba(29, 78, 216,0.35)", bottom: -20, left: -10 },
   heroTop: { flexDirection: "row", alignItems: "center", gap: 12 },
   heroIconWrap: {
     width: 44,
@@ -701,12 +703,12 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   heroCopy: { flex: 1, gap: 2 },
-  heroTitle: { fontSize: 20, fontWeight: "800", color: "#fff", letterSpacing: -0.3 },
+  heroTitle: { fontSize: 20, fontWeight: "600", color: "#fff", letterSpacing: -0.3 },
   heroSubtitle: { fontSize: 13, color: "rgba(255,255,255,0.82)" },
   statusPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   statusPillLive: { backgroundColor: "rgba(34,197,94,0.22)" },
   statusPillDraft: { backgroundColor: "rgba(251,191,36,0.24)" },
-  statusPillText: { fontSize: 11, fontWeight: "800" },
+  statusPillText: { fontSize: 11, fontWeight: "600" },
   statusPillTextLive: { color: "#dcfce7" },
   statusPillTextDraft: { color: "#fef3c7" },
   heroStats: {
@@ -718,8 +720,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8
   },
   heroStat: { flex: 1, alignItems: "center", gap: 2 },
-  heroStatValue: { fontSize: 22, fontWeight: "800", color: "#fff" },
-  heroStatLabel: { fontSize: 11, color: "rgba(255,255,255,0.78)", fontWeight: "600" },
+  heroStatValue: { fontSize: 22, fontWeight: "600", color: "#fff" },
+  heroStatLabel: { fontSize: 11, color: "rgba(255,255,255,0.78)", fontWeight: "500" },
   heroStatDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.18)" },
   heroActions: { gap: 8 },
   heroBtn: {
@@ -731,7 +733,7 @@ const styles = StyleSheet.create({
     gap: 8
   },
   heroBtnPrimary: { backgroundColor: "#fff" },
-  heroBtnPrimaryText: { color: colors.primary, fontWeight: "800", fontSize: 15 },
+  heroBtnPrimaryText: { color: colors.primary, fontWeight: "600", fontSize: 15 },
   heroBtnRow: { flexDirection: "row", gap: 8 },
   heroBtnSmall: {
     flex: 1,
@@ -742,9 +744,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.22)"
   },
-  heroBtnSmallText: { color: "#fff", fontWeight: "700", fontSize: 14 },
+  heroBtnSmallText: { color: "#fff", fontWeight: "600", fontSize: 14 },
   heroBtnPublish: { backgroundColor: "#15803d", borderColor: "#15803d" },
-  heroBtnPublishText: { color: "#fff", fontWeight: "700", fontSize: 14 },
+  heroBtnPublishText: { color: "#fff", fontWeight: "600", fontSize: 14 },
   heroBtnPressed: { opacity: 0.88 },
   banner: {
     flexDirection: "row",
@@ -755,12 +757,12 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 10
   },
-  bannerText: { flex: 1, fontSize: 13, color: colors.accent, lineHeight: 18, fontWeight: "600" },
+  bannerText: { flex: 1, fontSize: 13, color: colors.accent, lineHeight: 18, fontWeight: "500" },
   validationCard: { borderRadius: 14, padding: 12, gap: 6, marginBottom: 10, borderWidth: 1 },
-  validationOk: { backgroundColor: "#ecfdf5", borderColor: "#bbf7d0" },
-  validationBad: { backgroundColor: "#fef2f2", borderColor: "#fecaca" },
+  validationOk: { backgroundColor: themed("#ecfdf5", "rgba(16, 185, 129, 0.14)"), borderColor: themed("#bbf7d0", "rgba(16, 185, 129, 0.4)") },
+  validationBad: { backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"), borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)") },
   validationHead: { flexDirection: "row", alignItems: "center", gap: 8 },
-  validationTitle: { fontSize: 14, fontWeight: "700", color: colors.text },
+  validationTitle: { fontSize: 14, fontWeight: "600", color: colors.text },
   validationItem: { fontSize: 12, color: colors.textMuted, lineHeight: 17 },
   viewModeRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 10 },
   viewModeBtn: {
@@ -772,7 +774,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface
   },
   viewModeBtnActive: { backgroundColor: colors.accentLight, borderColor: colors.accent },
-  viewModeBtnText: { fontSize: 13, fontWeight: "700", color: colors.textMuted },
+  viewModeBtnText: { fontSize: 13, fontWeight: "600", color: colors.textMuted },
   viewModeBtnTextActive: { color: colors.accent },
   cloneBtn: {
     marginLeft: "auto",
@@ -783,7 +785,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border
   },
-  cloneBtnText: { fontSize: 12, fontWeight: "800", color: colors.primaryLight },
+  cloneBtnText: { fontSize: 12, fontWeight: "600", color: colors.primaryLight },
   changeLogCard: {
     backgroundColor: colors.surface,
     borderRadius: 14,
@@ -794,8 +796,8 @@ const styles = StyleSheet.create({
     marginBottom: 10
   },
   changeLogHead: { flexDirection: "row", alignItems: "center", gap: 8 },
-  changeLogTitle: { flex: 1, fontSize: 14, fontWeight: "800", color: colors.text },
-  changeLogMeta: { fontSize: 11, fontWeight: "700", color: colors.textMuted },
+  changeLogTitle: { flex: 1, fontSize: 14, fontWeight: "600", color: colors.text },
+  changeLogMeta: { fontSize: 11, fontWeight: "600", color: colors.textMuted },
   changeLogEmpty: { fontSize: 12, color: colors.textMuted, lineHeight: 17 },
   changeLogRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   changeLogDot: {
@@ -806,9 +808,9 @@ const styles = StyleSheet.create({
     marginTop: 6
   },
   changeLogCopy: { flex: 1, gap: 2 },
-  changeLogAction: { fontSize: 12, fontWeight: "800", color: colors.text },
+  changeLogAction: { fontSize: 12, fontWeight: "600", color: colors.text },
   changeLogDetail: { fontSize: 12, color: colors.textMuted, lineHeight: 16 },
-  changeLogDate: { fontSize: 10, fontWeight: "700", color: colors.primaryLight },
+  changeLogDate: { fontSize: 10, fontWeight: "600", color: colors.primaryLight },
   tabs: {
     flexDirection: "row",
     backgroundColor: colors.surface,
@@ -820,7 +822,7 @@ const styles = StyleSheet.create({
   },
   tab: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: "center" },
   tabActive: { backgroundColor: colors.primary },
-  tabText: { fontSize: 14, fontWeight: "700", color: colors.textMuted },
+  tabText: { fontSize: 14, fontWeight: "600", color: colors.textMuted },
   tabTextActive: { color: "#fff" },
   emptyCard: {
     alignItems: "center",
@@ -831,10 +833,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border
   },
-  emptyTitle: { fontSize: 16, fontWeight: "700", color: colors.text },
+  emptyTitle: { fontSize: 16, fontWeight: "600", color: colors.text },
   emptyHint: { fontSize: 13, color: colors.textMuted, textAlign: "center", lineHeight: 18 },
   planIntro: { gap: 6, marginBottom: 12 },
-  planIntroTitle: { fontSize: 16, fontWeight: "800", color: colors.text },
+  planIntroTitle: { fontSize: 16, fontWeight: "600", color: colors.text },
   planIntroHint: { fontSize: 13, color: colors.textMuted, lineHeight: 18 },
   requirementCard: {
     backgroundColor: colors.surface,
@@ -846,11 +848,11 @@ const styles = StyleSheet.create({
     gap: 10
   },
   requirementHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  requirementClass: { fontSize: 15, fontWeight: "800", color: colors.text },
-  requirementTotal: { fontSize: 12, fontWeight: "700", color: colors.accent },
+  requirementClass: { fontSize: 15, fontWeight: "600", color: colors.text },
+  requirementTotal: { fontSize: 12, fontWeight: "600", color: colors.accent },
   requirementRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   requirementCopy: { flex: 1, gap: 2 },
-  requirementSubject: { fontSize: 14, fontWeight: "600", color: colors.text },
+  requirementSubject: { fontSize: 14, fontWeight: "500", color: colors.text },
   requirementHint: { fontSize: 11, color: colors.textMuted },
   stepper: { flexDirection: "row", alignItems: "center", gap: 8 },
   stepperBtn: {
@@ -864,7 +866,7 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   stepperBtnPressed: { opacity: 0.85, backgroundColor: colors.accentLight },
-  stepperValue: { minWidth: 24, textAlign: "center", fontSize: 16, fontWeight: "800", color: colors.text },
+  stepperValue: { minWidth: 24, textAlign: "center", fontSize: 16, fontWeight: "600", color: colors.text },
   saveRequirementsBtn: {
     marginTop: 4,
     backgroundColor: colors.primary,
@@ -873,16 +875,16 @@ const styles = StyleSheet.create({
     alignItems: "center"
   },
   saveRequirementsBtnDisabled: { opacity: 0.45 },
-  saveRequirementsText: { color: "#fff", fontWeight: "800", fontSize: 15 },
+  saveRequirementsText: { color: "#fff", fontWeight: "600", fontSize: 15 },
   planFooter: {
     marginTop: 14,
     padding: 14,
     borderRadius: 14,
-    backgroundColor: "#f8fafc",
+    backgroundColor: themed("#f9fafc", "#1c2536"),
     borderWidth: 1,
     borderColor: colors.border,
     gap: 6
   },
-  planFooterTitle: { fontSize: 14, fontWeight: "800", color: colors.text },
+  planFooterTitle: { fontSize: 14, fontWeight: "600", color: colors.text },
   planFooterHint: { fontSize: 13, color: colors.textMuted, lineHeight: 18 }
 });

@@ -2,6 +2,7 @@ import { CloudOff, RefreshCw, WifiOff } from "lucide-react-native";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { colors } from "@/shared/theme/colors";
 import { useOfflineAttendance } from "./OfflineAttendanceContext";
+import { themed } from "@/shared/theme/dynamic";
 
 export function OfflineStatusBanner() {
   const { online, pendingCount, prefetching, cachedLessonCount, syncing, syncNow } = useOfflineAttendance();
@@ -20,7 +21,7 @@ export function OfflineStatusBanner() {
         ) : online ? (
           <RefreshCw color={colors.accent} size={16} strokeWidth={2.2} />
         ) : (
-          <WifiOff color="#b45309" size={16} strokeWidth={2.2} />
+          <WifiOff color={themed("#b45309", "#fbbf24")} size={16} strokeWidth={2.2} />
         )}
       </View>
       <View style={styles.copy}>
@@ -61,12 +62,12 @@ const styles = StyleSheet.create({
     borderWidth: 1
   },
   bannerOffline: {
-    backgroundColor: "#fffbeb",
-    borderColor: "#fcd34d"
+    backgroundColor: themed("#fffbeb", "rgba(245, 158, 11, 0.14)"),
+    borderColor: themed("#fcd34d", "rgba(245, 158, 11, 0.4)")
   },
   bannerPending: {
-    backgroundColor: "#eff6ff",
-    borderColor: "#bfdbfe"
+    backgroundColor: themed("#f0f9ff", "rgba(14, 165, 233, 0.14)"),
+    borderColor: themed("#bae6fd", "rgba(14, 165, 233, 0.4)")
   },
   iconWrap: {
     width: 28,
@@ -75,15 +76,15 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   copy: { flex: 1, gap: 2 },
-  title: { fontSize: 13, fontWeight: "800" },
-  titleOffline: { color: "#92400e" },
-  titlePending: { color: "#1d4ed8" },
-  body: { fontSize: 12, lineHeight: 17, color: colors.textMuted, fontWeight: "500" },
+  title: { fontSize: 13, fontWeight: "600" },
+  titleOffline: { color: themed("#92400e", "#fcd34d") },
+  titlePending: { color: themed("#0369a1", "#7dd3fc") },
+  body: { fontSize: 12, lineHeight: 17, color: colors.textMuted, fontWeight: "400" },
   action: {
     alignItems: "center",
     justifyContent: "center",
     gap: 2,
     paddingHorizontal: 4
   },
-  actionText: { fontSize: 11, fontWeight: "700", color: colors.accent }
+  actionText: { fontSize: 11, fontWeight: "600", color: colors.accent }
 });

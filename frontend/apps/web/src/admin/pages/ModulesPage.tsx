@@ -1,3 +1,4 @@
+import { useSuspendedModules } from "../../lib/modules";
 import { AlertTriangle, Blocks, CheckCircle2, Clock3, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { ModuleStatus } from "../../lib/api";
@@ -9,7 +10,8 @@ const STATUS_FILTERS = [
   { value: "all", label: "Tümü" },
   { value: "operational", label: "Çalışıyor" },
   { value: "limited", label: "Sınırlı" },
-  { value: "planned", label: "Planlandı" }
+  { value: "planned", label: "Planlandı" },
+  { value: "suspended", label: "Askıda" }
 ] as const;
 
 const MODULE_LABELS: Record<string, string> = {
@@ -32,11 +34,22 @@ function moduleLabel(name: string) {
 function statusTone(status: string) {
   if (status === "operational" || status === "healthy" || status === "active") return "ok";
   if (status === "limited" || status === "warning") return "warn";
-  if (status === "planned") return "wait";
+  if (status === "planned" || status === "suspended") return "wait";
   return "off";
 }
 
-export function ModulesPage({ modules }: { modules: ModuleStatus[] }) {
+export function ModulesPage({ modules: rawModules }: { modules: ModuleStatus[] }) {
+  const suspended = useSuspendedModules();
+  // Askıdaki modüller, kendi durumları ne olursa olsun "Askıda" görünür.
+  const modules = useMemo(
+    () =>
+      rawModules.map((module) =>
+        suspended.list.includes(module.name.toLowerCase())
+          ? { ...module, status: "suspended", description: "Platform genelinde askıya alındı; veriler duruyor." }
+          : module
+      ),
+    [rawModules, suspended.list]
+  );
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
 

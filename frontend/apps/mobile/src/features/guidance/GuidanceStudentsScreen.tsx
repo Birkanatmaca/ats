@@ -26,6 +26,7 @@ import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
 import { Screen } from "@/shared/ui/Screen";
 import { platformShadow } from "@/shared/ui/platformShadow";
+import { themed } from "@/shared/theme/dynamic";
 
 const PAGE_SIZE = 12;
 
@@ -155,8 +156,8 @@ export function GuidanceStudentsScreen() {
         <View
           style={[
             styles.hero,
-            platformShadow("0 14px 32px rgba(124,58,237,0.22)", {
-              shadowColor: "#7c3aed",
+            platformShadow("0 14px 32px rgba(29, 78, 216,0.22)", {
+              shadowColor: "#1d4ed8",
               shadowOffset: { width: 0, height: 10 },
               shadowOpacity: 0.18,
               shadowRadius: 18,
@@ -219,7 +220,7 @@ export function GuidanceStudentsScreen() {
                 ]}
               >
                 <SlidersHorizontal
-                  color={filtersOpen || activeFilterCount > 0 ? "#7c3aed" : colors.textMuted}
+                  color={filtersOpen || activeFilterCount > 0 ? themed("#1d4ed8", "#8db1ff") : colors.textMuted}
                   size={18}
                   strokeWidth={2.2}
                 />
@@ -296,7 +297,7 @@ export function GuidanceStudentsScreen() {
                     onPress={() => setPage((current) => Math.max(1, current - 1))}
                     style={[styles.pageBtn, page <= 1 && styles.pageBtnDisabled]}
                   >
-                    <ChevronLeft color={page <= 1 ? colors.textMuted : "#7c3aed"} size={18} strokeWidth={2.4} />
+                    <ChevronLeft color={page <= 1 ? colors.textMuted : themed("#1d4ed8", "#8db1ff")} size={18} strokeWidth={2.4} />
                   </Pressable>
                   <Text style={styles.pageLabel}>
                     {page} / {totalPages}
@@ -306,7 +307,7 @@ export function GuidanceStudentsScreen() {
                     onPress={() => setPage((current) => Math.min(totalPages, current + 1))}
                     style={[styles.pageBtn, page >= totalPages && styles.pageBtnDisabled]}
                   >
-                    <ChevronRight color={page >= totalPages ? colors.textMuted : "#7c3aed"} size={18} strokeWidth={2.4} />
+                    <ChevronRight color={page >= totalPages ? colors.textMuted : themed("#1d4ed8", "#8db1ff")} size={18} strokeWidth={2.4} />
                   </Pressable>
                 </View>
               ) : null}
@@ -343,12 +344,12 @@ function StudentRow({
   const tone = getClassTone(student.className);
   const statusTone =
     status === "review"
-      ? { bg: "#fef2f2", text: "#b91c1c" }
+      ? { bg: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"), text: themed("#b91c1c", "#fca5a5") }
       : status === "monitoring"
-        ? { bg: "#faf5ff", text: "#6d28d9" }
+        ? { bg: themed("#f1f5ff", "#1c2a4a"), text: themed("#1e40af", "#9dbcff") }
         : status === "stable"
-          ? { bg: "#ecfdf5", text: "#047857" }
-          : { bg: "#f8fafc", text: "#64748b" };
+          ? { bg: themed("#ecfdf5", "rgba(16, 185, 129, 0.14)"), text: themed("#047857", "#6ee7b7") }
+          : { bg: themed("#f9fafc", "#1c2536"), text: themed("#5b6480", "#9aa5bd") };
 
   return (
     <Pressable onPress={onOpen} style={({ pressed }) => [styles.studentRow, pressed && styles.studentRowPressed]}>
@@ -375,12 +376,12 @@ function StudentRow({
           </View>
           {tracked ? (
             <View style={[styles.riskBadge, styles.riskBadgeHigh]}>
-              <AlertTriangle color="#b91c1c" size={10} strokeWidth={2.4} />
+              <AlertTriangle color={themed("#b91c1c", "#fca5a5")} size={10} strokeWidth={2.4} />
               <Text style={[styles.riskBadgeText, styles.riskBadgeTextHigh]}>Risk takibinde</Text>
             </View>
           ) : signal ? (
             <View style={styles.riskBadge}>
-              <AlertTriangle color="#c2410c" size={10} strokeWidth={2.4} />
+              <AlertTriangle color={themed("#c2410c", "#fdba74")} size={10} strokeWidth={2.4} />
               <Text style={styles.riskBadgeText}>{signal.count} uyarı</Text>
             </View>
           ) : null}
@@ -389,7 +390,7 @@ function StudentRow({
 
       <View style={styles.openBtn}>
         <Text style={styles.openBtnText}>Aç</Text>
-        <ChevronRight color="#7c3aed" size={14} strokeWidth={2.5} />
+        <ChevronRight color={themed("#1d4ed8", "#8db1ff")} size={14} strokeWidth={2.5} />
       </View>
     </Pressable>
   );
@@ -398,7 +399,7 @@ function StudentRow({
 const styles = StyleSheet.create({
   heroShell: { marginHorizontal: -4, marginBottom: 12 },
   hero: {
-    backgroundColor: "#7c3aed",
+    backgroundColor: "#1d4ed8",
     borderRadius: 22,
     paddingHorizontal: 18,
     paddingTop: 18,
@@ -415,8 +416,8 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   heroCopy: { flex: 1, gap: 4 },
-  heroTitle: { color: "#fff", fontSize: 24, fontWeight: "800", letterSpacing: -0.4 },
-  heroSubtitle: { color: "rgba(255,255,255,0.78)", fontSize: 13, fontWeight: "500", lineHeight: 18 },
+  heroTitle: { color: "#fff", fontSize: 24, fontWeight: "600", letterSpacing: -0.4 },
+  heroSubtitle: { color: "rgba(255,255,255,0.78)", fontSize: 13, fontWeight: "400", lineHeight: 18 },
   heroMetaRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -426,8 +427,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8
   },
   heroMetaPill: { flex: 1, alignItems: "center", gap: 2 },
-  heroMetaValue: { color: "#fff", fontSize: 20, fontWeight: "800" },
-  heroMetaLabel: { color: "rgba(255,255,255,0.72)", fontSize: 10, fontWeight: "600" },
+  heroMetaValue: { color: "#fff", fontSize: 20, fontWeight: "600" },
+  heroMetaLabel: { color: "rgba(255,255,255,0.72)", fontSize: 10, fontWeight: "500" },
   heroMetaDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.18)" },
   filtersCard: {
     backgroundColor: colors.surface,
@@ -462,7 +463,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
-  filterBtnActive: { backgroundColor: "#faf5ff", borderColor: "#ddd6fe" },
+  filterBtnActive: { backgroundColor: themed("#f1f5ff", "#1c2a4a"), borderColor: themed("#bfd3ff", "#1e40af") },
   filterBtnPressed: { opacity: 0.88 },
   filterBadge: {
     position: "absolute",
@@ -471,16 +472,16 @@ const styles = StyleSheet.create({
     minWidth: 18,
     height: 18,
     borderRadius: 999,
-    backgroundColor: "#7c3aed",
+    backgroundColor: "#1d4ed8",
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 4
   },
-  filterBadgeText: { color: "#fff", fontSize: 10, fontWeight: "800" },
+  filterBadgeText: { color: "#fff", fontSize: 10, fontWeight: "600" },
   filtersPanel: { gap: 10, paddingTop: 4 },
   filterLabel: {
     fontSize: 11,
-    fontWeight: "700",
+    fontWeight: "600",
     color: colors.textMuted,
     textTransform: "uppercase",
     letterSpacing: 0.4
@@ -494,19 +495,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border
   },
-  chipActive: { backgroundColor: "#faf5ff", borderColor: "#7c3aed" },
-  chipText: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
-  chipTextActive: { color: "#6d28d9" },
+  chipActive: { backgroundColor: themed("#f1f5ff", "#1c2a4a"), borderColor: "#1d4ed8" },
+  chipText: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
+  chipTextActive: { color: themed("#1e40af", "#9dbcff") },
   clearFiltersBtn: { alignSelf: "flex-start", paddingVertical: 4 },
-  clearFiltersText: { fontSize: 13, fontWeight: "700", color: "#7c3aed" },
+  clearFiltersText: { fontSize: 13, fontWeight: "600", color: themed("#1d4ed8", "#8db1ff") },
   listHead: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 10
   },
-  listTitle: { fontSize: 15, fontWeight: "800", color: colors.text },
-  listCount: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
+  listTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
+  listCount: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
   studentRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -518,7 +519,7 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 8
   },
-  studentRowPressed: { backgroundColor: "#faf5ff", borderColor: "#ddd6fe" },
+  studentRowPressed: { backgroundColor: themed("#f1f5ff", "#1c2a4a"), borderColor: themed("#bfd3ff", "#1e40af") },
   avatar: {
     width: 46,
     height: 46,
@@ -527,10 +528,10 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   avatarPassive: { opacity: 0.65 },
-  avatarText: { fontSize: 15, fontWeight: "800" },
+  avatarText: { fontSize: 15, fontWeight: "600" },
   studentMain: { flex: 1, gap: 4 },
-  studentName: { fontSize: 15, fontWeight: "800", color: colors.text },
-  studentMeta: { fontSize: 12, color: colors.textMuted, fontWeight: "600" },
+  studentName: { fontSize: 15, fontWeight: "600", color: colors.text },
+  studentMeta: { fontSize: 12, color: colors.textMuted, fontWeight: "500" },
   rowBadges: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 },
   classBadge: {
     flexDirection: "row",
@@ -542,16 +543,16 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     maxWidth: "70%"
   },
-  classBadgeText: { fontSize: 11, fontWeight: "700" },
+  classBadgeText: { fontSize: 11, fontWeight: "600" },
   supportBadge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4 },
-  supportBadgeText: { fontSize: 10, fontWeight: "800" },
+  supportBadgeText: { fontSize: 10, fontWeight: "600" },
   openBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 2,
     paddingLeft: 4
   },
-  openBtnText: { fontSize: 12, fontWeight: "800", color: "#7c3aed" },
+  openBtnText: { fontSize: 12, fontWeight: "600", color: themed("#1d4ed8", "#8db1ff") },
   riskBadge: {
     flexDirection: "row",
     alignItems: "center",
@@ -559,13 +560,13 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    backgroundColor: "#fff7ed",
+    backgroundColor: themed("#fff7ed", "rgba(245, 158, 11, 0.14)"),
     borderWidth: 1,
-    borderColor: "#fed7aa"
+    borderColor: themed("#fed7aa", "rgba(245, 158, 11, 0.4)")
   },
-  riskBadgeHigh: { backgroundColor: "#fef2f2", borderColor: "#fecaca" },
-  riskBadgeText: { fontSize: 10, fontWeight: "800", color: "#c2410c" },
-  riskBadgeTextHigh: { color: "#b91c1c" },
+  riskBadgeHigh: { backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"), borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)") },
+  riskBadgeText: { fontSize: 10, fontWeight: "600", color: themed("#c2410c", "#fdba74") },
+  riskBadgeTextHigh: { color: themed("#b91c1c", "#fca5a5") },
   pagination: {
     flexDirection: "row",
     alignItems: "center",
@@ -585,5 +586,5 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   pageBtnDisabled: { opacity: 0.45 },
-  pageLabel: { fontSize: 14, fontWeight: "700", color: colors.text, minWidth: 64, textAlign: "center" }
+  pageLabel: { fontSize: 14, fontWeight: "600", color: colors.text, minWidth: 64, textAlign: "center" }
 });

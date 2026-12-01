@@ -1,30 +1,20 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import {
-  CalendarDays,
-  ChevronRight,
-  Clock,
-  LayoutGrid,
-  List,
-  MapPin,
-  School,
-  SlidersHorizontal
-} from "lucide-react-native";
+import { ArrowRight, Check, ChevronRight, Clock, MapPin, Minus } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { LessonHomeworkReminder } from "@/features/teacher/LessonHomeworkReminder";
 import { api } from "@/shared/api/client";
-import { TeacherAcademicResultsPanel } from "@/features/teacher/TeacherAcademicResultsPanel";
 import { queryKeys } from "@/shared/api/queryKeys";
-import type { Lesson } from "@/shared/api/types";
+import type { AttendanceLessonStatus, Lesson } from "@/shared/api/types";
 import { colors } from "@/shared/theme/colors";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
+import { PageSheet } from "@/shared/ui/PageSheet";
 import { Screen } from "@/shared/ui/Screen";
-import { platformShadow } from "@/shared/ui/platformShadow";
 import {
   currentWeekday,
-  formatLessonRange,
   isLessonInAttendanceWindow,
   lessonsForDay,
   SCHOOL_WEEK_DAYS,
@@ -34,26 +24,30 @@ import {
 
 type ViewMode = "day" | "week";
 
-function classTone(className: string) {
-  const palette = [
-    { bg: "#ecfdf5", border: "#a7f3d0", text: "#047857" },
-    { bg: "#eff6ff", border: "#bfdbfe", text: "#1d4ed8" },
-    { bg: "#faf5ff", border: "#ddd6fe", text: "#6d28d9" },
-    { bg: "#fff7ed", border: "#fed7aa", text: "#c2410c" }
-  ];
-  let hash = 0;
-  for (let i = 0; i < className.length; i += 1) hash = (hash + className.charCodeAt(i) * (i + 1)) % palette.length;
-  return palette[hash] ?? palette[0];
+/** Marka turuncusu: yalnızca "bugün" ve "şimdi" işaretlerinde. */
+const ORANGE = "#fc3e1e";
+/** Beyaz zemin üstündeki seçili yazılar için logo mavisi. */
+const BRAND_BLUE = "#003cb8";
+const SHORT_DAYS = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
+
+function isPast(lesson: Lesson, isToday: boolean, now = new Date()) {
+  if (!isToday) return false;
+  const [hour, minute] = lesson.endTime.split(":").map(Number);
+  if (!Number.isFinite(hour) || !Number.isFinite(minute)) return false;
+  return now.getHours() * 60 + now.getMinutes() > hour * 60 + minute;
 }
 
+/**
+ * Öğretmenin ders programı. Üstte hafta şeridi (gün seç), altında o günün dersleri
+ * zaman çizgisi olarak akar. "Hafta" görünümü tüm günleri alt alta gösterir.
+ * Renk yalnızca seçili günde, durum rozetlerinde ve yoklama düğmesinde kullanılır.
+ */
 export function TeacherLessonsScreen() {
   const router = useRouter();
   const today = currentWeekday();
   const [viewMode, setViewMode] = useState<ViewMode>("day");
   const [selectedDay, setSelectedDay] = useState(today === 0 ? 1 : today);
   const [classFilter, setClassFilter] = useState("");
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [search, setSearch] = useState("");
 
   const calendarQ = useQuery({ queryKey: queryKeys.teacherCalendar, queryFn: () => api.teacherCalendar() });
   const currentQ = useQuery({ queryKey: queryKeys.teacherCurrentLesson, queryFn: () => api.currentLesson() });
@@ -66,50 +60,45 @@ export function TeacherLessonsScreen() {
     return [...names].sort((a, b) => a.localeCompare(b, "tr", { numeric: true }));
   }, [lessons]);
 
-  const stats = useMemo(() => {
-    const classCount = new Set(lessons.map((item) => item.className)).size;
-    const todayCount = lessonsForDay(lessons, today).length;
-    return {
-      weekly: lessons.length,
-      classCount,
-      todayCount,
-      activeLabel: currentQ.data?.found ? (currentQ.data.lesson?.className ?? "Var") : "Yok"
-    };
-  }, [lessons, today, currentQ.data]);
-
-  const defaultDay = useMemo(() => {
-    if (lessons.some((item) => item.dayOfWeek === today)) return today === 0 ? 1 : today;
-    return SCHOOL_WEEK_DAYS.find((day) => lessons.some((item) => item.dayOfWeek === day)) ?? 1;
-  }, [lessons, today]);
-
-  useEffect(() => {
-    setSelectedDay((current) => (lessons.some((item) => item.dayOfWeek === current) ? current : defaultDay));
-  }, [defaultDay, lessons]);
-
-  const filterLesson = (item: Lesson) => {
-    if (classFilter && item.className !== classFilter) return false;
-    const q = search.trim().toLowerCase();
-    if (!q) return true;
-    const blob = `${item.className} ${item.subjectName} ${item.room} ${item.startTime}`.toLowerCase();
-    return blob.includes(q);
-  };
-
-  const dayLessons = useMemo(
-    () => lessonsForDay(lessons, selectedDay).filter(filterLesson),
-    [lessons, selectedDay, classFilter, search]
-  );
-
-  const weekGrouped = useMemo(() => {
-    return SCHOOL_WEEK_DAYS.map((day) => ({
-      day,
-      lessons: lessonsForDay(lessons, day).filter(filterLesson)
-    })).filter((group) => group.lessons.length > 0);
-  }, [lessons, classFilter, search]);
-
-  const daysWithLessons = useMemo(
-    () => SCHOOL_WEEK_DAYS.filter((day) => lessonsForDay(lessons, day).length > 0),
+  // Hafta içi her zaman görünür; cumartesi yalnızca ders varsa.
+  const days = useMemo(
+    () => SCHOOL_WEEK_DAYS.filter((day) => day <= 5 || lessons.some((item) => item.dayOfWeek === day)),
     [lessons]
   );
+
+  const defaultDay = useMemo(() => {
+    if (lessons.some((item) => item.dayOfWeek === today)) return today;
+    return days.find((day) => lessons.some((item) => item.dayOfWeek === day)) ?? 1;
+  }, [days, lessons, today]);
+
+  useEffect(() => {
+    setSelectedDay((current) => (days.includes(current as (typeof days)[number]) && current !== 0 ? current : defaultDay));
+  }, [days, defaultDay]);
+
+  // İlk açılışta bugün ders yoksa dersi olan ilk güne geç.
+  useEffect(() => {
+    if (lessons.length > 0) setSelectedDay(defaultDay);
+    // Yalnızca program ilk yüklendiğinde çalışmalı.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lessons.length > 0]);
+
+  // Bugünkü her dersin yoklama durumu (alındı / sürüyor / alınmadı).
+  const statusQs = useQueries({
+    queries: lessonsForDay(lessons, today).map((lesson) => ({
+      queryKey: queryKeys.attendanceLessonStatus(lesson.id),
+      queryFn: () => api.attendanceLessonStatus(lesson.id),
+      staleTime: 30_000
+    }))
+  });
+
+  const matches = (item: Lesson) => !classFilter || item.className === classFilter;
+  const dayLessons = lessonsForDay(lessons, selectedDay).filter(matches);
+  const weekGroups = days
+    .map((day) => ({ day, lessons: lessonsForDay(lessons, day).filter(matches) }))
+    .filter((group) => group.lessons.length > 0);
+
+  const classCount = classOptions.length;
+  const openAttendance = () => router.push("/(app)/teacher/(tabs)/attendance");
 
   if (calendarQ.isLoading) {
     return (
@@ -127,181 +116,126 @@ export function TeacherLessonsScreen() {
     );
   }
 
-  return (
-    <Screen layout="tab" refreshing={calendarQ.isRefetching} topInsetExtra={6} onRefresh={() => void calendarQ.refetch()}>
-      <View style={styles.heroShell}>
-        <View
-          style={[
-            styles.hero,
-            platformShadow("0 14px 32px rgba(5,150,105,0.22)", {
-              shadowColor: "#059669",
-              shadowOffset: { width: 0, height: 10 },
-              shadowOpacity: 0.18,
-              shadowRadius: 18,
-              elevation: 8
-            })
-          ]}
-        >
-          <View style={styles.heroTop}>
-            <View style={styles.heroIconWrap}>
-              <CalendarDays color="#a7f3d0" size={22} strokeWidth={2.4} />
-            </View>
-            <View style={styles.heroCopy}>
-              <Text style={styles.heroTitle}>Derslerim</Text>
-              <Text style={styles.heroSubtitle}>Haftalık program ve günlük ders akışı</Text>
-            </View>
-          </View>
-          <View style={styles.heroMetaRow}>
-            <View style={styles.heroMetaPill}>
-              <Text style={styles.heroMetaValue}>{stats.weekly}</Text>
-              <Text style={styles.heroMetaLabel}>haftalık</Text>
-            </View>
-            <View style={styles.heroMetaDivider} />
-            <View style={styles.heroMetaPill}>
-              <Text style={styles.heroMetaValue}>{stats.todayCount}</Text>
-              <Text style={styles.heroMetaLabel}>bugün</Text>
-            </View>
-            <View style={styles.heroMetaDivider} />
-            <View style={styles.heroMetaPill}>
-              <Text style={styles.heroMetaValue}>{stats.classCount}</Text>
-              <Text style={styles.heroMetaLabel}>sınıf</Text>
-            </View>
-          </View>
-        </View>
-      </View>
+  // Seçili haftanın tarihleri: pazartesiden başlar.
+  const monday = new Date();
+  monday.setHours(12, 0, 0, 0);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const dateOf = (day: number) => {
+    const date = new Date(monday);
+    date.setDate(monday.getDate() + ((day + 6) % 7));
+    return date;
+  };
+  const longDate = (day: number) => dateOf(day).toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
+  const todayLessons = lessonsForDay(lessons, today);
+  const todayCount = todayLessons.length;
 
-      <TeacherAcademicResultsPanel lessons={lessons} />
-
-      <View style={styles.viewToggle}>
-        <Pressable
-          onPress={() => setViewMode("day")}
-          style={[styles.viewBtn, viewMode === "day" && styles.viewBtnActive]}
-        >
-          <List color={viewMode === "day" ? "#047857" : colors.textMuted} size={16} strokeWidth={2.2} />
-          <Text style={[styles.viewBtnText, viewMode === "day" && styles.viewBtnTextActive]}>Günlük</Text>
-        </Pressable>
-        <Pressable
-          onPress={() => setViewMode("week")}
-          style={[styles.viewBtn, viewMode === "week" && styles.viewBtnActive]}
-        >
-          <LayoutGrid color={viewMode === "week" ? "#047857" : colors.textMuted} size={16} strokeWidth={2.2} />
-          <Text style={[styles.viewBtnText, viewMode === "week" && styles.viewBtnTextActive]}>Haftalık</Text>
-        </Pressable>
-      </View>
-
-      <View style={styles.filtersCard}>
-        <View style={styles.searchFilterRow}>
-          <View style={styles.searchWrap}>
-            <School color="#059669" size={18} strokeWidth={2.2} />
-            <TextInput
-              onChangeText={setSearch}
-              placeholder="Sınıf, ders veya derslik ara..."
-              placeholderTextColor={colors.textMuted}
-              style={styles.searchInput}
-              value={search}
-            />
-          </View>
+  const toggle = (
+    <View accessibilityRole="tablist" style={styles.toggle}>
+      {(["day", "week"] as const).map((mode) => {
+        const active = viewMode === mode;
+        return (
           <Pressable
-            onPress={() => setFiltersOpen((current) => !current)}
-            style={({ pressed }) => [
-              styles.filterBtn,
-              (filtersOpen || classFilter) && styles.filterBtnActive,
-              pressed && styles.filterBtnPressed
-            ]}
+            key={mode}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            onPress={() => setViewMode(mode)}
+            style={[styles.toggleBtn, active && styles.toggleBtnActive]}
           >
-            <SlidersHorizontal color={filtersOpen || classFilter ? "#059669" : colors.textMuted} size={18} strokeWidth={2.2} />
+            <Text style={[styles.toggleText, active && styles.toggleTextActive]}>{mode === "day" ? "Günlük" : "Haftalık"}</Text>
           </Pressable>
-        </View>
+        );
+      })}
+    </View>
+  );
 
-        {filtersOpen && classOptions.length > 0 ? (
-          <View style={styles.filtersPanel}>
-            <Text style={styles.filterLabel}>Sınıf</Text>
-            <View style={styles.chipRow}>
-              <FilterChip active={!classFilter} label="Tümü" onPress={() => setClassFilter("")} />
+  // Renkli şeritteki hafta takvimi: günlük görünümde gün seçer, haftalıkta özet gösterir.
+  const weekStrip =
+    lessons.length === 0 ? null : (
+      <View accessibilityRole="tablist" style={styles.week}>
+        {days.map((day) => {
+          const count = lessonsForDay(lessons, day).filter(matches).length;
+          const selected = viewMode === "day" && day === selectedDay;
+          const isToday = day === today;
+          return (
+            <Pressable
+              key={day}
+              accessibilityLabel={`${weekdayLabel(day)} ${longDate(day)}, ${count} ders${isToday ? ", bugün" : ""}`}
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
+              onPress={() => {
+                setSelectedDay(day);
+                setViewMode("day");
+              }}
+              style={[styles.day, selected && styles.daySelected]}
+            >
+              <Text style={[styles.dayName, selected && styles.dayNameSelected]}>{SHORT_DAYS[day]}</Text>
+              <Text style={[styles.dayDate, selected && styles.dayDateSelected]}>{dateOf(day).getDate()}</Text>
+              <Text style={[styles.dayCount, selected && styles.dayCountSelected]}>{count === 0 ? "boş" : `${count} ders`}</Text>
+              {isToday ? <View style={[styles.todayDot, selected && styles.todayDotSelected]} /> : null}
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+
+  return (
+    <PageSheet
+      header={weekStrip}
+      refreshing={calendarQ.isRefetching}
+      subtitle={lessons.length === 0 ? "Yayınlanmış ders yok" : `Bu hafta ${lessons.length} ders · ${classCount} sınıf · bugün ${todayCount}`}
+      title="Ders programım"
+      trailing={lessons.length === 0 ? undefined : toggle}
+      onRefresh={() => {
+        void calendarQ.refetch();
+        statusQs.forEach((query) => void query.refetch());
+      }}
+    >
+      {lessons.length === 0 ? (
+        <EmptyState message="Yayınlanmış programda size atanmış ders bulunamadı." title="Ders programı boş" />
+      ) : (
+        <>
+          {classOptions.length > 1 ? (
+            <ScrollView horizontal contentContainerStyle={styles.chips} showsHorizontalScrollIndicator={false} style={styles.chipScroll}>
+              <FilterChip active={!classFilter} label="Tüm sınıflar" onPress={() => setClassFilter("")} />
               {classOptions.map((name) => (
                 <FilterChip key={name} active={classFilter === name} label={name} onPress={() => setClassFilter(name)} />
               ))}
-            </View>
-          </View>
-        ) : null}
-      </View>
+            </ScrollView>
+          ) : null}
 
-      {lessons.length === 0 ? (
-        <EmptyState
-          message="Yayınlanmış programda size atanmış ders bulunamadı."
-          title="Ders programı boş"
-        />
-      ) : viewMode === "day" ? (
-        <>
-          <View style={styles.dayBar}>
-            {(daysWithLessons.length > 0 ? daysWithLessons : SCHOOL_WEEK_DAYS).map((day) => {
-              const count = lessonsForDay(lessons, day).length;
-              const isToday = day === today;
-              const isSelected = day === selectedDay;
-              return (
-                <Pressable
-                  key={day}
-                  onPress={() => setSelectedDay(day)}
-                  style={[styles.dayChip, isSelected && styles.dayChipActive, isToday && !isSelected && styles.dayChipToday]}
-                >
-                  <Text style={[styles.dayChipLabel, isSelected && styles.dayChipLabelActive]}>
-                    {weekdayLabel(day).slice(0, 3)}
-                  </Text>
-                  <Text style={[styles.dayChipCount, isSelected && styles.dayChipCountActive]}>{count}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <View style={styles.listHead}>
-            <Text style={styles.listTitle}>{weekdayLabel(selectedDay)}</Text>
-            <Text style={styles.listCount}>{dayLessons.length} ders</Text>
-          </View>
-
-          {dayLessons.length === 0 ? (
-            <EmptyState message="Bu gün ve filtreye uyan ders bulunamadı." title="Ders yok" />
-          ) : (
-            dayLessons.map((lesson, index) => (
-              <LessonCard
-                key={lesson.id}
-                activeLessonId={activeLessonId}
-                isLast={index === dayLessons.length - 1}
-                lesson={lesson}
-                onOpenAttendance={() => router.push("/(app)/teacher/(tabs)/attendance")}
-              />
-            ))
-          )}
-        </>
-      ) : (
-        <>
-          <View style={styles.listHead}>
-            <Text style={styles.listTitle}>Haftalık özet</Text>
-            <Text style={styles.listCount}>{weekGrouped.reduce((sum, g) => sum + g.lessons.length, 0)} ders</Text>
-          </View>
-
-          {weekGrouped.length === 0 ? (
-            <EmptyState message="Filtreye uyan ders bulunamadı." title="Sonuç yok" />
-          ) : (
-            weekGrouped.map((group) => (
-              <View key={group.day} style={styles.weekSection}>
-                <Pressable onPress={() => { setSelectedDay(group.day); setViewMode("day"); }} style={styles.weekSectionHead}>
-                  <Text style={styles.weekSectionTitle}>
-                    {weekdayLabel(group.day)}
-                    {group.day === today ? " · Bugün" : ""}
-                  </Text>
-                  <View style={styles.weekSectionLink}>
-                    <Text style={styles.weekSectionCount}>{group.lessons.length} ders</Text>
-                    <ChevronRight color="#059669" size={14} strokeWidth={2.4} />
-                  </View>
-                </Pressable>
-                {group.lessons.map((lesson, index) => (
+          {viewMode === "day" ? (
+            <>
+              <DayHeading count={dayLessons.length} date={longDate(selectedDay)} isToday={selectedDay === today} name={weekdayLabel(selectedDay)} />
+              {dayLessons.length === 0 ? (
+                <View style={styles.emptyDay}>
+                  <Text style={styles.emptyTitle}>Bu gün dersiniz yok</Text>
+                  <Text style={styles.emptyText}>Başka bir gün seçerek programınıza bakabilirsiniz.</Text>
+                </View>
+              ) : (
+                dayLessons.map((lesson) => (
                   <LessonCard
                     key={lesson.id}
                     activeLessonId={activeLessonId}
-                    compact
-                    isLast={index === group.lessons.length - 1}
+                    isToday={selectedDay === today}
                     lesson={lesson}
-                    onOpenAttendance={() => router.push("/(app)/teacher/(tabs)/attendance")}
+                    onOpenAttendance={openAttendance}
+                  />
+                ))
+              )}
+            </>
+          ) : weekGroups.length === 0 ? (
+            <EmptyState message="Seçili sınıf için ders bulunamadı." title="Ders yok" />
+          ) : (
+            weekGroups.map((group) => (
+              <View key={group.day} style={styles.group}>
+                <DayHeading count={group.lessons.length} date={longDate(group.day)} isToday={group.day === today} name={weekdayLabel(group.day)} />
+                {group.lessons.map((lesson) => (
+                  <LessonCard
+                    key={lesson.id}
+                    activeLessonId={activeLessonId}
+                    isToday={group.day === today}
+                    lesson={lesson}
+                    onOpenAttendance={openAttendance}
                   />
                 ))}
               </View>
@@ -309,256 +243,320 @@ export function TeacherLessonsScreen() {
           )}
         </>
       )}
-    </Screen>
+
+      {todayLessons.length > 0 ? (
+        <>
+          <Text style={styles.sectionLabel}>Bugünkü yoklamalar</Text>
+          <View style={styles.attendanceCard}>
+            {todayLessons.map((lesson, index) => (
+              <AttendanceRow
+                key={lesson.id}
+                divider={index > 0}
+                lesson={lesson}
+                status={statusQs[index]?.data}
+                onPress={openAttendance}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
+    </PageSheet>
+  );
+}
+
+/** Bir dersin yoklama durumu satırı; dokununca yoklama sayfası açılır. */
+function AttendanceRow({
+  lesson,
+  status,
+  divider,
+  onPress
+}: {
+  lesson: Lesson;
+  status?: AttendanceLessonStatus;
+  divider: boolean;
+  onPress: () => void;
+}) {
+  const state = !status
+    ? { label: "Kontrol ediliyor", detail: "", tone: "idle" as const }
+    : status.status === "finalized"
+      ? { label: "Yoklama alındı", detail: `${status.marked}/${status.total} öğrenci`, tone: "done" as const }
+      : status.status === "open"
+        ? { label: "Yoklama sürüyor", detail: `${status.marked}/${status.total} işaretlendi`, tone: "open" as const }
+        : status.windowOpen
+          ? { label: "Yoklama alınmadı", detail: "Şimdi alınabilir", tone: "todo" as const }
+          : isPast(lesson, true)
+            ? { label: "Yoklama alınmadı", detail: "Süresi geçti", tone: "missed" as const }
+            : { label: "Henüz zamanı gelmedi", detail: `${lesson.startTime.slice(0, 5)} dersi`, tone: "idle" as const };
+  const Icon = state.tone === "done" ? Check : state.tone === "idle" ? Clock : state.tone === "open" ? Clock : Minus;
+  const color =
+    state.tone === "done"
+      ? colors.success
+      : state.tone === "open"
+        ? colors.warning
+        : state.tone === "todo"
+          ? colors.primaryText
+          : state.tone === "missed"
+            ? colors.danger
+            : colors.textMuted;
+  const soft =
+    state.tone === "done"
+      ? colors.successSoft
+      : state.tone === "open"
+        ? colors.warningSoft
+        : state.tone === "todo"
+          ? colors.primarySoft
+          : state.tone === "missed"
+            ? colors.dangerSoft
+            : colors.background;
+
+  return (
+    <Pressable
+      accessibilityLabel={`${lesson.className} ${lesson.subjectName}: ${state.label}`}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.attendanceRow, divider && styles.attendanceDivider, pressed && styles.pressed]}
+    >
+      <View style={[styles.attendanceIcon, { backgroundColor: soft }]}>
+        <Icon color={color} size={18} strokeWidth={2.4} />
+      </View>
+      <View style={styles.attendanceCopy}>
+        <Text numberOfLines={1} style={styles.attendanceTitle}>
+          {lesson.className} · {lesson.subjectName}
+        </Text>
+        <Text numberOfLines={1} style={styles.attendanceMeta}>
+          <Text style={{ color, fontWeight: "600" }}>{state.label}</Text>
+          {state.detail ? ` · ${state.detail}` : ""}
+        </Text>
+      </View>
+      <ChevronRight color={colors.textMuted} size={18} strokeWidth={2.2} />
+    </Pressable>
+  );
+}
+
+function DayHeading({ name, date, isToday, count }: { name: string; date: string; isToday: boolean; count: number }) {
+  return (
+    <View style={styles.heading}>
+      <Text style={styles.headingTitle}>
+        {name}, {date}
+      </Text>
+      {isToday ? (
+        <View style={styles.todayPill}>
+          <Text style={styles.todayPillText}>Bugün</Text>
+        </View>
+      ) : null}
+      <Text style={styles.headingCount}>{count} ders</Text>
+    </View>
   );
 }
 
 function FilterChip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={[styles.chip, active && styles.chipActive]}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      style={[styles.chip, active && styles.chipActive]}
+    >
       <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
     </Pressable>
   );
 }
 
+/** Tek ders: solda saat bloğu, ortada ders ve sınıf, sağda durum. */
 function LessonCard({
   lesson,
   activeLessonId,
-  onOpenAttendance,
-  isLast,
-  compact
+  isToday,
+  onOpenAttendance
 }: {
   lesson: Lesson;
   activeLessonId?: string;
+  isToday: boolean;
   onOpenAttendance: () => void;
-  isLast: boolean;
-  compact?: boolean;
 }) {
-  const tone = classTone(lesson.className);
-  const isActive = lesson.id === activeLessonId;
+  const active = lesson.id === activeLessonId;
   const windowOpen = isLessonInAttendanceWindow(lesson);
+  const past = !active && !windowOpen && isPast(lesson, isToday);
 
   return (
-    <View style={styles.timelineRow}>
-      {!compact ? (
-        <View style={styles.timelineCol}>
-          <View style={[styles.timelineDot, isActive && styles.timelineDotActive]} />
-          {!isLast ? <View style={styles.timelineLine} /> : null}
+    <View style={[styles.lesson, active && styles.lessonActive]}>
+      <View style={styles.lessonRow}>
+        <View style={[styles.timeBlock, active && styles.timeBlockActive, past && styles.timeBlockPast]}>
+          <Text style={[styles.timeStart, active && styles.timeTextActive, past && styles.muted]}>{lesson.startTime.slice(0, 5)}</Text>
+          <Text style={[styles.timeEnd, active && styles.timeTextActive]}>{lesson.endTime.slice(0, 5)}</Text>
         </View>
-      ) : null}
 
-      <Pressable
-        onPress={onOpenAttendance}
-        style={({ pressed }) => [
-          styles.lessonCard,
-          { backgroundColor: tone.bg, borderColor: tone.border },
-          isActive && styles.lessonCardActive,
-          pressed && styles.lessonCardPressed,
-          compact && styles.lessonCardCompact
-        ]}
-      >
-        <View style={styles.lessonTop}>
-          <View style={styles.timeBlock}>
-            <Text style={[styles.timeStart, { color: tone.text }]}>{lesson.startTime.slice(0, 5)}</Text>
-            <Text style={styles.timeEnd}>{lesson.endTime.slice(0, 5)}</Text>
-          </View>
-          <View style={styles.lessonMain}>
-            <Text numberOfLines={1} style={styles.lessonTitle}>
-              {lesson.className} · {lesson.subjectName}
+        <View style={styles.lessonCopy}>
+          <Text numberOfLines={1} style={[styles.subject, past && styles.muted]}>
+            {lesson.subjectName}
+          </Text>
+          <View style={styles.metaRow}>
+            <View style={styles.classPill}>
+              <Text style={styles.classPillText}>{lesson.className}</Text>
+            </View>
+            <MapPin color={colors.textMuted} size={12} strokeWidth={2.1} />
+            <Text numberOfLines={1} style={styles.meta}>
+              {lesson.room || "Derslik belirtilmedi"}
             </Text>
-            <View style={styles.metaRow}>
-              <Clock color={colors.textMuted} size={11} strokeWidth={2.2} />
-              <Text style={styles.lessonMeta}>{formatLessonRange(lesson)}</Text>
-            </View>
-            <View style={styles.metaRow}>
-              <MapPin color={colors.textMuted} size={11} strokeWidth={2.2} />
-              <Text style={styles.lessonMeta}>{lesson.room || "Derslik belirtilmedi"}</Text>
-            </View>
           </View>
-          <ChevronRight color={tone.text} size={16} strokeWidth={2.4} />
         </View>
 
-        <View style={styles.badgeRow}>
-          {isActive ? (
-            <View style={[styles.badge, styles.badgeActive]}>
-              <Text style={styles.badgeTextLight}>Aktif ders</Text>
-            </View>
-          ) : null}
-          {windowOpen ? (
-            <View style={[styles.badge, styles.badgeWindow]}>
-              <Text style={styles.badgeTextWindow}>Yoklama açık</Text>
-            </View>
-          ) : null}
-        </View>
-      </Pressable>
+        {active ? (
+          <View style={[styles.badge, styles.badgeActive]}>
+            <Text style={[styles.badgeText, styles.badgeTextActive]}>Şimdi</Text>
+          </View>
+        ) : past ? (
+          <View style={[styles.badge, styles.badgeDone]}>
+            <Text style={[styles.badgeText, styles.badgeTextDone]}>Bitti</Text>
+          </View>
+        ) : null}
+      </View>
+
+      {isToday ? <LessonHomeworkReminder classId={lesson.classId} subjectName={lesson.subjectName} /> : null}
+
+      {windowOpen ? (
+        <Pressable
+          accessibilityLabel={`${lesson.className} ${lesson.subjectName} yoklamasını aç`}
+          accessibilityRole="button"
+          onPress={onOpenAttendance}
+          style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+        >
+          <Text style={styles.actionText}>Yoklamayı aç</Text>
+          <ArrowRight color="#ffffff" size={15} strokeWidth={2.4} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  heroShell: { marginHorizontal: -4, marginBottom: 12 },
-  hero: {
-    backgroundColor: "#059669",
-    borderRadius: 22,
-    paddingHorizontal: 18,
-    paddingTop: 18,
-    paddingBottom: 16,
-    gap: 14
-  },
-  heroTop: { flexDirection: "row", alignItems: "center", gap: 14 },
-  heroIconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.14)",
+  // Renkli şeridin üstünde: yarı saydam zemin, seçili olan beyaz.
+  toggle: { flexDirection: "row", padding: 3, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.2)" },
+  toggleBtn: { minHeight: 34, paddingHorizontal: 12, alignItems: "center", justifyContent: "center", borderRadius: 10 },
+  toggleBtnActive: { backgroundColor: "#ffffff" },
+  toggleText: { fontSize: 13, fontWeight: "600", color: "rgba(255,255,255,0.92)" },
+  toggleTextActive: { color: BRAND_BLUE },
+  week: { flexDirection: "row", gap: 6 },
+  day: {
+    flex: 1,
+    minHeight: 84,
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
+    gap: 1,
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.16)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.22)"
   },
-  heroCopy: { flex: 1, gap: 4 },
-  heroTitle: { color: "#fff", fontSize: 22, fontWeight: "800", letterSpacing: -0.3 },
-  heroSubtitle: { color: "rgba(255,255,255,0.78)", fontSize: 13, fontWeight: "500" },
-  heroMetaRow: { flexDirection: "row", alignItems: "center" },
-  heroMetaPill: { flex: 1, alignItems: "center", gap: 2 },
-  heroMetaValue: { color: "#fff", fontSize: 20, fontWeight: "800" },
-  heroMetaLabel: { color: "rgba(255,255,255,0.72)", fontSize: 11, fontWeight: "600" },
-  heroMetaDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.18)" },
-  viewToggle: {
-    flexDirection: "row",
-    gap: 8,
-    marginBottom: 12,
+  daySelected: { backgroundColor: "#ffffff", borderColor: "#ffffff" },
+  dayName: { fontSize: 12, fontWeight: "600", color: "rgba(255,255,255,0.88)" },
+  dayNameSelected: { color: colors.textMuted },
+  dayDate: { fontSize: 21, fontWeight: "700", color: "#ffffff", letterSpacing: -0.4 },
+  dayDateSelected: { color: BRAND_BLUE },
+  dayCount: { fontSize: 11, fontWeight: "600", color: "rgba(255,255,255,0.88)" },
+  dayCountSelected: { color: colors.textSecondary },
+  todayDot: { position: "absolute", top: 7, right: 7, width: 6, height: 6, borderRadius: 3, backgroundColor: "#ffffff" },
+  todayDotSelected: { backgroundColor: ORANGE },
+  chipScroll: { flexGrow: 0 },
+  chips: { gap: 8 },
+  chip: {
+    minHeight: 36,
+    paddingHorizontal: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 999,
     backgroundColor: colors.surface,
-    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border
+  },
+  chipActive: { backgroundColor: colors.primarySoft, borderColor: colors.primaryBorder },
+  chipText: { fontSize: 13, fontWeight: "500", color: colors.textSecondary },
+  chipTextActive: { color: colors.primaryText, fontWeight: "600" },
+  group: { gap: 10 },
+  heading: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 2, marginTop: 4 },
+  headingTitle: { fontSize: 16, fontWeight: "600", color: colors.text, letterSpacing: -0.2 },
+  todayPill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: "rgba(252, 62, 30, 0.12)" },
+  todayPillText: { fontSize: 11.5, fontWeight: "700", color: ORANGE },
+  headingCount: { flex: 1, textAlign: "right", fontSize: 13, fontWeight: "500", color: colors.textMuted },
+  emptyDay: {
+    alignItems: "center",
+    gap: 4,
+    paddingVertical: 26,
+    paddingHorizontal: 18,
+    borderRadius: 22,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border
+  },
+  emptyTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
+  emptyText: { fontSize: 13, color: colors.textMuted, textAlign: "center" },
+  lesson: {
+    backgroundColor: colors.surface,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 4
+    padding: 12,
+    gap: 12
   },
-  viewBtn: {
-    flex: 1,
+  lessonActive: { borderColor: colors.primary, borderWidth: 1.5 },
+  lessonRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  timeBlock: {
+    width: 68,
+    minHeight: 60,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 16,
+    backgroundColor: colors.primarySoft
+  },
+  timeBlockActive: { backgroundColor: colors.primary },
+  timeBlockPast: { backgroundColor: colors.background },
+  timeStart: { fontSize: 17, fontWeight: "700", color: colors.primaryText, letterSpacing: -0.3 },
+  timeEnd: { fontSize: 12, fontWeight: "500", color: colors.textMuted },
+  timeTextActive: { color: "#ffffff" },
+  lessonCopy: { flex: 1, minWidth: 0, gap: 6 },
+  subject: { fontSize: 17, fontWeight: "600", color: colors.text, letterSpacing: -0.2 },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 5 },
+  classPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    marginRight: 3,
+    borderRadius: 8,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border
+  },
+  classPillText: { fontSize: 12, fontWeight: "700", color: colors.textSecondary },
+  meta: { flex: 1, fontSize: 12.5, fontWeight: "500", color: colors.textMuted },
+  muted: { color: colors.textMuted },
+  badge: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  badgeActive: { backgroundColor: colors.successSoft },
+  badgeDone: { backgroundColor: colors.background },
+  badgeText: { fontSize: 11.5, fontWeight: "600" },
+  badgeTextActive: { color: colors.success },
+  badgeTextDone: { color: colors.textMuted },
+  action: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    paddingVertical: 10,
-    borderRadius: 10
-  },
-  viewBtnActive: { backgroundColor: "#ecfdf5" },
-  viewBtnText: { fontSize: 13, fontWeight: "700", color: colors.textMuted },
-  viewBtnTextActive: { color: "#047857" },
-  filtersCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 12,
-    gap: 10,
-    marginBottom: 12
-  },
-  searchFilterRow: { flexDirection: "row", gap: 8 },
-  searchWrap: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: colors.background,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 12,
-    minHeight: 44
-  },
-  searchInput: { flex: 1, fontSize: 14, color: colors.text, fontWeight: "500" },
-  filterBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  filterBtnActive: { backgroundColor: "#ecfdf5", borderColor: "#a7f3d0" },
-  filterBtnPressed: { opacity: 0.88 },
-  filtersPanel: { gap: 8 },
-  filterLabel: { fontSize: 11, fontWeight: "700", color: colors.textMuted, textTransform: "uppercase" },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background
-  },
-  chipActive: { backgroundColor: "#ecfdf5", borderColor: "#059669" },
-  chipText: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
-  chipTextActive: { color: "#047857" },
-  dayBar: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 },
-  dayChip: {
-    minWidth: 52,
-    alignItems: "center",
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    minHeight: 44,
     borderRadius: 14,
+    backgroundColor: colors.primary
+  },
+  actionText: { fontSize: 14, fontWeight: "600", color: "#ffffff" },
+  pressed: { opacity: 0.6 },
+  attendanceCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
-    gap: 2
+    paddingHorizontal: 14
   },
-  dayChipActive: { backgroundColor: "#059669", borderColor: "#059669" },
-  dayChipToday: { borderColor: "#6ee7b7", backgroundColor: "#ecfdf5" },
-  dayChipLabel: { fontSize: 11, fontWeight: "800", color: colors.textMuted, textTransform: "uppercase" },
-  dayChipLabelActive: { color: "#fff" },
-  dayChipCount: { fontSize: 13, fontWeight: "800", color: colors.text },
-  dayChipCountActive: { color: "#fff" },
-  listHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
-  listTitle: { fontSize: 14, fontWeight: "800", color: colors.text },
-  listCount: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
-  weekSection: { marginBottom: 14, gap: 6 },
-  weekSectionHead: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 4
-  },
-  weekSectionTitle: { fontSize: 14, fontWeight: "800", color: colors.text },
-  weekSectionLink: { flexDirection: "row", alignItems: "center", gap: 2 },
-  weekSectionCount: { fontSize: 12, fontWeight: "700", color: "#059669" },
-  timelineRow: { flexDirection: "row", gap: 10, marginBottom: 8 },
-  timelineCol: { width: 16, alignItems: "center" },
-  timelineDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 999,
-    backgroundColor: "#a7f3d0",
-    borderWidth: 2,
-    borderColor: "#059669",
-    marginTop: 18
-  },
-  timelineDotActive: { backgroundColor: "#059669" },
-  timelineLine: { flex: 1, width: 2, backgroundColor: "#d1fae5", marginTop: 4, marginBottom: -8 },
-  lessonCard: {
-    flex: 1,
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 12,
-    gap: 8
-  },
-  lessonCardCompact: { marginLeft: 0 },
-  lessonCardActive: { borderWidth: 2, borderColor: "#059669" },
-  lessonCardPressed: { opacity: 0.9 },
-  lessonTop: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
-  timeBlock: { width: 48, alignItems: "center", gap: 2, paddingTop: 2 },
-  timeStart: { fontSize: 14, fontWeight: "800" },
-  timeEnd: { fontSize: 10, fontWeight: "600", color: colors.textMuted },
-  lessonMain: { flex: 1, gap: 4 },
-  lessonTitle: { fontSize: 14, fontWeight: "800", color: colors.text },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  lessonMeta: { fontSize: 11, color: colors.textMuted, fontWeight: "600" },
-  badgeRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  badge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
-  badgeActive: { backgroundColor: "#059669" },
-  badgeTextLight: { fontSize: 10, fontWeight: "800", color: "#fff" },
-  badgeWindow: { backgroundColor: "#fef3c7", borderWidth: 1, borderColor: "#fde68a" },
-  badgeTextWindow: { fontSize: 10, fontWeight: "800", color: "#b45309" }
+  attendanceRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, paddingVertical: 10 },
+  attendanceDivider: { borderTopWidth: 1, borderTopColor: colors.border },
+  attendanceIcon: { width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  attendanceCopy: { flex: 1, minWidth: 0, gap: 2 },
+  attendanceTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
+  attendanceMeta: { fontSize: 12.5, color: colors.textMuted },
+  sectionLabel: { fontSize: 16, fontWeight: "600", color: colors.text, letterSpacing: -0.2, marginTop: 8, paddingHorizontal: 2 }
 });

@@ -66,9 +66,33 @@ function businessMetadataEntries(metadata: AuditMetadata) {
 }
 
 function sensitivityLabel(value: string) {
-  if (value === "sensitive_student") return "Öğrenci hassas";
+  if (value === "sensitive_student") return "Öğrenci verisi";
   if (value === "operational") return "Operasyon";
+  if (value === "system_confidential") return "Sistem gizli";
   return value;
+}
+
+/** Teknik işlem kodlarının okunur karşılıkları; bilinmeyen kodlar olduğu gibi gösterilir. */
+const ACTION_LABELS: Record<string, string> = {
+  "auth.login": "Giriş yapıldı",
+  "auth.login_wrong_portal": "Yanlış giriş kapısı denemesi",
+  "auth.logout": "Çıkış yapıldı",
+  "auth.password_changed": "Şifre değiştirildi",
+  "schedule.publish": "Ders programı yayınlandı",
+  "attendance.update": "Yoklama güncellendi",
+  "attendance.create": "Yoklama alındı",
+  "guidance.view": "Rehberlik kaydı görüntülendi",
+  "tenant.plan_changed": "Kurum planı değişti",
+  "tenant.created": "Kurum oluşturuldu",
+  "user.created": "Kullanıcı oluşturuldu",
+  "user.updated": "Kullanıcı güncellendi",
+  "user.deleted": "Kullanıcı silindi",
+  "homework.created": "Ödev verildi",
+  "homework.graded": "Ödev değerlendirildi"
+};
+
+function actionLabel(action: string) {
+  return ACTION_LABELS[action] ?? action;
 }
 
 export function LogsPage() {
@@ -243,10 +267,9 @@ export function LogsPage() {
                 {auditLogs.map((entry) => (
                   <tr key={entry.id}>
                     <td>
-                      <strong>{entry.action}</strong>
+                      <strong>{actionLabel(entry.action)}</strong>
                       <small>
-                        {entry.resourceType}
-                        {entry.resourceId ? ` · ${entry.resourceId}` : ""}
+                        <code>{entry.action}</code>
                       </small>
                     </td>
                     <td>{entry.tenant}</td>

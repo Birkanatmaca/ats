@@ -107,13 +107,13 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   copy: { flex: 1, gap: 2 },
-  title: { fontSize: 15, fontWeight: "800", color: colors.text },
+  title: { fontSize: 15, fontWeight: "600", color: colors.text },
   subtitle: { fontSize: 12, color: colors.textMuted },
-  plate: { fontSize: 14, fontWeight: "900", color: colors.accent },
+  plate: { fontSize: 14, fontWeight: "700", color: colors.accent },
   liveBanner: { flexDirection: "row", alignItems: "center", gap: 8 },
-  liveText: { flex: 1, fontSize: 12, fontWeight: "800", color: colors.success },
+  liveText: { flex: 1, fontSize: 12, fontWeight: "600", color: colors.success },
   infoRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  infoText: { flex: 1, fontSize: 12, fontWeight: "700", color: colors.text },
+  infoText: { flex: 1, fontSize: 12, fontWeight: "600", color: colors.text },
   stopRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -122,6 +122,6 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
     paddingTop: 8
   },
-  stopTime: { width: 48, fontSize: 12, fontWeight: "900", color: colors.primaryLight },
-  stopName: { flex: 1, fontSize: 13, fontWeight: "700", color: colors.text }
+  stopTime: { width: 48, fontSize: 12, fontWeight: "700", color: colors.primaryLight },
+  stopName: { flex: 1, fontSize: 13, fontWeight: "600", color: colors.text }
 });

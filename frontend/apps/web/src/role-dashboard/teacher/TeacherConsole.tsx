@@ -1,3 +1,4 @@
+import { isModuleSuspended } from "../../lib/modules";
 import {
   AlertCircle,
   Bell,
@@ -314,7 +315,7 @@ export function TeacherConsole({
       const created = await api.createObservation(observationForm);
       setData((current) => ({ ...current, observations: [created, ...current.observations] }));
       setObservationForm((current) => ({ ...current, note: "" }));
-      setObservationMessage("Gözlem kaydı rehberlik akışına aktarıldı.");
+      setObservationMessage(isModuleSuspended("guidance") ? "Gözlem kaydedildi." : "Gözlem kaydı rehberlik akışına aktarıldı.");
     } catch (createError) {
       setObservationError(createError instanceof Error ? createError.message : "Gözlem kaydı oluşturulamadı.");
     } finally {
@@ -777,7 +778,10 @@ function TeacherObservationsPage({
             onClick={(event) => event.stopPropagation()}
           >
             <h3 id="teacher-observation-modal-title">Yeni gözlem kaydı</h3>
-            <p className="teacher-observation-modal-lead">Seçtiğiniz öğrenci için kısa ve olay odaklı bir gözlem yazın; kayıt rehberlik değerlendirmesine aktarılır.</p>
+            <p className="teacher-observation-modal-lead">{isModuleSuspended("guidance")
+                ? "Seçtiğiniz öğrenci için kısa ve olay odaklı bir gözlem yazın."
+                : "Seçtiğiniz öğrenci için kısa ve olay odaklı bir gözlem yazın; kayıt rehberlik değerlendirmesine aktarılır."}
+            </p>
             {error ? <div className="form-error">{error}</div> : null}
             <form className="guidance-note-form" onSubmit={onSubmit}>
               <label className="field">
@@ -817,7 +821,7 @@ function TeacherObservationsPage({
                 </button>
                 <button className="primary-action" type="submit" disabled={loading}>
                   {loading ? <Loader2 className="spin" size={17} /> : <MessageSquareText size={17} />}
-                  Rehberliğe aktar
+                  {isModuleSuspended("guidance") ? "Gözlemi kaydet" : "Rehberliğe aktar"}
                 </button>
               </div>
             </form>

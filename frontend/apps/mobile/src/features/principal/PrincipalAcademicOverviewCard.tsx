@@ -5,6 +5,7 @@ import { usePrincipalRoster } from "@/features/principal/usePrincipalRoster";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import { colors } from "@/shared/theme/colors";
+import { themed } from "@/shared/theme/dynamic";
 
 function pct(value?: number) {
   return `${Math.round(value ?? 0)}%`;
@@ -54,7 +55,7 @@ export function PrincipalAcademicOverviewCard() {
       {(summary?.subjectSummaries ?? []).slice(0, 3).map((item) => (
         <View key={item.subjectId} style={styles.subjectRow}>
           {item.trend === "up" ? (
-            <TrendingUp color="#047857" size={14} strokeWidth={2.4} />
+            <TrendingUp color={themed("#047857", "#6ee7b7")} size={14} strokeWidth={2.4} />
           ) : (
             <TrendingDown color={item.needsSupportCount > 0 ? colors.danger : colors.textMuted} size={14} strokeWidth={2.4} />
           )}
@@ -87,9 +88,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accentLight
   },
   headCopy: { flex: 1, gap: 2 },
-  title: { fontSize: 15, fontWeight: "800", color: colors.text },
+  title: { fontSize: 15, fontWeight: "600", color: colors.text },
   subtitle: { fontSize: 12, color: colors.textMuted },
-  score: { fontSize: 18, fontWeight: "900", color: colors.primary },
+  score: { fontSize: 18, fontWeight: "700", color: colors.primary },
   metricRow: { flexDirection: "row", gap: 8 },
   metric: {
     flex: 1,
@@ -98,11 +99,11 @@ const styles = StyleSheet.create({
     padding: 10,
     gap: 2
   },
-  metricValue: { fontSize: 17, fontWeight: "900", color: colors.text },
+  metricValue: { fontSize: 17, fontWeight: "700", color: colors.text },
   metricRisk: { color: colors.danger },
-  metricLabel: { fontSize: 11, fontWeight: "700", color: colors.textMuted },
+  metricLabel: { fontSize: 11, fontWeight: "600", color: colors.textMuted },
   subjectRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  subjectName: { flex: 1, fontSize: 13, fontWeight: "700", color: colors.text },
-  subjectScore: { fontSize: 12, fontWeight: "800", color: colors.primaryLight },
+  subjectName: { flex: 1, fontSize: 13, fontWeight: "600", color: colors.text },
+  subjectScore: { fontSize: 12, fontWeight: "600", color: colors.primaryLight },
   aiText: { fontSize: 12, color: colors.textMuted, lineHeight: 17 }
 });

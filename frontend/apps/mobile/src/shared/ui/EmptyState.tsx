@@ -20,6 +20,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6
   },
-  title: { fontSize: 16, fontWeight: "600", color: colors.text },
+  title: { fontSize: 16, fontWeight: "500", color: colors.text },
   message: { fontSize: 13, color: colors.textMuted, textAlign: "center" }
 });

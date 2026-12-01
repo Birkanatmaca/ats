@@ -373,13 +373,13 @@ export function AiUsagePage() {
               <div className="ai-chart">
                 <ResponsiveContainer height="100%" width="100%">
                   <LineChart data={dailyChart} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
-                    <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
-                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#64748b" }} />
-                    <YAxis tick={{ fontSize: 11, fill: "#64748b" }} />
-                    <Tooltip contentStyle={{ borderRadius: 10, borderColor: "#e2e8f0" }} />
+                    <CartesianGrid stroke="#e0e0e0" strokeDasharray="3 3" />
+                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#616161" }} />
+                    <YAxis tick={{ fontSize: 11, fill: "#616161" }} />
+                    <Tooltip contentStyle={{ borderRadius: 10, borderColor: "#e0e0e0" }} />
                     <Legend />
-                    <Line dataKey="mesaj" name="Mesaj" stroke="#2563eb" strokeWidth={2} type="monotone" />
-                    <Line dataKey="token" name="Token" stroke="#7c3aed" strokeWidth={2} type="monotone" />
+                    <Line dataKey="mesaj" name="Mesaj" stroke="#5b5fc7" strokeWidth={2} type="monotone" />
+                    <Line dataKey="token" name="Token" stroke="#d6409f" strokeWidth={2} type="monotone" />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -389,12 +389,12 @@ export function AiUsagePage() {
               <div className="ai-chart">
                 <ResponsiveContainer height="100%" width="100%">
                   <BarChart data={tenantChart} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
-                    <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
-                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#64748b" }} />
-                    <YAxis tick={{ fontSize: 11, fill: "#64748b" }} />
-                    <Tooltip contentStyle={{ borderRadius: 10, borderColor: "#e2e8f0" }} />
+                    <CartesianGrid stroke="#e0e0e0" strokeDasharray="3 3" />
+                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#616161" }} />
+                    <YAxis tick={{ fontSize: 11, fill: "#616161" }} />
+                    <Tooltip contentStyle={{ borderRadius: 10, borderColor: "#e0e0e0" }} />
                     <Legend />
-                    <Bar dataKey="mesaj" fill="#2563eb" name="Mesaj" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="mesaj" fill="#5b5fc7" name="Mesaj" radius={[4, 4, 0, 0]} />
                     <Bar dataKey="maliyet" fill="#059669" name="Maliyet (TRY)" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
@@ -409,12 +409,12 @@ export function AiUsagePage() {
               ) : (
                 <ResponsiveContainer height="100%" width="100%">
                   <BarChart data={roleChart} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
-                    <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
-                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#64748b" }} />
-                    <YAxis tick={{ fontSize: 11, fill: "#64748b" }} />
-                    <Tooltip contentStyle={{ borderRadius: 10, borderColor: "#e2e8f0" }} />
+                    <CartesianGrid stroke="#e0e0e0" strokeDasharray="3 3" />
+                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#616161" }} />
+                    <YAxis tick={{ fontSize: 11, fill: "#616161" }} />
+                    <Tooltip contentStyle={{ borderRadius: 10, borderColor: "#e0e0e0" }} />
                     <Legend />
-                    <Bar dataKey="mesaj" fill="#2563eb" name="Mesaj" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="mesaj" fill="#5b5fc7" name="Mesaj" radius={[4, 4, 0, 0]} />
                     <Bar dataKey="token" fill="#d97706" name="Token" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>

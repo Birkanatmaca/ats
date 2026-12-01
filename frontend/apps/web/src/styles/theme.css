@@ -1,0 +1,764 @@
+/*
+ * OGTA tasarım sistemi — web belirteçleri ve kabuk teması.
+ * Mobil karşılığı: frontend/apps/mobile/src/shared/theme/colors.ts
+ *
+ * Teams benzeri sakin bir çalışma arayüzü: marka moru, nötr gri zemin, beyaz kartlar,
+ * sistem yazı tipi ve ölçülü kalınlık (gövde 400, vurgu 600). Mercan yalnızca küçük
+ * vurgularda (rozet, öğrenci aksiyonu). Durum renkleri anlam taşır; dekor için kullanılmaz.
+ * Bu dosya main.tsx içinde EN SON içe aktarılır ve eski lacivert kabuğu ezer.
+ */
+:root {
+  --og-primary: #5b5fc7;
+  --og-primary-strong: #4f52b2;
+  --og-primary-soft: #e8ebfa;
+  --og-primary-border: #c5cbfa;
+  --og-accent: #ff7a59;
+  --og-accent-strong: #e8552f;
+  --og-accent-soft: #fff1ec;
+
+  --og-ink: #242424;
+  --og-ink-2: #424242;
+  --og-muted: #616161;
+  --og-faint: #8a8a8a;
+  --og-line: #e0e0e0;
+  --og-bg: #f5f5f5;
+  --og-surface: #ffffff;
+  --og-surface-2: #fafafa;
+  --og-rail: #ebebeb;
+  --og-rail-hover: #f5f5f5;
+  --og-rail-active: #ffffff;
+
+  --og-success: #0f9f76;
+  --og-success-soft: #ecfdf5;
+  --og-warning: #c97a06;
+  --og-warning-soft: #fffbeb;
+  --og-danger: #dc3545;
+  --og-danger-soft: #fef2f2;
+  --og-info: #0284c7;
+  --og-info-soft: #f0f9ff;
+
+  --og-radius-sm: 10px;
+  --og-radius: 14px;
+  --og-radius-lg: 20px;
+  --og-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --og-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px rgba(0, 0, 0, 0.07);
+  --og-ring: 0 0 0 3px rgba(91, 95, 199, 0.28);
+
+  /* Eski değişken adları yeni sisteme bağlanır. */
+  --paper: var(--og-bg);
+  --surface: var(--og-surface);
+  --surface-2: var(--og-surface-2);
+  --ink: var(--og-ink);
+  --muted: var(--og-muted);
+  --line: var(--og-line);
+  --green: var(--og-primary);
+  --green-strong: var(--og-primary-strong);
+  --sky: var(--og-primary);
+  --indigo: var(--og-primary-strong);
+  --chalk: var(--og-primary-soft);
+  --shadow: var(--og-shadow);
+}
+
+/* —— Koyu tema: yalnızca belirteç değerleri değişir —— */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --og-primary: #7479e8;
+  --og-primary-strong: #9ea3f7;
+  --og-primary-soft: #2f3050;
+  --og-primary-border: #4f52b2;
+  --og-accent: #ff8a6b;
+  --og-accent-strong: #ff9475;
+  --og-accent-soft: rgba(255, 122, 89, 0.16);
+
+  --og-ink: #f5f5f5;
+  --og-ink-2: #d6d6d6;
+  --og-muted: #adadad;
+  --og-faint: #8f8f8f;
+  --og-line: #3d3d3d;
+  --og-bg: #1f1f1f;
+  --og-surface: #292929;
+  --og-surface-2: #2e2e2e;
+  --og-rail: #0f0f0f;
+  --og-rail-hover: #242424;
+  --og-rail-active: #2e2e2e;
+
+  --og-success: #34d399;
+  --og-success-soft: rgba(16, 185, 129, 0.14);
+  --og-warning: #fbbf24;
+  --og-warning-soft: rgba(245, 158, 11, 0.14);
+  --og-danger: #f87171;
+  --og-danger-soft: rgba(239, 68, 68, 0.14);
+  --og-info: #38bdf8;
+  --og-info-soft: rgba(14, 165, 233, 0.14);
+
+  --og-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --og-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.45);
+  --og-ring: 0 0 0 3px rgba(116, 121, 232, 0.4);
+}
+
+html body {
+  color: var(--og-ink);
+  background: var(--og-bg);
+}
+
+html body::before {
+  display: none;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--og-primary);
+  outline-offset: 2px;
+}
+
+html .primary-action {
+  color: #fff;
+  background: var(--og-primary);
+  border-radius: var(--og-radius-sm);
+  font-weight: 600;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+html .primary-action:hover:not(:disabled) {
+  background: var(--og-primary-strong);
+}
+
+html .ghost-action {
+  color: var(--og-primary-strong);
+  border-color: var(--og-line);
+  border-radius: var(--og-radius-sm);
+}
+
+html .ghost-action:hover:not(:disabled) {
+  border-color: var(--og-primary-border);
+  background: var(--og-primary-soft);
+}
+
+/* —— Kabuk: açık, ferah kenar çubuğu —— */
+html .admin-shell,
+html .admin-shell.super-admin-app,
+html .admin-shell.principal-console,
+html .admin-shell.teacher-console,
+html .admin-shell.guardian-console,
+html .admin-shell.guidance-console,
+html .admin-shell.student-console {
+  --shell-sidebar-w: 248px;
+  --shell-sidebar-bg: #ebebeb;
+  --shell-sidebar-border: var(--og-line);
+  --shell-nav-text: var(--og-muted);
+  --shell-nav-text-hover: var(--og-ink);
+  --shell-nav-hover-bg: #f5f5f5;
+  --shell-nav-active-bg: #ffffff;
+
+  --sa-bg: var(--og-bg);
+  --sa-surface: var(--og-surface);
+  --sa-muted: var(--og-muted);
+  --sa-border: var(--og-line);
+  --sa-ink: var(--og-ink);
+  --sa-accent: var(--og-primary);
+  --sa-accent-2: #aab1fa;
+  --sa-accent-mid: var(--og-primary);
+  --sa-accent-deep: var(--og-primary-strong);
+  --sa-navy: #3d3e78;
+  --sa-chart-soft: #7579eb;
+  --sa-tint-warm: var(--og-primary-soft);
+  --sa-tint-cream: var(--og-surface-2);
+  --sa-surface-tint: var(--og-surface-2);
+  --sa-shadow: var(--og-shadow);
+
+  background: var(--og-bg);
+}
+
+html .admin-shell .admin-workspace {
+  background: transparent;
+}
+
+html .admin-shell .admin-sidebar {
+  background: var(--shell-sidebar-bg);
+  box-shadow: 1px 0 0 var(--og-line);
+  padding-bottom: 14px;
+}
+
+html .admin-shell .sidebar-brand {
+  justify-content: flex-start;
+  min-height: 68px;
+  padding: 16px 20px;
+  border-bottom: 0;
+}
+
+html .admin-shell .admin-nav {
+  gap: 2px;
+  padding: 4px 12px 0;
+  scrollbar-color: var(--og-line) transparent;
+}
+
+html .admin-shell .admin-nav::-webkit-scrollbar-thumb {
+  background: var(--og-line);
+}
+
+html .admin-shell .nav-group-label {
+  margin: 16px 12px 6px;
+  color: var(--og-faint);
+  letter-spacing: 0.1em;
+}
+
+html .admin-shell .nav-button {
+  min-height: 38px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-weight: 400;
+}
+
+html .admin-shell .nav-button svg {
+  color: var(--og-faint);
+  opacity: 1;
+}
+
+html .admin-shell .nav-button:hover svg {
+  color: var(--og-ink-2);
+}
+
+html .admin-shell .nav-button.active {
+  color: var(--og-primary-strong);
+  background: var(--shell-nav-active-bg);
+  padding-left: 12px;
+}
+
+html .admin-shell .nav-button.active {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+html .admin-shell .nav-button.active span {
+  font-weight: 600;
+}
+
+/* Teams'teki gibi aktif öğenin solunda marka renginde gösterge çubuğu */
+html .admin-shell .nav-button.active::before {
+  display: block;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 18px;
+  border-radius: 0 3px 3px 0;
+  background: var(--og-primary);
+  transform: translateY(-50%);
+}
+
+html .admin-shell .nav-button.active svg {
+  color: var(--og-primary);
+}
+
+html .admin-shell .nav-unread-badge {
+  background: var(--og-accent);
+}
+
+html .admin-shell .sidebar-footer {
+  padding: 12px 12px 0;
+  border-top: 1px solid var(--og-line);
+  margin-top: 8px;
+}
+
+html .admin-shell .sidebar-tenant {
+  border-color: var(--og-line);
+  border-radius: var(--og-radius-sm);
+  background: #f5f5f5;
+}
+
+html .admin-shell .sidebar-brand {
+  background: transparent;
+}
+
+html .admin-shell .sidebar-tenant-label {
+  color: var(--og-faint);
+}
+
+html .admin-shell .sidebar-tenant-name,
+html .admin-shell .sidebar-user-text strong {
+  color: var(--og-ink);
+}
+
+html .admin-shell .sidebar-tenant-sub,
+html .admin-shell .sidebar-user-text span {
+  color: var(--og-muted);
+}
+
+html .admin-shell .sidebar-user-link:hover {
+  background: var(--og-surface-2);
+}
+
+html .admin-shell .profile-avatar {
+  border-radius: 10px;
+  background: linear-gradient(145deg, var(--og-primary), var(--og-accent));
+}
+
+html .admin-shell .sidebar-logout {
+  color: var(--og-muted);
+  border-radius: var(--og-radius-sm);
+}
+
+html .admin-shell .sidebar-logout:hover {
+  color: var(--og-danger);
+  background: var(--og-danger-soft);
+}
+
+html .admin-shell .admin-sidebar .notification-bell-trigger {
+  border-color: var(--og-line);
+  background: var(--og-surface);
+  color: var(--og-ink-2);
+}
+
+html .admin-shell .admin-sidebar .notification-bell-trigger:hover {
+  border-color: var(--og-primary-border);
+  color: var(--og-primary);
+  background: var(--og-primary-soft);
+}
+
+html .admin-shell .admin-sidebar .notification-bell-badge {
+  background: var(--og-accent);
+  box-shadow: 0 0 0 2px #fff;
+}
+
+@media (max-width: 768px) {
+  html .admin-shell .admin-sidebar {
+    box-shadow: 0 1px 0 var(--og-line);
+    padding: 8px 12px;
+  }
+
+  html .admin-shell .sidebar-brand {
+    min-height: 40px;
+    padding: 0 12px 0 0;
+    border-right: 1px solid var(--og-line);
+  }
+
+  html .admin-shell .sidebar-brand .app-brand-logo {
+    filter: none;
+  }
+
+  html .admin-shell .admin-nav {
+    padding: 0;
+  }
+
+  html .admin-shell .sidebar-footer {
+    border-top: 0;
+    margin-top: 0;
+    padding: 0;
+  }
+}
+
+/* Veli kenar çubuğundaki öğrenci seçici (eski koyu kenar çubuğu varsayımlarını düzeltir) */
+html .guardian-console .navbar-student-selector {
+  margin: 0 12px 4px;
+}
+
+html .guardian-console .navbar-student-trigger {
+  border-color: var(--og-line);
+  border-radius: var(--og-radius-sm);
+  background: var(--og-surface-2);
+}
+
+html .guardian-console .navbar-student-trigger:hover:not(:disabled) {
+  border-color: var(--og-primary-border);
+  background: var(--og-primary-soft);
+}
+
+html .guardian-console .navbar-student-text strong {
+  color: var(--og-ink);
+}
+
+html .guardian-console .navbar-student-text span,
+html .guardian-console .navbar-student-trigger svg {
+  color: var(--og-muted);
+}
+
+/* ogta.ai düğmesi sayfa sonundaki aksiyonların üstüne binmesin */
+html .admin-shell .hw-page {
+  padding-bottom: 96px;
+}
+
+/* ============================================================
+   Uygulama şeridi (Teams benzeri): dar, ikon üstte etiket altta.
+   Sığmayan sayfalar "Daha fazla" menüsüne taşar.
+   ============================================================ */
+html .admin-shell,
+html .admin-shell.super-admin-app,
+html .admin-shell.principal-console,
+html .admin-shell.teacher-console,
+html .admin-shell.guardian-console,
+html .admin-shell.guidance-console,
+html .admin-shell.student-console {
+  --shell-sidebar-w: 84px;
+  --shell-sidebar-bg: var(--og-rail);
+  --shell-nav-hover-bg: var(--og-rail-hover);
+  --shell-nav-active-bg: var(--og-rail-active);
+}
+
+html .admin-shell .rail-logo {
+  display: block;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+
+html .admin-shell .rail-action,
+html .theme-toggle {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--og-muted);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+html .admin-shell .rail-action:hover,
+html .theme-toggle:hover {
+  color: var(--og-ink);
+  background: var(--og-rail-hover);
+}
+
+html .theme-toggle {
+  border-color: var(--og-line);
+  background: var(--og-surface);
+}
+
+html .admin-shell .sidebar-logout.rail-action {
+  min-height: 40px;
+  justify-content: center;
+}
+
+html .admin-shell .sidebar-logout.rail-action:hover {
+  color: var(--og-danger);
+  background: var(--og-danger-soft);
+}
+
+html .admin-shell .sidebar-user-link {
+  flex: 0 0 auto;
+  padding: 4px;
+  border-radius: 10px;
+}
+
+html .admin-shell .sidebar-user-link.active {
+  box-shadow: 0 0 0 2px var(--og-primary);
+}
+
+html .admin-shell .nav-unread-badge--dot {
+  min-width: 8px;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+}
+
+html .rail-flyout {
+  position: fixed;
+  left: 92px;
+  z-index: 130;
+  display: grid;
+  gap: 2px;
+  width: 248px;
+  max-height: calc(100vh - 24px);
+  padding: 8px;
+  border: 1px solid var(--og-line);
+  border-radius: 12px;
+  background: var(--og-surface);
+  box-shadow: var(--og-shadow);
+  overflow-y: auto;
+}
+
+html .rail-flyout__group {
+  margin: 8px 10px 4px;
+  color: var(--og-faint);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+html .rail-flyout__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 6px;
+  color: var(--og-ink-2);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+html .rail-flyout__item span:not(.nav-unread-badge) {
+  flex: 1;
+}
+
+html .rail-flyout__item svg {
+  width: 18px;
+  height: 18px;
+  color: var(--og-muted);
+}
+
+html .rail-flyout__item:hover {
+  background: var(--og-surface-2);
+}
+
+html .rail-flyout__item.active {
+  color: var(--og-primary-strong);
+  background: var(--og-primary-soft);
+}
+
+html .rail-flyout__item.active svg {
+  color: var(--og-primary);
+}
+
+html .rail-flyout .nav-unread-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--og-accent);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+@media (min-width: 769px) {
+  html .admin-shell .admin-sidebar {
+    align-items: center;
+    padding: 0 0 10px;
+  }
+
+  html .admin-shell .sidebar-brand {
+    justify-content: center;
+    min-height: 60px;
+    padding: 12px 0 8px;
+  }
+
+  html .admin-shell .admin-nav {
+    width: 100%;
+    gap: 2px;
+    padding: 0 6px;
+    overflow: hidden;
+  }
+
+  html .admin-shell .nav-button,
+  html .admin-shell .nav-button.active {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-height: 56px;
+    padding: 7px 2px 6px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    box-shadow: none;
+    cursor: pointer;
+  }
+
+  html .admin-shell .nav-button:hover {
+    background: var(--og-rail-hover);
+  }
+
+  html .admin-shell .nav-button.active {
+    background: var(--og-rail-active);
+  }
+
+  html .admin-shell .nav-button svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  html .admin-shell .nav-button > span:not(.nav-unread-badge) {
+    flex: 0 0 auto;
+    width: 100%;
+    font-size: 10.5px;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  html .admin-shell .nav-button.active::before {
+    left: 0;
+    width: 3px;
+    height: 24px;
+  }
+
+  html .admin-shell .nav-button .nav-unread-badge {
+    position: absolute;
+    top: 4px;
+    right: 14px;
+    min-width: 16px;
+    height: 16px;
+    font-size: 9.5px;
+    box-shadow: 0 0 0 2px var(--og-rail);
+  }
+
+  html .admin-shell .nav-button .nav-unread-badge--dot {
+    top: 8px;
+    right: 22px;
+    min-width: 8px;
+  }
+
+  html .admin-shell .sidebar-footer {
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    margin-top: 6px;
+    padding: 8px 0 0;
+  }
+
+  html .admin-shell .admin-sidebar .notification-bell-panel {
+    left: calc(100% + 14px);
+    bottom: 0;
+  }
+
+  /* Veli: öğrenci seçici şeritte yalnızca avatar olarak görünür */
+  html .guardian-console .navbar-student-selector {
+    margin: 0 0 6px;
+  }
+
+  html .guardian-console .navbar-student-trigger {
+    width: auto;
+    padding: 4px;
+    border-color: transparent;
+    background: transparent;
+  }
+
+  html .guardian-console .navbar-student-text,
+  html .guardian-console .navbar-student-trigger > svg {
+    display: none;
+  }
+
+  html .guardian-console .navbar-student-menu {
+    top: 0;
+    left: calc(100% + 14px);
+    right: auto;
+    width: 240px;
+  }
+}
+
+@media (max-width: 768px) {
+  html .admin-shell .rail-logo {
+    width: 30px;
+    height: 30px;
+  }
+
+  html .admin-shell .nav-button {
+    flex-direction: column;
+    gap: 2px;
+    min-height: 44px;
+    padding: 4px 10px;
+  }
+
+  html .admin-shell .nav-button > span:not(.nav-unread-badge) {
+    font-size: 10.5px;
+  }
+
+  html .admin-shell .sidebar-footer {
+    gap: 2px;
+  }
+
+  html .rail-flyout {
+    top: 64px;
+    right: 8px;
+    bottom: auto !important;
+    left: 8px;
+    width: auto;
+  }
+}
+
+/* —— Koyu temada sabit kalan birkaç yüzey —— */
+:root[data-theme="dark"] .st-bottom-nav {
+  background: rgba(41, 41, 41, 0.94);
+}
+
+/* Koyu temada logonun koyu zemin için hazırlanmış sürümü kullanılır. */
+:root[data-theme="dark"] .rail-logo {
+  content: url("/ogta-mark-dark.png");
+}
+
+:root[data-theme="dark"] .app-brand-logo {
+  content: url("/ogta-logo-dark.png");
+}
+
+.login-theme-toggle {
+  position: fixed;
+  top: 1.25rem;
+  right: 1.25rem;
+  z-index: 10;
+}
+
+/* Duyuru satırları (daha önce stilsiz, tarayıcı varsayılanı gri düğme olarak görünüyordu) */
+html .guardian-announcement-list,
+html .guidance-announcement-list {
+  display: grid;
+  gap: 8px;
+}
+
+html .guardian-announcement-trigger,
+html .guidance-announcement-trigger {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--og-line);
+  border-radius: var(--og-radius-sm);
+  color: var(--og-ink);
+  background: var(--og-surface);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+html .guardian-announcement-trigger:hover,
+html .guidance-announcement-trigger:hover {
+  border-color: var(--og-primary-border);
+  background: var(--og-surface-2);
+}
+
+html .guardian-announcement-trigger strong,
+html .guidance-announcement-trigger strong {
+  display: block;
+  font-weight: 600;
+}
+
+html .guardian-announcement-trigger span,
+html .guidance-announcement-trigger span {
+  color: var(--og-muted);
+  font-size: 12px;
+}
+
+html .guardian-announcement-trigger p,
+html .guidance-announcement-trigger p {
+  margin: 0;
+  color: var(--og-ink-2);
+  line-height: 1.5;
+}
+
+/* —— Koyu tema: bileşen içi sabit renkli parçalar —— */
+:root[data-theme="dark"] .login-home-link {
+  border-color: var(--og-line);
+  color: var(--og-ink);
+  background: rgba(41, 41, 41, 0.88);
+}
+
+:root[data-theme="dark"] .login-form__logo:not(.login-hero__logo) {
+  filter: brightness(0) invert(1);
+}
+
+:root[data-theme="dark"] .recharts-cartesian-grid line,
+:root[data-theme="dark"] .recharts-cartesian-axis-line,
+:root[data-theme="dark"] .recharts-cartesian-axis-tick-line {
+  stroke: var(--og-line);
+}
+
+:root[data-theme="dark"] .recharts-text {
+  fill: var(--og-muted);
+}
+
+:root[data-theme="dark"] .recharts-default-tooltip {
+  border-color: var(--og-line) !important;
+  background: var(--og-surface) !important;
+}

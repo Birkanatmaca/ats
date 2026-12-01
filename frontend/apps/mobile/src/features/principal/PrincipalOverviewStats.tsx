@@ -1,3 +1,4 @@
+import { useResponsiveLayout } from "@/shared/ui/useResponsiveLayout";
 import { ClipboardCheck, GraduationCap, UserRoundX, Users, type LucideIcon } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 import type { PrincipalSummary } from "@/shared/api/types";
@@ -44,17 +45,18 @@ function buildKpis(summary?: PrincipalSummary): KpiConfig[] {
       label: "Gelmeyen",
       value: String(absent),
       icon: UserRoundX,
-      accent: absent > 0 ? colors.danger : "#64748b",
+      accent: absent > 0 ? colors.danger : "#5b6480",
       valueColor: absent > 0 ? colors.danger : colors.text
     }
   ];
 }
 
 function KpiCard({ item }: { item: KpiConfig }) {
+  const { isTablet } = useResponsiveLayout();
   const Icon = item.icon;
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, isTablet && styles.cardTablet]}>
       <View style={styles.top}>
         <Icon color={item.accent} size={16} strokeWidth={2} />
         <Text numberOfLines={1} style={styles.label}>
@@ -82,6 +84,7 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8
   },
+  cardTablet: { width: "23%" },
   card: {
     width: "48.5%",
     flexGrow: 1,
@@ -102,12 +105,12 @@ const styles = StyleSheet.create({
   label: {
     flex: 1,
     fontSize: 11,
-    fontWeight: "600",
+    fontWeight: "500",
     color: colors.textMuted
   },
   value: {
     fontSize: 22,
-    fontWeight: "700",
+    fontWeight: "600",
     color: colors.text,
     letterSpacing: -0.4,
     lineHeight: 26

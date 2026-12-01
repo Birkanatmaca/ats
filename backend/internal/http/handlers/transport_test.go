@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	academicapp "ots/backend/internal/app/academic"
+	announcementapp "ots/backend/internal/app/announcement"
 	attendanceapp "ots/backend/internal/app/attendance"
 	dashboardapp "ots/backend/internal/app/dashboard"
 	guardianapp "ots/backend/internal/app/guardian"
@@ -19,6 +21,7 @@ import (
 	pushapp "ots/backend/internal/app/push"
 	schedulingapp "ots/backend/internal/app/scheduling"
 	schoolapp "ots/backend/internal/app/school"
+	studentapp "ots/backend/internal/app/student"
 	transportapp "ots/backend/internal/app/transport"
 	"ots/backend/internal/http/middleware"
 	platformauth "ots/backend/internal/platform/auth"
@@ -48,24 +51,27 @@ func newHandlerTestServer() handlerTestServer {
 	jwtIssuer := platformauth.NewJWT("handler-test-secret", time.Hour, 24*time.Hour)
 
 	h := New(Dependencies{
-		Identity:    identityapp.NewService(store, jwtIssuer, clock),
-		School:      schoolapp.NewService(store),
-		Scheduling:  schedulingapp.NewService(store),
-		Attendance:  attendanceapp.NewService(store),
-		Observation: observationapp.NewService(store),
-		Guardian:    guardianapp.NewService(store),
-		Guidance:    guidanceapp.NewService(store),
-		Dashboard:   dashboardapp.NewService(store),
-		Homework:    homeworkapp.NewService(homeworkStore, clock),
-		Push:        pushapp.NewService(store, platformpush.NewNoopSender(nil)),
-		Transport:   transportapp.NewService(store, clock),
-		Clock:       clock,
+		Identity:      identityapp.NewService(store, jwtIssuer, clock),
+		School:        schoolapp.NewService(store),
+		Scheduling:    schedulingapp.NewService(store),
+		Attendance:    attendanceapp.NewService(store),
+		Observation:   observationapp.NewService(store),
+		Guardian:      guardianapp.NewService(store),
+		Guidance:      guidanceapp.NewService(store),
+		Dashboard:     dashboardapp.NewService(store),
+		Homework:      homeworkapp.NewService(homeworkStore, clock),
+		Student:       studentapp.NewService(store),
+		Announcements: announcementapp.NewService(store, clock),
+		Academic:      academicapp.NewService(store, clock),
+		Push:          pushapp.NewService(store, platformpush.NewNoopSender(nil)),
+		Transport:     transportapp.NewService(store, clock),
+		Clock:         clock,
 	})
 	mux := http.NewServeMux()
 	h.Register(mux)
 
 	return handlerTestServer{
-		handler: middleware.Chain(middleware.JWTAuth(jwtIssuer))(mux),
+		handler: middleware.Chain(middleware.JWTAuth(jwtIssuer), middleware.StudentAccess())(mux),
 	}
 }
 

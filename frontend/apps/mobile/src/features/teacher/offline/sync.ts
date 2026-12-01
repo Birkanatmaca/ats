@@ -75,6 +75,7 @@ export async function syncOfflineDraft(draft: OfflineAttendanceDraft, now = new 
         baseVersion: recordsVersion(session.records),
         syncStatus: "synced",
         finalizePending: false,
+        serverFinalizedAt: session.finalizedAt ?? undefined,
         lastError: undefined,
         conflictReason: undefined,
         records: session.records.map((record) => ({

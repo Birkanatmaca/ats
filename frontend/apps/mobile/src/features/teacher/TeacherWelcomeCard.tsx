@@ -6,6 +6,7 @@ import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import { useAuth } from "@/shared/auth/AuthContext";
 import { platformShadow } from "@/shared/ui/platformShadow";
+import { themed } from "@/shared/theme/dynamic";
 
 function greetingForHour(hour: number): string {
   if (hour < 12) return "Günaydın";
@@ -32,7 +33,7 @@ function WelcomeBackdrop() {
   return (
     <View style={[StyleSheet.absoluteFill, { pointerEvents: "none" }]}>
       <LinearGradient
-        colors={["rgba(110,231,183,0.28)", "rgba(110,231,183,0)", "rgba(16,185,129,0.22)"]}
+        colors={["rgba(255,138,107,0.30)", "rgba(255,138,107,0)", "rgba(252,62,30,0.24)"]}
         end={{ x: 1, y: 1 }}
         start={{ x: 0, y: 0 }}
         style={StyleSheet.absoluteFill}
@@ -54,7 +55,7 @@ export function TeacherWelcomeCard() {
   const profile = profileQ.data;
   const name = profile?.fullName ?? session?.principal.name ?? "Öğretmen";
   const schoolName = tenantQ.data?.name ?? "Okulunuz";
-  const accent = profile?.profileAccent ?? "#059669";
+  const accent = profile?.profileAccent ?? themed("#fc3e1e", "#ff8a6b");
   const avatarUrl = profile?.avatarUrl?.trim();
   const greeting = greetingForHour(new Date().getHours());
 
@@ -68,14 +69,14 @@ export function TeacherWelcomeCard() {
         style={({ pressed }) => [pressed && styles.cardPressed]}
       >
         <LinearGradient
-          colors={["#34d399", "#10b981", "#059669", "#047857"]}
+          colors={["#2563eb", "#1d4ed8", "#1e40af", "#172554"]}
           end={{ x: 1, y: 1 }}
           locations={[0, 0.34, 0.68, 1]}
           start={{ x: 0, y: 0 }}
           style={[
             styles.card,
             platformShadow("0 20px 44px rgba(5,150,105,0.28)", {
-              shadowColor: "#059669",
+              shadowColor: "#1d4ed8",
               shadowOffset: { width: 0, height: 14 },
               shadowOpacity: 0.24,
               shadowRadius: 26,
@@ -116,7 +117,7 @@ export function TeacherWelcomeCard() {
 }
 
 const styles = StyleSheet.create({
-  shell: { marginHorizontal: -10, marginBottom: 4 },
+  shell: { marginHorizontal: 0, marginBottom: 4 },
   card: {
     borderRadius: 24,
     overflow: "hidden",
@@ -135,7 +136,7 @@ const styles = StyleSheet.create({
     width: 130,
     height: 130,
     borderRadius: 999,
-    backgroundColor: "#6ee7b7",
+    backgroundColor: themed("#aab1fa", "#1e40af"),
     opacity: 0.45
   },
   glowEmerald: {
@@ -145,7 +146,7 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
     borderRadius: 999,
-    backgroundColor: "#10b981",
+    backgroundColor: "#3b82f6",
     opacity: 0.32
   },
   glowDeep: {
@@ -155,7 +156,7 @@ const styles = StyleSheet.create({
     width: 58,
     height: 58,
     borderRadius: 999,
-    backgroundColor: "#047857",
+    backgroundColor: "#1e40af",
     opacity: 0.28
   },
   glowLight: {
@@ -165,7 +166,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 999,
-    backgroundColor: "#a7f3d0",
+    backgroundColor: themed("#bfd3ff", "#1e40af"),
     opacity: 0.38
   },
   content: { flexDirection: "row", alignItems: "center", gap: 16, minHeight: 80 },
@@ -174,13 +175,13 @@ const styles = StyleSheet.create({
     height: 80,
     borderRadius: 40,
     borderWidth: 3,
-    borderColor: "#d1fae5",
+    borderColor: themed("#d6e3ff", "#24365e"),
     padding: 2,
     backgroundColor: "rgba(255,255,255,0.16)"
   },
   avatarImage: { width: "100%", height: "100%", borderRadius: 36 },
   avatarFallback: { flex: 1, borderRadius: 36, alignItems: "center", justifyContent: "center" },
-  avatarText: { color: "#fff", fontSize: 28, fontWeight: "800", letterSpacing: 0.5 },
+  avatarText: { color: "#fff", fontSize: 28, fontWeight: "600", letterSpacing: 0.5 },
   copy: { flex: 1, gap: 4 },
   greetingPill: {
     alignSelf: "flex-start",
@@ -190,13 +191,13 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     marginBottom: 2
   },
-  greeting: { color: "#047857", fontSize: 12, fontWeight: "800", letterSpacing: 0.2 },
-  name: { color: "#fff", fontSize: 22, fontWeight: "800", letterSpacing: -0.3, lineHeight: 28 },
-  meta: { color: "rgba(236,253,245,0.92)", fontSize: 13, fontWeight: "600", marginTop: 2 },
+  greeting: { color: "#1e40af", fontSize: 12, fontWeight: "600", letterSpacing: 0.2 },
+  name: { color: "#fff", fontSize: 22, fontWeight: "600", letterSpacing: -0.3, lineHeight: 28 },
+  meta: { color: "rgba(236,253,245,0.92)", fontSize: 13, fontWeight: "500", marginTop: 2 },
   date: {
     color: "rgba(209,250,229,0.82)",
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: "500",
     marginTop: 4,
     textTransform: "capitalize"
   }

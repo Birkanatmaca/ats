@@ -1,3 +1,4 @@
+import { useSuspendedModules } from "../../../lib/modules";
 import { BarChart3, Bus, CalendarDays, CircleDollarSign, ClipboardCheck, FolderOpen, Loader2, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -9,10 +10,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const CHART_TOOLTIP = {
   borderRadius: 10,
-  border: "1px solid #e2e8f0",
+  border: "1px solid #e0e0e0",
   background: "#fff",
-  color: "#0f172a",
-  boxShadow: "0 8px 24px rgba(15, 23, 42, 0.08)"
+  color: "#242424",
+  boxShadow: "0 8px 24px rgba(0, 0, 0, 0.08)"
 };
 
 function isoDate(value: Date) {
@@ -61,6 +62,7 @@ function StatCard({
 }
 
 export function PrincipalReportsPage() {
+  const suspended = useSuspendedModules();
   const initialRange = useMemo(() => defaultRange(30), []);
   const [from, setFrom] = useState(initialRange.from);
   const [to, setTo] = useState(initialRange.to);
@@ -164,20 +166,24 @@ export function PrincipalReportsPage() {
           detail={`${count(report?.billing.paymentCount ?? 0)} ödeme, ${count(report?.billing.overdueCount ?? 0)} gecikmiş`}
           tone="green"
         />
-        <StatCard
-          icon={<FolderOpen size={18} />}
-          label="Rehberlik"
-          value={loading ? "…" : count((report?.guidance.openCases ?? 0) + (report?.guidance.monitoringCases ?? 0))}
-          detail={`${count(report?.guidance.highPriorityOpen ?? 0)} yüksek öncelik, ${count(report?.guidance.newCases ?? 0)} yeni vaka`}
-          tone="amber"
-        />
-        <StatCard
-          icon={<Bus size={18} />}
-          label="Servis"
-          value={loading ? "…" : count(report?.transport.trips ?? 0)}
-          detail={`${count(report?.transport.delayEvents ?? 0)} gecikme, ${count(report?.transport.incidentEvents ?? 0)} olay`}
-          tone="rose"
-        />
+        {suspended.guidance ? null : (
+          <StatCard
+            icon={<FolderOpen size={18} />}
+            label="Rehberlik"
+            value={loading ? "…" : count((report?.guidance.openCases ?? 0) + (report?.guidance.monitoringCases ?? 0))}
+            detail={`${count(report?.guidance.highPriorityOpen ?? 0)} yüksek öncelik, ${count(report?.guidance.newCases ?? 0)} yeni vaka`}
+            tone="amber"
+          />
+        )}
+        {suspended.transport ? null : (
+          <StatCard
+            icon={<Bus size={18} />}
+            label="Servis"
+            value={loading ? "…" : count(report?.transport.trips ?? 0)}
+            detail={`${count(report?.transport.delayEvents ?? 0)} gecikme, ${count(report?.transport.incidentEvents ?? 0)} olay`}
+            tone="rose"
+          />
+        )}
       </div>
 
       <div className="prp-grid">
@@ -208,9 +214,9 @@ export function PrincipalReportsPage() {
                       <stop offset="100%" stopColor="#38bdf8" stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} allowDecimals={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" vertical={false} />
+                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#616161" }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: "#616161" }} axisLine={false} tickLine={false} allowDecimals={false} />
                   <Tooltip
                     contentStyle={CHART_TOOLTIP}
                     formatter={(value: number, name: string) => [count(value), name === "absent" ? "Devamsız" : "Geç"]}
@@ -255,26 +261,30 @@ export function PrincipalReportsPage() {
                 <span>{money(report?.billing.upcomingAmount ?? 0, currency)} yaklaşan vade</span>
               </div>
             </div>
-            <div className="prp-break prp-kpi--amber">
-              <div className="prp-break-icon">
-                <FolderOpen size={16} />
+            {suspended.guidance ? null : (
+              <div className="prp-break prp-kpi--amber">
+                <div className="prp-break-icon">
+                  <FolderOpen size={16} />
+                </div>
+                <div>
+                  <small>Rehberlik</small>
+                  <strong>{count(report?.guidance.events ?? 0)} olay kaydı</strong>
+                  <span>{count(report?.guidance.closedCases ?? 0)} kapalı vaka</span>
+                </div>
               </div>
-              <div>
-                <small>Rehberlik</small>
-                <strong>{count(report?.guidance.events ?? 0)} olay kaydı</strong>
-                <span>{count(report?.guidance.closedCases ?? 0)} kapalı vaka</span>
+            )}
+            {suspended.transport ? null : (
+              <div className="prp-break prp-kpi--rose">
+                <div className="prp-break-icon">
+                  <Bus size={16} />
+                </div>
+                <div>
+                  <small>Servis</small>
+                  <strong>{count(report?.transport.completedTrips ?? 0)} tamamlanan</strong>
+                  <span>{count(report?.transport.activeTrips ?? 0)} aktif sefer</span>
+                </div>
               </div>
-            </div>
-            <div className="prp-break prp-kpi--rose">
-              <div className="prp-break-icon">
-                <Bus size={16} />
-              </div>
-              <div>
-                <small>Servis</small>
-                <strong>{count(report?.transport.completedTrips ?? 0)} tamamlanan</strong>
-                <span>{count(report?.transport.activeTrips ?? 0)} aktif sefer</span>
-              </div>
-            </div>
+            )}
           </div>
         </article>
       </div>

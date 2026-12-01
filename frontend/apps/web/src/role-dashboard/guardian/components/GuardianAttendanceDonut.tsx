@@ -105,7 +105,7 @@ export function GuardianAttendanceDonut({ stats, compact = false }: { stats: Att
         })}
         {stats.excusedCount > 0 ? (
           <div className="guardian-attendance-donut-legend-item">
-            <span className="guardian-attendance-donut-dot" style={{ background: "#6366f1" }} />
+            <span className="guardian-attendance-donut-dot" style={{ background: "#5b5fc7" }} />
             <span>İzinli</span>
             <strong>{stats.excusedCount}</strong>
           </div>

@@ -1,18 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { TeacherActiveLessonCard } from "@/features/teacher/TeacherActiveLessonCard";
 import { TeacherOgtaAiStrip } from "@/features/teacher/TeacherOgtaAiStrip";
-import { TeacherOverviewStats } from "@/features/teacher/TeacherOverviewStats";
 import { TeacherOfflineSyncCard } from "@/features/teacher/TeacherOfflineSyncCard";
 import { TeacherQuickActions } from "@/features/teacher/TeacherQuickActions";
 import { TeacherRecentObservationsPanel } from "@/features/teacher/TeacherRecentObservationsPanel";
 import { TeacherTodayLessonsPanel } from "@/features/teacher/TeacherTodayLessonsPanel";
-import { TeacherWelcomeCard } from "@/features/teacher/TeacherWelcomeCard";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import { useAuth } from "@/shared/auth/AuthContext";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
+import { HomeSheet, HomeSheetAvatar } from "@/shared/ui/HomeSheet";
+import { TabletColumns } from "@/shared/ui/TabletColumns";
 import {
   currentWeekday,
   isLessonInAttendanceWindow,
@@ -20,10 +19,22 @@ import {
   sortLessons
 } from "@/shared/utils/lessonSchedule";
 
+function greeting(now = new Date()): string {
+  const hour = now.getHours();
+  if (hour < 11) return "Günaydın";
+  if (hour < 18) return "Merhaba";
+  return "İyi akşamlar";
+}
+
+function todayLabel(now = new Date()): string {
+  return now.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" });
+}
+
 export function TeacherOverviewScreen() {
   const { session } = useAuth();
   const today = currentWeekday();
 
+  const tenantQ = useQuery({ queryKey: queryKeys.tenant, queryFn: () => api.tenant() });
   const calendarQ = useQuery({ queryKey: queryKeys.teacherCalendar, queryFn: () => api.teacherCalendar() });
   const lessonQ = useQuery({ queryKey: queryKeys.teacherCurrentLesson, queryFn: () => api.currentLesson() });
   const obsQ = useQuery({ queryKey: queryKeys.teacherObservations, queryFn: () => api.observations() });
@@ -63,44 +74,50 @@ export function TeacherOverviewScreen() {
     if (focusLesson?.id && focusLessonInWindow) void sessionQ.refetch();
   };
 
+  const fullName = session?.principal.name ?? "";
+  const firstName = fullName.trim().split(/\s+/)[0] ?? "";
+  const title = firstName ? `${greeting()}, ${firstName}` : greeting();
+  const subtitle = `Öğretmen · ${tenantQ.data?.name ?? "Okulunuz"}`;
+  const avatar = fullName ? <HomeSheetAvatar name={fullName} /> : undefined;
+
   if (calendarQ.isLoading) {
     return (
-      <Screen>
+      <HomeSheet eyebrow={todayLabel()} subtitle={subtitle} title={title} leading={avatar}>
         <LoadingBlock />
-      </Screen>
+      </HomeSheet>
     );
   }
 
   return (
-    <Screen refreshing={refreshing} topInsetExtra={10} onRefresh={onRefresh}>
-      <TeacherWelcomeCard />
+    <HomeSheet
+      eyebrow={todayLabel()}
+      refreshing={refreshing}
+      stats={[
+        { label: "ders bugün", value: String(todayLessons.length) },
+        { label: "aktif sınıf", value: focusLesson?.className ?? "—" }
+      ]}
+      subtitle={subtitle}
+      title={title}
+      leading={avatar}
+      onRefresh={onRefresh}
+    >
       {calendarQ.isError ? <ErrorState message={calendarQ.error.message} onRetry={onRefresh} /> : null}
 
-      <TeacherOverviewStats
-        data={{
-          todayLessonCount: todayLessons.length,
-          activeClassLabel: focusLesson?.className ?? "—",
-          pendingAttendance,
-          attendanceTotal,
-          observationCount: myObs.length,
-          studentScopeCount: studentsQ.data?.length ?? 0
-        }}
-      />
-
-      <TeacherActiveLessonCard
-        lesson={focusLesson}
-        loading={sessionQ.isFetching && focusLessonInWindow}
-        pendingCount={pendingAttendance}
-        reason={lessonQ.data?.reason}
-        totalCount={attendanceTotal}
-      />
+      <TabletColumns>
+        <TeacherActiveLessonCard
+          lesson={focusLesson}
+          loading={sessionQ.isFetching && focusLessonInWindow}
+          pendingCount={pendingAttendance}
+          reason={lessonQ.data?.reason}
+          totalCount={attendanceTotal}
+        />
+        <TeacherTodayLessonsPanel activeLessonId={activeLesson?.id} lessons={todayLessons} />
+        <TeacherOgtaAiStrip />
+        <TeacherRecentObservationsPanel observations={myObs} />
+      </TabletColumns>
 
       <TeacherOfflineSyncCard />
-
-      <TeacherOgtaAiStrip />
-      <TeacherTodayLessonsPanel activeLessonId={activeLesson?.id} lessons={todayLessons} />
-      <TeacherRecentObservationsPanel observations={myObs} />
       <TeacherQuickActions />
-    </Screen>
+    </HomeSheet>
   );
 }

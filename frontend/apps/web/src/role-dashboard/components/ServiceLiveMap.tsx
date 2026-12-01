@@ -141,7 +141,7 @@ export function ServiceLiveMap({
       >
         <defs>
           <linearGradient id="serviceMapTrack" x1="0%" x2="100%" y1="0%" y2="0%">
-            <stop offset="0%" stopColor="#2563eb" />
+            <stop offset="0%" stopColor="#5b5fc7" />
             <stop offset="100%" stopColor="#14b8a6" />
           </linearGradient>
         </defs>

@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import { colors } from "@/shared/theme/colors";
+import { themed } from "@/shared/theme/dynamic";
 
 export function PrincipalGuidanceCasesCard() {
   const router = useRouter();
@@ -21,7 +22,7 @@ export function PrincipalGuidanceCasesCard() {
     <View style={styles.card}>
       <View style={styles.header}>
         <View style={styles.iconWrap}>
-          <FolderOpen color="#7c3aed" size={18} strokeWidth={2.2} />
+          <FolderOpen color={themed("#1d4ed8", "#8db1ff")} size={18} strokeWidth={2.2} />
         </View>
         <View style={styles.copy}>
           <Text style={styles.title}>Rehberlik vaka özeti</Text>
@@ -46,7 +47,7 @@ export function PrincipalGuidanceCasesCard() {
 
       {preview.map((item) => (
         <View key={item.id} style={styles.previewRow}>
-          <AlertTriangle color="#b45309" size={14} strokeWidth={2.2} />
+          <AlertTriangle color={themed("#b45309", "#fbbf24")} size={14} strokeWidth={2.2} />
           <View style={styles.previewCopy}>
             <Text style={styles.previewTitle}>{item.title}</Text>
             <Text style={styles.previewMeta}>
@@ -78,17 +79,17 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: "#f5f3ff",
+    backgroundColor: themed("#e7efff", "#1c2a4a"),
     alignItems: "center",
     justifyContent: "center"
   },
   copy: { flex: 1, gap: 2 },
-  title: { fontSize: 14, fontWeight: "800", color: colors.text },
-  subtitle: { fontSize: 12, color: colors.textMuted, fontWeight: "500" },
+  title: { fontSize: 14, fontWeight: "600", color: colors.text },
+  subtitle: { fontSize: 12, color: colors.textMuted, fontWeight: "400" },
   statsRow: { flexDirection: "row", gap: 8 },
   stat: {
     flex: 1,
-    backgroundColor: "#f8fafc",
+    backgroundColor: themed("#f9fafc", "#1c2536"),
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
@@ -96,12 +97,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 2
   },
-  statValue: { fontSize: 18, fontWeight: "800", color: colors.text },
-  statLabel: { fontSize: 11, color: colors.textMuted, fontWeight: "600" },
+  statValue: { fontSize: 18, fontWeight: "600", color: colors.text },
+  statLabel: { fontSize: 11, color: colors.textMuted, fontWeight: "500" },
   previewRow: { flexDirection: "row", gap: 8, alignItems: "flex-start" },
   previewCopy: { flex: 1, gap: 2 },
-  previewTitle: { fontSize: 13, fontWeight: "700", color: colors.text },
+  previewTitle: { fontSize: 13, fontWeight: "600", color: colors.text },
   previewMeta: { fontSize: 12, color: colors.textMuted },
   linkBtn: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 4 },
-  linkText: { fontSize: 13, fontWeight: "700", color: colors.accent }
+  linkText: { fontSize: 13, fontWeight: "600", color: colors.accent }
 });

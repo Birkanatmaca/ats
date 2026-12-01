@@ -1,3 +1,4 @@
+import { TabletColumns } from "@/shared/ui/TabletColumns";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, BellRing, CheckCheck, ChevronDown, ChevronUp, Search, Trash2 } from "lucide-react-native";
 import { useMemo, useState } from "react";
@@ -12,6 +13,7 @@ import { LoadingBlock } from "@/shared/ui/LoadingBlock";
 import { Screen } from "@/shared/ui/Screen";
 import { platformShadow } from "@/shared/ui/platformShadow";
 import { formatDate, notificationKindLabel } from "@/shared/utils/labels";
+import { themed } from "@/shared/theme/dynamic";
 
 type NotificationItem = {
   id: string;
@@ -25,11 +27,11 @@ type NotificationItem = {
 type FilterMode = "all" | "unread";
 
 const KIND_TONES: Record<string, { bg: string; border: string; text: string }> = {
-  absence: { bg: "#fef2f2", border: "#fecaca", text: "#b91c1c" },
-  attendance: { bg: "#fef2f2", border: "#fecaca", text: "#b91c1c" },
-  announcement: { bg: "#fff7ed", border: "#fed7aa", text: "#c2410c" },
-  observation: { bg: "#faf5ff", border: "#ddd6fe", text: "#6d28d9" },
-  default: { bg: "#fdf2f8", border: "#fbcfe8", text: "#db2777" }
+  absence: { bg: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"), border: themed("#fecaca", "rgba(239, 68, 68, 0.4)"), text: themed("#b91c1c", "#fca5a5") },
+  attendance: { bg: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"), border: themed("#fecaca", "rgba(239, 68, 68, 0.4)"), text: themed("#b91c1c", "#fca5a5") },
+  announcement: { bg: themed("#fff7ed", "rgba(245, 158, 11, 0.14)"), border: themed("#fed7aa", "rgba(245, 158, 11, 0.4)"), text: themed("#c2410c", "#fdba74") },
+  observation: { bg: themed("#f1f5ff", "#1c2a4a"), border: themed("#bfd3ff", "#1e40af"), text: themed("#1e40af", "#9dbcff") },
+  default: { bg: "#e7efff", border: themed("#bfd3ff", "rgba(214, 64, 159, 0.4)"), text: "#1d4ed8" }
 };
 
 function kindTone(kind: string) {
@@ -160,7 +162,7 @@ export function NotificationsScreen({ mode }: { mode: "user" | "guardian" }) {
           style={[
             styles.hero,
             platformShadow("0 14px 32px rgba(219,39,119,0.18)", {
-              shadowColor: "#db2777",
+              shadowColor: "#1d4ed8",
               shadowOffset: { width: 0, height: 10 },
               shadowOpacity: 0.16,
               shadowRadius: 18,
@@ -204,10 +206,10 @@ export function NotificationsScreen({ mode }: { mode: "user" | "guardian" }) {
             style={({ pressed }) => [styles.heroActionBtn, (unreadCount === 0 || markingAll) && styles.heroActionBtnDisabled, pressed && styles.btnPressed]}
           >
             {markingAll ? (
-              <ActivityIndicator color="#db2777" />
+              <ActivityIndicator color="#1d4ed8" />
             ) : (
               <>
-                <CheckCheck color="#db2777" size={18} strokeWidth={2.2} />
+                <CheckCheck color="#1d4ed8" size={18} strokeWidth={2.2} />
                 <Text style={styles.heroActionBtnText}>Tümünü okundu işaretle</Text>
               </>
             )}
@@ -254,7 +256,7 @@ export function NotificationsScreen({ mode }: { mode: "user" | "guardian" }) {
           title={notifications.length === 0 ? "Bildirim yok" : "Sonuç bulunamadı"}
         />
       ) : (
-        filtered.map((item) => (
+        <TabletColumns>{filtered.map((item) => (
           <NotificationCard
             key={item.id}
             deleting={deleteMut.isPending && deleteMut.variables === item.id}
@@ -267,7 +269,7 @@ export function NotificationsScreen({ mode }: { mode: "user" | "guardian" }) {
             }}
             onToggle={() => setExpandedId((current) => (current === item.id ? null : item.id))}
           />
-        ))
+        ))}</TabletColumns>
       )}
     </Screen>
   );
@@ -336,9 +338,9 @@ function NotificationCard({
               style={({ pressed }) => [styles.deleteBtn, pressed && styles.deleteBtnPressed, deleting && styles.deleteBtnDisabled]}
             >
               {deleting ? (
-                <ActivityIndicator color="#dc2626" size="small" />
+                <ActivityIndicator color={themed("#dc2626", "#fca5a5")} size="small" />
               ) : (
-                <Trash2 color="#dc2626" size={16} strokeWidth={2.2} />
+                <Trash2 color={themed("#dc2626", "#fca5a5")} size={16} strokeWidth={2.2} />
               )}
             </Pressable>
             {expanded ? (
@@ -363,7 +365,7 @@ function NotificationCard({
               }}
               style={({ pressed }) => [styles.deleteTextBtn, pressed && styles.deleteBtnPressed, deleting && styles.deleteBtnDisabled]}
             >
-              <Trash2 color="#dc2626" size={14} strokeWidth={2.2} />
+              <Trash2 color={themed("#dc2626", "#fca5a5")} size={14} strokeWidth={2.2} />
               <Text style={styles.deleteTextBtnLabel}>Sil</Text>
             </Pressable>
           </View>
@@ -379,7 +381,7 @@ const styles = StyleSheet.create({
   hero: {
     borderRadius: 22,
     padding: 18,
-    backgroundColor: "#db2777",
+    backgroundColor: "#1d4ed8",
     overflow: "hidden",
     gap: 14
   },
@@ -396,8 +398,8 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   heroCopy: { flex: 1, gap: 2 },
-  heroTitle: { fontSize: 20, fontWeight: "800", color: "#fff", letterSpacing: -0.3 },
-  heroSubtitle: { fontSize: 13, color: "rgba(255,255,255,0.86)", fontWeight: "500" },
+  heroTitle: { fontSize: 20, fontWeight: "600", color: "#fff", letterSpacing: -0.3 },
+  heroSubtitle: { fontSize: 13, color: "rgba(255,255,255,0.86)", fontWeight: "400" },
   unreadBadge: {
     minWidth: 28,
     height: 28,
@@ -407,7 +409,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 8
   },
-  unreadBadgeText: { fontSize: 13, fontWeight: "800", color: "#db2777" },
+  unreadBadgeText: { fontSize: 13, fontWeight: "600", color: "#1d4ed8" },
   heroStats: {
     flexDirection: "row",
     alignItems: "center",
@@ -417,8 +419,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8
   },
   heroStat: { flex: 1, alignItems: "center", gap: 2 },
-  heroStatValue: { fontSize: 22, fontWeight: "800", color: "#fff" },
-  heroStatLabel: { fontSize: 11, color: "rgba(255,255,255,0.78)", fontWeight: "600" },
+  heroStatValue: { fontSize: 22, fontWeight: "600", color: "#fff" },
+  heroStatLabel: { fontSize: 11, color: "rgba(255,255,255,0.78)", fontWeight: "500" },
   heroStatDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.2)" },
   heroActionBtn: {
     flexDirection: "row",
@@ -430,7 +432,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13
   },
   heroActionBtnDisabled: { opacity: 0.55 },
-  heroActionBtnText: { color: "#db2777", fontWeight: "800", fontSize: 15 },
+  heroActionBtnText: { color: "#1d4ed8", fontWeight: "600", fontSize: 15 },
   btnPressed: { opacity: 0.92 },
   filtersCard: {
     backgroundColor: colors.surface,
@@ -462,17 +464,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border
   },
-  filterChipActive: { backgroundColor: "#fdf2f8", borderColor: "#db2777" },
-  filterChipText: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
-  filterChipTextActive: { color: "#be185d" },
+  filterChipActive: { backgroundColor: "#e7efff", borderColor: "#1d4ed8" },
+  filterChipText: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
+  filterChipTextActive: { color: themed("#1e40af", "#bfd3ff") },
   listHead: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 10
   },
-  listTitle: { fontSize: 15, fontWeight: "800", color: colors.text },
-  listCount: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
+  listTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
+  listCount: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
   card: {
     flexDirection: "row",
     backgroundColor: colors.surface,
@@ -482,7 +484,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     overflow: "hidden"
   },
-  cardUnread: { borderColor: "#fbcfe8", backgroundColor: "#fffbfd" },
+  cardUnread: { borderColor: themed("#bfd3ff", "rgba(214, 64, 159, 0.4)"), backgroundColor: "#f8faff" },
   cardPressed: { opacity: 0.94 },
   cardStripe: { width: 4 },
   cardBody: { flex: 1, padding: 14, gap: 10 },
@@ -493,8 +495,8 @@ const styles = StyleSheet.create({
     height: 34,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#fecaca",
-    backgroundColor: "#fef2f2",
+    borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)"),
+    backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"),
     alignItems: "center",
     justifyContent: "center"
   },
@@ -508,10 +510,10 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: "#fecaca",
-    backgroundColor: "#fef2f2"
+    borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)"),
+    backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)")
   },
-  deleteTextBtnLabel: { fontSize: 12, fontWeight: "800", color: "#dc2626" },
+  deleteTextBtnLabel: { fontSize: 12, fontWeight: "600", color: themed("#dc2626", "#fca5a5") },
   expandedFooter: {
     flexDirection: "row",
     alignItems: "center",
@@ -528,16 +530,16 @@ const styles = StyleSheet.create({
   },
   cardHeadCopy: { flex: 1, gap: 8 },
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  cardTitle: { flex: 1, fontSize: 15, fontWeight: "700", color: colors.text, lineHeight: 20 },
-  cardTitleUnread: { fontWeight: "800", color: colors.text },
-  newDot: { width: 8, height: 8, borderRadius: 999, backgroundColor: "#db2777", marginTop: 6 },
+  cardTitle: { flex: 1, fontSize: 15, fontWeight: "600", color: colors.text, lineHeight: 20 },
+  cardTitleUnread: { fontWeight: "600", color: colors.text },
+  newDot: { width: 8, height: 8, borderRadius: 999, backgroundColor: "#1d4ed8", marginTop: 6 },
   cardMetaRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
   kindPill: { borderRadius: 999, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 4 },
-  kindPillText: { fontSize: 11, fontWeight: "800" },
-  dateText: { fontSize: 11, fontWeight: "600", color: colors.textMuted },
-  cardContent: { fontSize: 14, lineHeight: 21, color: colors.textMuted, fontWeight: "500" },
+  kindPillText: { fontSize: 11, fontWeight: "600" },
+  dateText: { fontSize: 11, fontWeight: "500", color: colors.textMuted },
+  cardContent: { fontSize: 14, lineHeight: 21, color: colors.textMuted, fontWeight: "400" },
   cardContentExpanded: { color: colors.text },
-  readMore: { fontSize: 12, fontWeight: "800", color: "#db2777" },
-  fullDate: { fontSize: 11, color: colors.textMuted, fontWeight: "600" },
+  readMore: { fontSize: 12, fontWeight: "600", color: "#1d4ed8" },
+  fullDate: { fontSize: 11, color: colors.textMuted, fontWeight: "500" },
   marking: { alignSelf: "flex-start" }
 });

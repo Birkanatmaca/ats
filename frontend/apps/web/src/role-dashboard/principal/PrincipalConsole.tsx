@@ -1,3 +1,4 @@
+import { useSuspendedModules } from "../../lib/modules";
 import { Loader2 } from "lucide-react";
 import { AppSidebar } from "../../components/ShellChrome";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -115,11 +116,17 @@ export function PrincipalConsole({
   const activePath = location.pathname.replace(/^\/dashboard\/?/, "");
   const activeTab = activePath.split("/")[0] || "overview";
   const sectionTeacherOptions = useMemo(() => teachers, [teachers]);
+  const suspended = useSuspendedModules();
   const visibleTabs = useMemo(() => {
     const modules = data.tenant?.enabledModules ?? ["billing"];
     const billingEnabled = modules.includes("billing");
-    return principalTabs.filter((tab) => tab.id !== "billing" || billingEnabled);
-  }, [data.tenant?.enabledModules]);
+    return principalTabs.filter((tab) => {
+      if (tab.id === "billing") return billingEnabled;
+      if (tab.id === "services") return !suspended.transport;
+      if (tab.id === "guidance-cases") return !suspended.guidance;
+      return true;
+    });
+  }, [data.tenant?.enabledModules, suspended.guidance, suspended.transport]);
 
   const reloadGuardians = useCallback(async () => {
     try {
@@ -604,15 +611,19 @@ export function PrincipalConsole({
               }
             />
             <Route path="operations" element={<PrincipalOperationsPage data={data} />} />
-            <Route
-              path="guidance-cases"
-              element={<GuidanceCasesPage detailBasePath="/dashboard/guidance-cases" readOnly />}
-            />
-            <Route
-              path="guidance-cases/:caseId"
-              element={<GuidanceCaseDetailPage listPath="/dashboard/guidance-cases" readOnly />}
-            />
-            <Route path="services" element={<PrincipalServiceDriversPage />} />
+            {suspended.guidance ? null : (
+              <>
+                <Route
+                  path="guidance-cases"
+                  element={<GuidanceCasesPage detailBasePath="/dashboard/guidance-cases" readOnly />}
+                />
+                <Route
+                  path="guidance-cases/:caseId"
+                  element={<GuidanceCaseDetailPage listPath="/dashboard/guidance-cases" readOnly />}
+                />
+              </>
+            )}
+            {suspended.transport ? null : <Route path="services" element={<PrincipalServiceDriversPage />} />}
             <Route
               path="announcements"
               element={

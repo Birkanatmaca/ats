@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { buildPendingAttendance } from "@/features/principal/pendingAttendance";
 import type { PrincipalSummary } from "@/shared/api/types";
 import { colors } from "@/shared/theme/colors";
+import { themed } from "@/shared/theme/dynamic";
 
 export function PrincipalPendingAttendanceCard({ summary }: { summary?: PrincipalSummary }) {
   const router = useRouter();
@@ -25,7 +26,7 @@ export function PrincipalPendingAttendanceCard({ summary }: { summary?: Principa
     >
       <View style={styles.head}>
         <View style={styles.iconWrap}>
-          <ClipboardCheck color="#b45309" size={18} strokeWidth={2.4} />
+          <ClipboardCheck color={themed("#b45309", "#fbbf24")} size={18} strokeWidth={2.4} />
         </View>
         <View style={styles.copy}>
           <Text style={styles.title}>Bekleyen yoklama</Text>
@@ -51,7 +52,7 @@ export function PrincipalPendingAttendanceCard({ summary }: { summary?: Principa
 
       {pending.pendingClasses.slice(0, 3).map((item) => (
         <View key={item.className} style={styles.row}>
-          <AlertTriangle color="#d97706" size={14} strokeWidth={2.3} />
+          <AlertTriangle color={themed("#d97706", "#fbbf24")} size={14} strokeWidth={2.3} />
           <View style={styles.rowCopy}>
             <Text numberOfLines={1} style={styles.rowTitle}>
               {item.className}
@@ -68,10 +69,10 @@ export function PrincipalPendingAttendanceCard({ summary }: { summary?: Principa
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#fffbeb",
+    backgroundColor: themed("#fffbeb", "rgba(245, 158, 11, 0.14)"),
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#fde68a",
+    borderColor: themed("#fde68a", "rgba(245, 158, 11, 0.4)"),
     padding: 14,
     gap: 12
   },
@@ -86,8 +87,8 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(245, 158, 11, 0.16)"
   },
   copy: { flex: 1, gap: 2 },
-  title: { fontSize: 15, fontWeight: "800", color: "#92400e" },
-  subtitle: { fontSize: 12, color: "#b45309", fontWeight: "600" },
+  title: { fontSize: 15, fontWeight: "600", color: themed("#92400e", "#fcd34d") },
+  subtitle: { fontSize: 12, color: themed("#b45309", "#fbbf24"), fontWeight: "500" },
   metrics: { flexDirection: "row", gap: 8 },
   metric: {
     flex: 1,
@@ -97,10 +98,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     gap: 2
   },
-  metricValue: { fontSize: 18, fontWeight: "900", color: "#92400e" },
-  metricLabel: { fontSize: 10, fontWeight: "700", color: "#b45309" },
+  metricValue: { fontSize: 18, fontWeight: "700", color: themed("#92400e", "#fcd34d") },
+  metricLabel: { fontSize: 10, fontWeight: "600", color: themed("#b45309", "#fbbf24") },
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
   rowCopy: { flex: 1, gap: 2 },
-  rowTitle: { fontSize: 13, fontWeight: "800", color: "#78350f" },
-  rowMeta: { fontSize: 11, color: "#b45309" }
+  rowTitle: { fontSize: 13, fontWeight: "600", color: "#78350f" },
+  rowMeta: { fontSize: 11, color: themed("#b45309", "#fbbf24") }
 });

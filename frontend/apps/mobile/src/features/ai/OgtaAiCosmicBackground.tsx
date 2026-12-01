@@ -14,7 +14,7 @@ export function OgtaAiCosmicBackground({ style }: { style?: ViewStyle }) {
         style={StyleSheet.absoluteFill}
       />
       <LinearGradient
-        colors={["rgba(109,40,217,0.32)", "rgba(109,40,217,0)", "rgba(37,99,235,0.28)"]}
+        colors={["rgba(30, 64, 175,0.32)", "rgba(30, 64, 175,0)", "rgba(2,132,199,0.28)"]}
         end={{ x: 1, y: 1 }}
         start={{ x: 0, y: 0 }}
         style={StyleSheet.absoluteFill}
@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
     right: -40,
     width: 220,
     height: 220,
-    backgroundColor: "#7c3aed",
+    backgroundColor: "#1d4ed8",
     opacity: 0.22
   },
   nebulaBlue: {
@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
     left: -50,
     width: 200,
     height: 200,
-    backgroundColor: "#2563eb",
+    backgroundColor: "#0284c7",
     opacity: 0.2
   },
   nebulaGold: {

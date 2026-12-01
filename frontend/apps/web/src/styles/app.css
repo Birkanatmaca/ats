@@ -1,31 +1,30 @@
-@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap");
-
 :root {
   color-scheme: light;
-  --font-sans: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-display: "Plus Jakarta Sans", var(--font-sans);
+  /* Klasik sistem yazı tipi (Teams ile aynı aile): Windows'ta Segoe UI, Apple'da San Francisco. */
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-sans);
   font-family: var(--font-sans);
   font-size: 13px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  --paper: #f4f7fb;
-  --surface: #ffffff;
-  --surface-2: #eef7fb;
-  --ink: #162235;
-  --muted: #6b7788;
-  --line: #dbe5ef;
+  --paper: var(--sf-f5f5f5);
+  --surface: var(--sf-ffffff);
+  --surface-2: var(--sf-f0f0f0);
+  --ink: var(--tx-242424);
+  --muted: var(--tx-616161);
+  --line: var(--sf-e0e0e0);
   --green: #14927f;
   --green-strong: #0e6d63;
-  --sky: #2d7fc7;
+  --sky: #5b5fc7;
   --amber: #d89b22;
   --coral: #d75f52;
-  --indigo: #3550a3;
-  --chalk: #e7f7f4;
-  --shadow: 0 8px 24px rgba(38, 55, 77, 0.07);
-  --sidebar-bg: #f8fbff;
-  --sidebar-ink: #1a2a40;
-  --sidebar-muted: #6b7b90;
+  --indigo: #4f52b2;
+  --chalk: var(--sf-e7f7f4);
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.07);
+  --sidebar-bg: var(--sf-fafafa);
+  --sidebar-ink: var(--tx-2e2e2e);
+  --sidebar-muted: var(--tx-616161);
 }
 
 * {
@@ -38,7 +37,7 @@ body {
   min-height: 100vh;
   color: var(--ink);
   background:
-    linear-gradient(135deg, rgba(45, 127, 199, 0.09), transparent 34%),
+    linear-gradient(135deg, rgba(91, 95, 199, 0.09), transparent 34%),
     linear-gradient(225deg, rgba(20, 146, 127, 0.1), transparent 38%),
     var(--paper);
 }
@@ -48,7 +47,7 @@ body::before {
   inset: 0;
   z-index: -1;
   background-image:
-    linear-gradient(rgba(45, 127, 199, 0.045) 1px, transparent 1px),
+    linear-gradient(rgba(91, 95, 199, 0.045) 1px, transparent 1px),
     linear-gradient(90deg, rgba(20, 146, 127, 0.04) 1px, transparent 1px);
   background-size: 30px 30px;
   content: "";
@@ -70,7 +69,7 @@ button {
 .section-kicker {
   color: var(--green);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0;
   text-transform: uppercase;
 }
@@ -79,8 +78,8 @@ button {
   margin: 4px 0 0;
   font-family: var(--font-display);
   font-size: 1.7rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   line-height: 1.2;
 }
 
@@ -89,7 +88,7 @@ button {
   gap: 8px;
   color: var(--muted);
   font-size: 0.92rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .field-control {
@@ -101,7 +100,7 @@ button {
   border: 1px solid var(--line);
   border-radius: 8px;
   color: var(--green-strong);
-  background: #ffffff;
+  background: var(--sf-ffffff);
 }
 
 .field-control input,
@@ -122,7 +121,7 @@ textarea {
   border-radius: 8px;
   padding: 12px 13px;
   color: var(--ink);
-  background: #ffffff;
+  background: var(--sf-ffffff);
   outline: 0;
 }
 
@@ -136,7 +135,7 @@ textarea {
   min-height: 44px;
   border-radius: 8px;
   border: 1px solid transparent;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .primary-action {
@@ -169,19 +168,19 @@ textarea {
 .form-error {
   padding: 12px 13px;
   border-radius: 8px;
-  color: #812c2b;
-  background: #fde8e3;
+  color: var(--tx-812c2b);
+  background: var(--sf-fde8e3);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .form-success {
   padding: 12px 13px;
   border-radius: 8px;
-  color: #17614f;
-  background: #e3f3eb;
+  color: var(--tx-17614f);
+  background: var(--sf-e3f3eb);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 

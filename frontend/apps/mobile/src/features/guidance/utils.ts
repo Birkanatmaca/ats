@@ -1,5 +1,6 @@
 import type { Observation } from "@/shared/api/types";
 import { categoryLabel } from "@/shared/utils/labels";
+import { themed } from "@/shared/theme/dynamic";
 
 export const riskCategories = ["attention", "absence_risk", "academic_drop", "behavior"];
 
@@ -96,13 +97,13 @@ export function caseTimelineTypeLabel(item: { source: string; eventType: string 
 export function casePriorityTone(priority: string): { bg: string; text: string; border: string } {
   switch (priority) {
     case "critical":
-      return { bg: "#fef2f2", text: "#b91c1c", border: "#fecaca" };
+      return { bg: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"), text: themed("#b91c1c", "#fca5a5"), border: themed("#fecaca", "rgba(239, 68, 68, 0.4)") };
     case "high":
-      return { bg: "#fff7ed", text: "#c2410c", border: "#fed7aa" };
+      return { bg: themed("#fff7ed", "rgba(245, 158, 11, 0.14)"), text: themed("#c2410c", "#fdba74"), border: themed("#fed7aa", "rgba(245, 158, 11, 0.4)") };
     case "low":
-      return { bg: "#f8fafc", text: "#475569", border: "#e2e8f0" };
+      return { bg: themed("#f9fafc", "#1c2536"), text: themed("#46506a", "#b9c2d6"), border: themed("#e3e7ef", "#283349") };
     default:
-      return { bg: "#eff6ff", text: "#1d4ed8", border: "#bfdbfe" };
+      return { bg: themed("#f0f9ff", "rgba(14, 165, 233, 0.14)"), text: themed("#0369a1", "#7dd3fc"), border: themed("#bae6fd", "rgba(14, 165, 233, 0.4)") };
   }
 }
 

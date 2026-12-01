@@ -10,7 +10,6 @@ import {
   type CookieCategoryId,
   type CookiePreferences
 } from "../lib/cookie-consent";
-import { CONTACT_EMAIL } from "../lib/constants";
 import "./CookieConsent.css";
 
 type DraftPreferences = Omit<CookiePreferences, "version" | "updatedAt" | "necessary"> & {
@@ -156,7 +155,7 @@ export function CookieConsent() {
             </p>
             <p className="cookie-widget__legal">
               Kişisel verileriniz 6698 sayılı KVKK kapsamında işlenir. Detaylı bilgi için{" "}
-              <a href={`mailto:${CONTACT_EMAIL}?subject=KVKK%20Ayd%C4%B1nlatma%20Metni`}>aydınlatma metni</a>{" "}
+              <a href="/kvkk-aydinlatma-metni">aydınlatma metni</a>{" "}
               talep edebilirsiniz.
             </p>
           </div>

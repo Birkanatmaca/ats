@@ -1,3 +1,4 @@
+import { TabletColumns } from "@/shared/ui/TabletColumns";
 import { useRouter } from "expo-router";
 import { ChevronRight, LayoutGrid, Search, Users, UsersRound } from "lucide-react-native";
 import { useMemo, useState } from "react";
@@ -51,7 +52,7 @@ export function PrincipalClassesScreen() {
         <View
           style={[
             styles.hero,
-            platformShadow("0 14px 32px rgba(28,53,87,0.18)", {
+            platformShadow("0 14px 32px rgba(29, 78, 216,0.18)", {
               shadowColor: colors.primary,
               shadowOffset: { width: 0, height: 10 },
               shadowOpacity: 0.16,
@@ -123,7 +124,7 @@ export function PrincipalClassesScreen() {
               </View>
             ) : (
               <View style={styles.rows}>
-                {filteredClasses.map((item) => {
+                <TabletColumns>{filteredClasses.map((item) => {
                   const tone = getClassTone(item.name);
                   const sectionCount = sectionCounts.get(item.id) ?? 0;
                   const studentCount = studentCounts.get(item.id) ?? 0;
@@ -157,7 +158,7 @@ export function PrincipalClassesScreen() {
                       <ChevronRight color={colors.accent} size={18} strokeWidth={2.4} />
                     </Pressable>
                   );
-                })}
+                })}</TabletColumns>
               </View>
             )}
           </View>
@@ -187,8 +188,8 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   heroCopy: { flex: 1, gap: 4 },
-  heroTitle: { color: "#fff", fontSize: 24, fontWeight: "800", letterSpacing: -0.4 },
-  heroSubtitle: { color: "rgba(255,255,255,0.72)", fontSize: 13, fontWeight: "500", lineHeight: 18 },
+  heroTitle: { color: "#fff", fontSize: 24, fontWeight: "600", letterSpacing: -0.4 },
+  heroSubtitle: { color: "rgba(255,255,255,0.72)", fontSize: 13, fontWeight: "400", lineHeight: 18 },
   heroMetaRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -199,8 +200,8 @@ const styles = StyleSheet.create({
   },
   heroMetaPill: { flex: 1, alignItems: "center", gap: 2 },
   heroMetaDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.16)" },
-  heroMetaValue: { color: "#fff", fontSize: 18, fontWeight: "800" },
-  heroMetaLabel: { color: "rgba(255,255,255,0.62)", fontSize: 11, fontWeight: "600" },
+  heroMetaValue: { color: "#fff", fontSize: 18, fontWeight: "600" },
+  heroMetaLabel: { color: "rgba(255,255,255,0.62)", fontSize: 11, fontWeight: "500" },
   searchWrap: {
     flexDirection: "row",
     alignItems: "center",
@@ -229,8 +230,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     gap: 3
   },
-  listTitle: { fontSize: 15, fontWeight: "800", color: colors.text },
-  listSubtitle: { fontSize: 12, color: colors.textMuted, fontWeight: "500" },
+  listTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
+  listSubtitle: { fontSize: 12, color: colors.textMuted, fontWeight: "400" },
   rows: { padding: 10, gap: 8 },
   classRow: {
     flexDirection: "row",
@@ -251,12 +252,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
-  classBadgeText: { fontSize: 16, fontWeight: "800" },
+  classBadgeText: { fontSize: 16, fontWeight: "600" },
   classMain: { flex: 1, gap: 6, minWidth: 0 },
-  className: { fontSize: 16, fontWeight: "800", color: colors.text },
+  className: { fontSize: 16, fontWeight: "600", color: colors.text },
   classMetaRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   metaChip: { flexDirection: "row", alignItems: "center", gap: 4 },
-  metaChipText: { fontSize: 12, color: colors.textMuted, fontWeight: "600" },
+  metaChipText: { fontSize: 12, color: colors.textMuted, fontWeight: "500" },
   emptyWrap: { alignItems: "center", paddingHorizontal: 24, paddingVertical: 28, gap: 8 },
   emptyIcon: {
     width: 52,
@@ -267,6 +268,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 4
   },
-  emptyTitle: { fontSize: 15, fontWeight: "800", color: colors.text },
+  emptyTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
   emptyHint: { fontSize: 13, color: colors.textMuted, textAlign: "center", lineHeight: 18 }
 });

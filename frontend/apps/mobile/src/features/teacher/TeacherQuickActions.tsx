@@ -1,15 +1,7 @@
 import { useRouter } from "expo-router";
-import {
-  Bell,
-  BookOpen,
-  CalendarDays,
-  ChevronRight,
-  ClipboardCheck,
-  Megaphone,
-  type LucideIcon
-} from "lucide-react-native";
+import { Bell, BookOpen, CalendarDays, ClipboardCheck, Megaphone, NotebookPen, type LucideIcon } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors } from "@/shared/theme/colors";
+import { accents, colors, type AccentName } from "@/shared/theme/colors";
 
 type QuickAction = {
   key: string;
@@ -18,50 +10,45 @@ type QuickAction = {
     | "/(app)/teacher/(tabs)/attendance"
     | "/(app)/teacher/(tabs)/lessons"
     | "/(app)/teacher/(tabs)/observations"
-    | "/(app)/teacher/announcements"
+    | "/(app)/teacher/(tabs)/homework"
+    | "/(app)/teacher/(tabs)/announcements"
     | "/(app)/teacher/notifications";
   icon: LucideIcon;
-  accent: string;
+  accent: AccentName;
 };
 
 const actions: QuickAction[] = [
-  { key: "attendance", label: "Yoklama", route: "/(app)/teacher/(tabs)/attendance", icon: ClipboardCheck, accent: "#059669" },
-  { key: "lessons", label: "Derslerim", route: "/(app)/teacher/(tabs)/lessons", icon: CalendarDays, accent: "#2563eb" },
-  { key: "observations", label: "Gözlemler", route: "/(app)/teacher/(tabs)/observations", icon: BookOpen, accent: "#7c3aed" },
-  { key: "announcements", label: "Duyurular", route: "/(app)/teacher/announcements", icon: Megaphone, accent: "#d97706" },
-  { key: "notifications", label: "Bildirimler", route: "/(app)/teacher/notifications", icon: Bell, accent: "#db2777" }
+  { key: "attendance", label: "Yoklama", route: "/(app)/teacher/(tabs)/attendance", icon: ClipboardCheck, accent: "green" },
+  { key: "homework", label: "Ödevler", route: "/(app)/teacher/(tabs)/homework", icon: NotebookPen, accent: "amber" },
+  { key: "observations", label: "Gözlemler", route: "/(app)/teacher/(tabs)/observations", icon: BookOpen, accent: "violet" },
+  { key: "lessons", label: "Derslerim", route: "/(app)/teacher/(tabs)/lessons", icon: CalendarDays, accent: "blue" },
+  { key: "announcements", label: "Duyurular", route: "/(app)/teacher/(tabs)/announcements", icon: Megaphone, accent: "orange" },
+  { key: "notifications", label: "Bildirimler", route: "/(app)/teacher/notifications", icon: Bell, accent: "pink" }
 ];
 
-function ActionTile({ item }: { item: QuickAction }) {
-  const router = useRouter();
-  const Icon = item.icon;
-
-  return (
-    <Pressable
-      accessibilityLabel={item.label}
-      accessibilityRole="button"
-      onPress={() => router.push(item.route)}
-      style={({ pressed }) => [styles.tile, pressed && styles.tilePressed]}
-    >
-      <View style={[styles.iconWrap, { backgroundColor: `${item.accent}14` }]}>
-        <Icon color={item.accent} size={18} strokeWidth={2} />
-      </View>
-      <Text numberOfLines={2} style={styles.tileLabel}>
-        {item.label}
-      </Text>
-      <ChevronRight color={colors.textMuted} size={14} strokeWidth={2} />
-    </Pressable>
-  );
-}
-
+/** Sık kullanılan sayfalar: üçlü ızgarada, ikonu üstte adı altta sade kutular. */
 export function TeacherQuickActions() {
+  const router = useRouter();
+
   return (
     <View style={styles.card}>
       <Text style={styles.title}>Hızlı işlemler</Text>
-      <Text style={styles.subtitle}>Günlük öğretmen akışlarına hızlı erişim</Text>
       <View style={styles.grid}>
-        {actions.map((item) => (
-          <ActionTile key={item.key} item={item} />
+        {actions.map(({ key, label, route, icon: Icon, accent }) => (
+          <Pressable
+            key={key}
+            accessibilityLabel={label}
+            accessibilityRole="button"
+            onPress={() => router.push(route)}
+            style={({ pressed }) => [styles.tile, pressed && styles.tilePressed]}
+          >
+            <View style={[styles.iconWrap, { backgroundColor: accents[accent].bg }]}>
+              <Icon color={accents[accent].fg} size={22} strokeWidth={2} />
+            </View>
+            <Text numberOfLines={1} style={styles.tileLabel}>
+              {label}
+            </Text>
+          </Pressable>
         ))}
       </View>
     </View>
@@ -71,37 +58,23 @@ export function TeacherQuickActions() {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 14,
-    gap: 10
+    padding: 18,
+    gap: 14
   },
-  title: { fontSize: 14, fontWeight: "700", color: colors.text, letterSpacing: -0.2 },
-  subtitle: { fontSize: 12, color: colors.textMuted, fontWeight: "500", marginTop: -4 },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  tile: {
-    width: "48.5%",
-    flexGrow: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: colors.background,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 10,
-    paddingVertical: 11,
-    minWidth: "47%",
-    minHeight: 56
-  },
-  tilePressed: { opacity: 0.88, backgroundColor: "#ecfdf5" },
+  title: { fontSize: 17, fontWeight: "600", color: colors.text, letterSpacing: -0.2 },
+  grid: { flexDirection: "row", flexWrap: "wrap", rowGap: 14 },
+  tile: { width: "33.333%", alignItems: "center", gap: 8, paddingVertical: 4 },
+  tilePressed: { opacity: 0.6 },
   iconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
+    width: 54,
+    height: 54,
+    borderRadius: 18,
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
+    backgroundColor: colors.primarySoft
   },
-  tileLabel: { flex: 1, fontSize: 12, fontWeight: "600", color: colors.text, lineHeight: 16 }
+  tileLabel: { fontSize: 12.5, fontWeight: "500", color: colors.textSecondary }
 });

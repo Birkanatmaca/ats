@@ -6,6 +6,7 @@ import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import type { Lesson } from "@/shared/api/types";
 import { colors } from "@/shared/theme/colors";
+import { themed } from "@/shared/theme/dynamic";
 
 type AcademicOption = {
   key: string;
@@ -96,7 +97,7 @@ export function TeacherAcademicResultsPanel({ lessons }: { lessons: Lesson[] }) 
     <View style={styles.card}>
       <View style={styles.head}>
         <View style={styles.iconWrap}>
-          <BookOpenCheck color="#047857" size={18} strokeWidth={2.4} />
+          <BookOpenCheck color={themed("#1d4ed8", "#8db1ff")} size={18} strokeWidth={2.4} />
         </View>
         <View style={styles.copy}>
           <Text style={styles.title}>Akademik sonuç girişi</Text>
@@ -175,12 +176,12 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 12,
-    backgroundColor: "#ecfdf5",
+    backgroundColor: themed("#e7efff", "#1c2a4a"),
     alignItems: "center",
     justifyContent: "center"
   },
   copy: { flex: 1, gap: 2 },
-  title: { fontSize: 15, fontWeight: "800", color: colors.text },
+  title: { fontSize: 15, fontWeight: "600", color: colors.text },
   subtitle: { fontSize: 12, color: colors.textMuted },
   optionRow: { gap: 8, paddingRight: 8 },
   optionChip: {
@@ -192,12 +193,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8
   },
-  optionChipActive: { borderColor: "#047857", backgroundColor: "#ecfdf5" },
-  optionText: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
-  optionTextActive: { color: "#047857" },
+  optionChipActive: { borderColor: "#1d4ed8", backgroundColor: themed("#e7efff", "#1c2a4a") },
+  optionText: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
+  optionTextActive: { color: themed("#1d4ed8", "#8db1ff") },
   scoreRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   studentCopy: { flex: 1, gap: 2 },
-  studentName: { fontSize: 13, fontWeight: "700", color: colors.text },
+  studentName: { fontSize: 13, fontWeight: "600", color: colors.text },
   studentMeta: { fontSize: 11, color: colors.textMuted },
   scoreInput: {
     width: 76,
@@ -208,23 +209,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 8,
     fontSize: 13,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.text,
     textAlign: "center"
   },
-  message: { fontSize: 12, fontWeight: "700", color: colors.accent },
+  message: { fontSize: 12, fontWeight: "600", color: colors.accent },
   saveBtn: {
     minHeight: 44,
     borderRadius: 12,
-    backgroundColor: "#047857",
+    backgroundColor: "#1d4ed8",
     alignItems: "center",
     justifyContent: "center",
     flexDirection: "row",
     gap: 8
   },
   saveBtnDisabled: { opacity: 0.65 },
-  saveText: { color: "#fff", fontSize: 13, fontWeight: "800" },
+  saveText: { color: "#fff", fontSize: 13, fontWeight: "600" },
   assessmentRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  assessmentName: { flex: 1, fontSize: 12, fontWeight: "700", color: colors.text },
+  assessmentName: { flex: 1, fontSize: 12, fontWeight: "600", color: colors.text },
   assessmentMeta: { fontSize: 11, color: colors.textMuted }
 });

@@ -1,6 +1,10 @@
+import { MENU_FALLBACK_ICON, MENU_ICONS, MENU_ICON_TONES } from "@/shared/navigation/menuIcons";
+import { useSuspendedModules } from "@/shared/modules/suspendedModules";
 import { useRouter } from "expo-router";
 import {
+  Award,
   Bell,
+  BookOpen,
   CalendarDays,
   ChevronRight,
   ClipboardCheck,
@@ -27,39 +31,19 @@ import {
   type MoreMenuItem
 } from "@/shared/navigation/roleTabs";
 import { colors } from "@/shared/theme/colors";
+import { TextSizeCard } from "@/shared/textScale/TextSizeCard";
+import { ThemeSwitchCard } from "@/shared/theme/ThemeSwitchCard";
 import { Screen } from "@/shared/ui/Screen";
+import { themed } from "@/shared/theme/dynamic";
 
-const MENU_ICONS: Record<string, LucideIcon> = {
-  attendance: ClipboardCheck,
-  risks: ShieldAlert,
-  teachers: Users,
-  schedule: CalendarDays,
-  notes: FileText,
-  announcements: Megaphone,
-  notifications: Bell,
-  support: HelpCircle,
-  profile: UserRound,
-  "student-imports": FileText
-};
-
-const MENU_ICON_TONES: Record<string, { bg: string; color: string }> = {
-  attendance: { bg: "#ecfdf5", color: "#059669" },
-  risks: { bg: "#fef2f2", color: "#dc2626" },
-  teachers: { bg: colors.accentLight, color: colors.accent },
-  schedule: { bg: "#eff6ff", color: "#2563eb" },
-  notes: { bg: "#faf5ff", color: "#7c3aed" },
-  announcements: { bg: "#fff7ed", color: "#d97706" },
-  notifications: { bg: "#fdf2f8", color: "#db2777" },
-  support: { bg: "#f0fdfa", color: "#0d9488" },
-  profile: { bg: "#f8fafc", color: colors.primaryLight },
-  "student-imports": { bg: "#eff6ff", color: "#2563eb" }
-};
 
 export function MoreScreen() {
   const { session, signOut } = useAuth();
   const router = useRouter();
   const role = session?.principal.role;
   const shell = role ? resolveMobileShell(role) : null;
+
+  const suspended = useSuspendedModules();
 
   const groupedMenu = useMemo(() => {
     if (!isTabbedRoleShell(shell)) return [];
@@ -73,7 +57,8 @@ export function MoreScreen() {
     }
 
     return groups;
-  }, [shell]);
+    // suspended.list: askı durumu değişince menü yeniden kurulsun.
+  }, [shell, suspended.list]);
 
   if (!isTabbedRoleShell(shell)) {
     return (
@@ -84,12 +69,14 @@ export function MoreScreen() {
   }
 
   return (
-    <Screen>
+    <Screen contentMaxWidth={shell === "student" ? 720 : undefined}>
       {groupedMenu.map((group) => (
         <View key={group.section} style={styles.sectionCard}>
           <View style={styles.sectionHeader}>
             {group.section === "school" ? (
               <LayoutGrid color={colors.accent} size={14} strokeWidth={2.2} />
+            ) : group.section === "learning" ? (
+              <GraduationCap color={colors.accent} size={14} strokeWidth={2.2} />
             ) : group.section === "operations" ? (
               <ClipboardCheck color={colors.accent} size={14} strokeWidth={2.2} />
             ) : group.section === "communication" ? (
@@ -97,7 +84,9 @@ export function MoreScreen() {
             ) : (
               <UserRound color={colors.accent} size={14} strokeWidth={2.2} />
             )}
-            <Text style={styles.sectionTitle}>{moreSectionLabels[group.section]}</Text>
+            <Text style={styles.sectionTitle}>
+              {shell === "student" && group.section === "communication" ? "Bildirimler" : moreSectionLabels[group.section]}
+            </Text>
           </View>
 
           <View style={styles.menuRows}>
@@ -107,6 +96,9 @@ export function MoreScreen() {
           </View>
         </View>
       ))}
+
+      <ThemeSwitchCard />
+      <TextSizeCard />
 
       <View style={styles.logoutCard}>
         <Pressable
@@ -130,7 +122,7 @@ export function MoreScreen() {
 }
 
 function MenuRow({ item, onPress }: { item: MoreMenuItem; onPress: () => void }) {
-  const Icon = MENU_ICONS[item.key] ?? GraduationCap;
+  const Icon = MENU_ICONS[item.key] ?? MENU_FALLBACK_ICON;
   const tone = MENU_ICON_TONES[item.key] ?? { bg: colors.accentLight, color: colors.accent };
 
   return (
@@ -165,29 +157,24 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 16,
     paddingTop: 14,
-    paddingBottom: 10,
-    backgroundColor: colors.background,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border
+    paddingBottom: 4
   },
   sectionTitle: {
     fontSize: 12,
-    fontWeight: "800",
-    color: colors.primaryLight,
+    fontWeight: "600",
+    color: colors.textMuted,
     letterSpacing: 0.3,
     textTransform: "uppercase"
   },
-  menuRows: { padding: 8, gap: 4 },
+  menuRows: { padding: 8, gap: 2 },
   menuRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     paddingHorizontal: 10,
     paddingVertical: 11,
-    borderRadius: 12,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border
+    minHeight: 44,
+    borderRadius: 12
   },
   menuRowPressed: { backgroundColor: colors.accentLight },
   menuIconWrap: {
@@ -198,8 +185,8 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   menuCopy: { flex: 1, gap: 2, minWidth: 0 },
-  menuLabel: { fontSize: 15, fontWeight: "700", color: colors.text },
-  menuDescription: { fontSize: 12, color: colors.textMuted, fontWeight: "500" },
+  menuLabel: { fontSize: 15, fontWeight: "600", color: colors.text },
+  menuDescription: { fontSize: 12, color: colors.textMuted, fontWeight: "400" },
   logoutCard: {
     backgroundColor: colors.surface,
     borderRadius: 18,
@@ -215,17 +202,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 14
   },
-  logoutBtnPressed: { backgroundColor: "#fff5f5" },
+  logoutBtnPressed: { backgroundColor: themed("#fff5f5", "rgba(239, 68, 68, 0.14)") },
   logoutIconWrap: {
     width: 40,
     height: 40,
     borderRadius: 13,
-    backgroundColor: "#fdecec",
+    backgroundColor: colors.dangerSoft,
     alignItems: "center",
     justifyContent: "center"
   },
   logoutCopy: { flex: 1, gap: 2 },
-  logoutTitle: { fontSize: 15, fontWeight: "800", color: colors.danger },
-  logoutHint: { fontSize: 12, color: colors.textMuted, fontWeight: "500" },
+  logoutTitle: { fontSize: 15, fontWeight: "600", color: colors.danger },
+  logoutHint: { fontSize: 12, color: colors.textMuted, fontWeight: "400" },
   emptyText: { color: colors.textMuted, fontSize: 14 }
 });

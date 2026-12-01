@@ -3,7 +3,7 @@
   display: grid;
   place-items: center;
   padding: 2rem;
-  background: var(--sa-bg, #f8fafc);
+  background: var(--sa-bg, var(--sf-fafafa));
 }
 
 .forbidden-card {
@@ -11,14 +11,14 @@
   text-align: center;
   padding: 2rem;
   border-radius: 1rem;
-  background: #fff;
-  border: 1px solid var(--sa-border, #e2e8f0);
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
-  color: var(--sa-text, #0f172a);
+  background: var(--sf-ffffff);
+  border: 1px solid var(--sa-border, var(--sf-e0e0e0));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+  color: var(--sa-text, var(--tx-242424));
 }
 
 .forbidden-card svg {
-  color: #dc2626;
+  color: var(--tx-dc2626);
   margin-bottom: 0.75rem;
 }
 
@@ -29,7 +29,7 @@
 
 .forbidden-card p {
   margin: 0 0 1.25rem;
-  color: var(--sa-muted, #64748b);
+  color: var(--sa-muted, var(--tx-616161));
   line-height: 1.5;
 }
 
@@ -40,7 +40,7 @@
   background: var(--sa-accent, #0d9488);
   color: #fff;
   text-decoration: none;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .forbidden-home:hover {

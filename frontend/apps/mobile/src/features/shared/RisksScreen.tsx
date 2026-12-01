@@ -20,6 +20,7 @@ import { LoadingBlock } from "@/shared/ui/LoadingBlock";
 import { Screen } from "@/shared/ui/Screen";
 import { platformShadow } from "@/shared/ui/platformShadow";
 import { categoryLabel, formatDate, riskLevelLabel } from "@/shared/utils/labels";
+import { themed } from "@/shared/theme/dynamic";
 
 const PAGE_SIZE = 10;
 
@@ -34,15 +35,15 @@ const RISK_THEME = {
   heroBg: "#7f1d1d",
   shadow: "0 14px 32px rgba(127,29,29,0.32)",
   shadowColor: "#7f1d1d",
-  accent: "#b91c1c",
+  accent: themed("#b91c1c", "#fca5a5"),
   accentDark: "#991b1b",
-  chipActiveBg: "#fef2f2",
-  chipActiveBorder: "#fca5a5",
+  chipActiveBg: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"),
+  chipActiveBorder: themed("#fca5a5", "rgba(239, 68, 68, 0.4)"),
   chipActiveText: "#991b1b",
-  filterActiveBg: "#fef2f2",
-  filterActiveBorder: "#fecaca",
+  filterActiveBg: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"),
+  filterActiveBorder: themed("#fecaca", "rgba(239, 68, 68, 0.4)"),
   surfaceTint: "#fffafa",
-  surfaceBorder: "#fecaca"
+  surfaceBorder: themed("#fecaca", "rgba(239, 68, 68, 0.4)")
 } as const;
 
 const LEVEL_TONES: Record<
@@ -54,27 +55,27 @@ const LEVEL_TONES: Record<
     border: "#991b1b",
     text: "#fecaca",
     dot: "#ef4444",
-    cardBg: "#fff5f5",
-    cardBorder: "#fecaca",
-    accent: "#dc2626"
+    cardBg: themed("#fff5f5", "rgba(239, 68, 68, 0.14)"),
+    cardBorder: themed("#fecaca", "rgba(239, 68, 68, 0.4)"),
+    accent: themed("#dc2626", "#fca5a5")
   },
   medium: {
-    bg: "#fef2f2",
-    border: "#fca5a5",
-    text: "#b91c1c",
+    bg: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"),
+    border: themed("#fca5a5", "rgba(239, 68, 68, 0.4)"),
+    text: themed("#b91c1c", "#fca5a5"),
     dot: "#ef4444",
     cardBg: "#fffafa",
     cardBorder: "#fed7d7",
-    accent: "#dc2626"
+    accent: themed("#dc2626", "#fca5a5")
   },
   low: {
-    bg: "#fff1f2",
-    border: "#fecdd3",
-    text: "#be123c",
+    bg: themed("#fff1f2", "rgba(239, 68, 68, 0.14)"),
+    border: themed("#fecdd3", "rgba(239, 68, 68, 0.4)"),
+    text: themed("#be123c", "#fda4af"),
     dot: "#f43f5e",
     cardBg: colors.surface,
     cardBorder: colors.border,
-    accent: "#e11d48"
+    accent: themed("#e11d48", "#fda4af")
   }
 };
 
@@ -233,7 +234,7 @@ export function RisksScreen({ mode }: Props) {
           <View style={styles.filtersCard}>
             <View style={styles.searchFilterRow}>
               <View style={styles.searchWrap}>
-                <Search color="#b91c1c" size={18} strokeWidth={2.2} />
+                <Search color={themed("#b91c1c", "#fca5a5")} size={18} strokeWidth={2.2} />
                 <TextInput
                   onChangeText={setSearch}
                   placeholder="Öğrenci, sınıf veya kategori ara..."
@@ -400,7 +401,7 @@ function RiskCard({ risk }: { risk: GuidanceRiskSignal }) {
           </Text>
           <View style={styles.metaRow}>
             <View style={styles.classBadge}>
-              <School color="#991b1b" size={10} strokeWidth={2.2} />
+              <School color={themed("#991b1b", "#fca5a5")} size={10} strokeWidth={2.2} />
               <Text numberOfLines={1} style={styles.classBadgeText}>
                 {risk.className}
               </Text>
@@ -441,8 +442,8 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   heroCopy: { flex: 1, gap: 4 },
-  heroTitle: { color: "#fff", fontSize: 24, fontWeight: "800", letterSpacing: -0.4 },
-  heroSubtitle: { color: "rgba(254,226,226,0.88)", fontSize: 13, fontWeight: "500", lineHeight: 18 },
+  heroTitle: { color: "#fff", fontSize: 24, fontWeight: "600", letterSpacing: -0.4 },
+  heroSubtitle: { color: "rgba(254,226,226,0.88)", fontSize: 13, fontWeight: "400", lineHeight: 18 },
   heroMetaRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -454,9 +455,9 @@ const styles = StyleSheet.create({
     borderColor: "rgba(254,202,202,0.16)"
   },
   heroMetaPill: { flex: 1, alignItems: "center", gap: 2 },
-  heroMetaValue: { color: "#fff", fontSize: 20, fontWeight: "800" },
+  heroMetaValue: { color: "#fff", fontSize: 20, fontWeight: "600" },
   heroMetaDanger: { color: "#fca5a5" },
-  heroMetaLabel: { color: "rgba(254,226,226,0.78)", fontSize: 10, fontWeight: "600" },
+  heroMetaLabel: { color: "rgba(254,226,226,0.78)", fontSize: 10, fontWeight: "500" },
   heroMetaDivider: { width: 1, height: 28, backgroundColor: "rgba(254,202,202,0.22)" },
   filtersCard: {
     backgroundColor: RISK_THEME.surfaceTint,
@@ -476,7 +477,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#fecaca",
+    borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)"),
     paddingHorizontal: 12,
     paddingVertical: 10
   },
@@ -486,7 +487,7 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#fecaca",
+    borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)"),
     backgroundColor: "#fff",
     alignItems: "center",
     justifyContent: "center"
@@ -505,11 +506,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 4
   },
-  filterBadgeText: { color: "#fff", fontSize: 10, fontWeight: "800" },
+  filterBadgeText: { color: "#fff", fontSize: 10, fontWeight: "600" },
   filtersPanel: { gap: 10, paddingTop: 4 },
   filterLabel: {
     fontSize: 11,
-    fontWeight: "700",
+    fontWeight: "600",
     color: colors.textMuted,
     textTransform: "uppercase",
     letterSpacing: 0.4
@@ -521,13 +522,13 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: "#fff",
     borderWidth: 1,
-    borderColor: "#fecaca"
+    borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)")
   },
   chipActive: { backgroundColor: RISK_THEME.chipActiveBg, borderColor: RISK_THEME.chipActiveBorder },
-  chipText: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
+  chipText: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
   chipTextActive: { color: RISK_THEME.chipActiveText },
   clearFiltersBtn: { alignSelf: "flex-start", paddingVertical: 4 },
-  clearFiltersText: { fontSize: 13, fontWeight: "700", color: RISK_THEME.accent },
+  clearFiltersText: { fontSize: 13, fontWeight: "600", color: RISK_THEME.accent },
   listHead: {
     flexDirection: "row",
     alignItems: "center",
@@ -536,8 +537,8 @@ const styles = StyleSheet.create({
   },
   listTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   listTitleAccent: { width: 4, height: 18, borderRadius: 999, backgroundColor: RISK_THEME.accent },
-  listTitle: { fontSize: 15, fontWeight: "800", color: "#7f1d1d" },
-  listCount: { fontSize: 12, fontWeight: "700", color: "#b91c1c" },
+  listTitle: { fontSize: 15, fontWeight: "600", color: "#7f1d1d" },
+  listCount: { fontSize: 12, fontWeight: "600", color: themed("#b91c1c", "#fca5a5") },
   riskCard: {
     borderRadius: 16,
     borderWidth: 1,
@@ -553,13 +554,13 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#fee2e2",
+    backgroundColor: themed("#fee2e2", "rgba(239, 68, 68, 0.14)"),
     borderWidth: 1,
-    borderColor: "#fecaca"
+    borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)")
   },
-  avatarText: { fontSize: 14, fontWeight: "800", color: "#991b1b" },
+  avatarText: { fontSize: 14, fontWeight: "600", color: themed("#991b1b", "#fca5a5") },
   riskMain: { flex: 1, gap: 4, minWidth: 0 },
-  studentName: { fontSize: 15, fontWeight: "800", color: "#450a0a" },
+  studentName: { fontSize: 15, fontWeight: "600", color: "#450a0a" },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   classBadge: {
     flexDirection: "row",
@@ -567,14 +568,14 @@ const styles = StyleSheet.create({
     gap: 4,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: "#fecaca",
-    backgroundColor: "#fff5f5",
+    borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)"),
+    backgroundColor: themed("#fff5f5", "rgba(239, 68, 68, 0.14)"),
     paddingHorizontal: 8,
     paddingVertical: 3,
     maxWidth: "60%"
   },
-  classBadgeText: { fontSize: 10, fontWeight: "700", color: "#991b1b" },
-  dateText: { fontSize: 11, fontWeight: "600", color: "#991b1b", opacity: 0.72 },
+  classBadgeText: { fontSize: 10, fontWeight: "600", color: themed("#991b1b", "#fca5a5") },
+  dateText: { fontSize: 11, fontWeight: "500", color: themed("#991b1b", "#fca5a5"), opacity: 0.72 },
   levelBadge: {
     flexDirection: "row",
     alignItems: "center",
@@ -585,12 +586,12 @@ const styles = StyleSheet.create({
     paddingVertical: 5
   },
   levelDot: { width: 6, height: 6, borderRadius: 999 },
-  levelText: { fontSize: 10, fontWeight: "800" },
+  levelText: { fontSize: 10, fontWeight: "600" },
   riskBody: { gap: 6, paddingTop: 2, borderTopWidth: 1, borderTopColor: colors.border },
   categoryRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  categoryText: { flex: 1, fontSize: 13, fontWeight: "700", color: "#7f1d1d" },
-  sourceCount: { fontSize: 11, fontWeight: "700", color: "#b91c1c" },
-  summaryText: { fontSize: 13, color: "#7f1d1d", lineHeight: 18, fontWeight: "500", opacity: 0.78 },
+  categoryText: { flex: 1, fontSize: 13, fontWeight: "600", color: "#7f1d1d" },
+  sourceCount: { fontSize: 11, fontWeight: "600", color: themed("#b91c1c", "#fca5a5") },
+  summaryText: { fontSize: 13, color: "#7f1d1d", lineHeight: 18, fontWeight: "400", opacity: 0.78 },
   pagination: {
     flexDirection: "row",
     alignItems: "center",
@@ -610,5 +611,5 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   pageBtnDisabled: { opacity: 0.45 },
-  pageLabel: { fontSize: 14, fontWeight: "700", color: colors.text, minWidth: 64, textAlign: "center" }
+  pageLabel: { fontSize: 14, fontWeight: "600", color: colors.text, minWidth: 64, textAlign: "center" }
 });

@@ -17,6 +17,7 @@ import type { PrincipalRosterStudent, StudentFormPayload } from "@/shared/api/ty
 import { colors } from "@/shared/theme/colors";
 import { BottomSheet } from "@/shared/ui/BottomSheet";
 import { attendanceLabel } from "@/shared/utils/labels";
+import { themed } from "@/shared/theme/dynamic";
 
 const emptyForm = (classId = ""): StudentFormPayload => ({
   schoolNumber: "",
@@ -641,12 +642,12 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   avatarPassive: {
-    backgroundColor: "#eef2f6"
+    backgroundColor: themed("#ebebeb", "#222c40")
   },
   avatarText: {
     color: colors.accent,
     fontSize: 18,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   heroCard: {
     backgroundColor: colors.background,
@@ -675,7 +676,7 @@ const styles = StyleSheet.create({
   },
   statusPillText: {
     fontSize: 12,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   statusPillTextActive: {
     color: colors.accent
@@ -685,7 +686,7 @@ const styles = StyleSheet.create({
   },
   heroClass: {
     fontSize: 14,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.primaryLight
   },
   infoGrid: {
@@ -706,14 +707,14 @@ const styles = StyleSheet.create({
   },
   infoTileLabel: {
     fontSize: 11,
-    fontWeight: "700",
+    fontWeight: "600",
     color: colors.textMuted,
     textTransform: "uppercase",
     letterSpacing: 0.3
   },
   infoTileValue: {
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "600",
     color: colors.text
   },
   actionGrid: {
@@ -733,7 +734,7 @@ const styles = StyleSheet.create({
   },
   actionTileDanger: {
     backgroundColor: "#fff8f8",
-    borderColor: "#fecaca"
+    borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)")
   },
   actionIconWrap: {
     width: 38,
@@ -744,7 +745,7 @@ const styles = StyleSheet.create({
   },
   actionTileText: {
     fontSize: 14,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.text
   },
   actionTileTextDanger: {
@@ -777,11 +778,11 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#ecfdf5"
+    backgroundColor: themed("#ecfdf5", "rgba(16, 185, 129, 0.14)")
   },
   billingAmount: {
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "700",
     color: colors.success
   },
   planForm: {
@@ -801,11 +802,11 @@ const styles = StyleSheet.create({
   payBtnText: {
     color: "#fff",
     fontSize: 12,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   sectionTitle: {
     fontSize: 15,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.text
   },
   summaryGrid: {
@@ -826,11 +827,11 @@ const styles = StyleSheet.create({
   summaryPillLabel: {
     fontSize: 11,
     color: colors.textMuted,
-    fontWeight: "600"
+    fontWeight: "500"
   },
   summaryPillValue: {
     fontSize: 20,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.text
   },
   recordRow: {
@@ -847,7 +848,7 @@ const styles = StyleSheet.create({
   },
   recordTitle: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
     color: colors.text
   },
   recordMeta: {
@@ -856,7 +857,7 @@ const styles = StyleSheet.create({
   },
   recordStatus: {
     fontSize: 12,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.accent
   },
   emptyHint: {
@@ -876,7 +877,7 @@ const styles = StyleSheet.create({
   },
   formSectionTitle: {
     fontSize: 13,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.primaryLight,
     letterSpacing: 0.2
   },
@@ -892,7 +893,7 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: colors.textMuted,
     letterSpacing: 0.2
   },
@@ -928,7 +929,7 @@ const styles = StyleSheet.create({
   dropdownTriggerText: {
     flex: 1,
     fontSize: 15,
-    fontWeight: "600",
+    fontWeight: "500",
     color: colors.text
   },
   dropdownMenu: {
@@ -952,12 +953,12 @@ const styles = StyleSheet.create({
   },
   dropdownOptionText: {
     fontSize: 14,
-    fontWeight: "600",
+    fontWeight: "500",
     color: colors.text
   },
   dropdownOptionTextActive: {
     color: colors.accent,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   statusRow: {
     flexDirection: "row",
@@ -978,7 +979,7 @@ const styles = StyleSheet.create({
   },
   statusChipText: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
     color: colors.textMuted
   },
   statusChipTextActive: {
@@ -987,7 +988,7 @@ const styles = StyleSheet.create({
   error: {
     color: colors.danger,
     fontSize: 13,
-    backgroundColor: "#fef2f2",
+    backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"),
     borderRadius: 12,
     padding: 12
   },
@@ -1007,7 +1008,7 @@ const styles = StyleSheet.create({
   },
   primaryBtnText: {
     color: "#fff",
-    fontWeight: "800",
+    fontWeight: "600",
     fontSize: 15
   },
   secondaryBtn: {
@@ -1021,6 +1022,6 @@ const styles = StyleSheet.create({
   },
   secondaryBtnText: {
     color: colors.textMuted,
-    fontWeight: "700"
+    fontWeight: "600"
   }
 });

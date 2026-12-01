@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState, type ReactNode } from "react";
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import * as Notifications from "expo-notifications";
@@ -8,18 +9,38 @@ import { colors } from "@/shared/theme/colors";
 import { ensurePushPermissions } from "@/shared/push/registerPushNotifications";
 import { parsePushData, resolvePushRoute } from "@/shared/push/pushNavigation";
 
+const SNOOZE_KEY = "ogta-push-prompt-snoozed-until";
+/** "Daha sonra" dendikten sonra yeniden sormadan önce beklenen süre. */
+const SNOOZE_MS = 14 * 24 * 60 * 60 * 1000;
+
 export function PushPermissionPrompt() {
   const { session } = useAuth();
   const [visible, setVisible] = useState(false);
 
+  const userId = session?.principal.userId;
+
+  // Her açılışta değil: izin verilmemişse ve kullanıcı yakın zamanda "Daha sonra" dememişse sorulur.
   useEffect(() => {
-    if (!session || Platform.OS === "web") return;
+    if (!userId || Platform.OS === "web") return;
+    let cancelled = false;
     void (async () => {
       const status = await Notifications.getPermissionsAsync();
-      if (status.granted) return;
-      setVisible(true);
+      // İzin verilmişse ya da sistem artık sormaya izin vermiyorsa (kullanıcı reddetmiş) gösterme.
+      if (status.granted || !status.canAskAgain) return;
+      const snoozedUntil = Number(await AsyncStorage.getItem(SNOOZE_KEY).catch(() => null));
+      if (Number.isFinite(snoozedUntil) && snoozedUntil > Date.now()) return;
+      if (!cancelled) setVisible(true);
     })();
-  }, [session?.accessToken]);
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  function close() {
+    setVisible(false);
+    // Yanıt ne olursa olsun bir süre yeniden sorma.
+    void AsyncStorage.setItem(SNOOZE_KEY, String(Date.now() + SNOOZE_MS)).catch(() => undefined);
+  }
 
   if (!visible) return null;
 
@@ -29,18 +50,18 @@ export function PushPermissionPrompt() {
         <View style={styles.card}>
           <Text style={styles.title}>Bildirimleri açın</Text>
           <Text style={styles.body}>
-            Devamsızlık, duyuru, servis ve destek güncellemelerini anında almak için bildirim izni verin.
+            Devamsızlık, ödev, duyuru ve destek güncellemelerini anında almak için bildirim izni verin.
           </Text>
           <Pressable
             accessibilityRole="button"
             onPress={() => {
-              void ensurePushPermissions().finally(() => setVisible(false));
+              void ensurePushPermissions().finally(close);
             }}
             style={styles.primaryBtn}
           >
             <Text style={styles.primaryText}>Bildirimleri aç</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => setVisible(false)} style={styles.secondaryBtn}>
+          <Pressable accessibilityRole="button" onPress={close} style={styles.secondaryBtn}>
             <Text style={styles.secondaryText}>Daha sonra</Text>
           </Pressable>
         </View>
@@ -81,12 +102,12 @@ export function usePushDeepLinks() {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: "rgba(15,23,42,0.55)", justifyContent: "center", padding: 24 },
+  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "center", padding: 24 },
   card: { backgroundColor: "#fff", borderRadius: 20, padding: 20, gap: 12 },
-  title: { fontSize: 20, fontWeight: "800", color: colors.text },
+  title: { fontSize: 20, fontWeight: "600", color: colors.text },
   body: { fontSize: 14, color: colors.textMuted, lineHeight: 20 },
   primaryBtn: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 14, alignItems: "center" },
-  primaryText: { color: "#fff", fontWeight: "700" },
+  primaryText: { color: "#fff", fontWeight: "600" },
   secondaryBtn: { alignItems: "center", paddingVertical: 8 },
-  secondaryText: { color: colors.textMuted, fontWeight: "600" }
+  secondaryText: { color: colors.textMuted, fontWeight: "500" }
 });

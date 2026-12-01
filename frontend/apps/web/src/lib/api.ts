@@ -1,4 +1,4 @@
-export type Role = "super_admin" | "system_admin" | "principal" | "guidance" | "teacher" | "guardian" | "driver";
+export type Role = "super_admin" | "system_admin" | "principal" | "guidance" | "teacher" | "guardian" | "driver" | "student";
 
 export type Principal = {
   userId: string;
@@ -578,19 +578,25 @@ export type UserNotification = {
   createdAt: string;
 };
 
+export type HomeworkStatus = "pending" | "overdue" | "submitted" | "graded";
+
 export type HomeworkAssignment = {
   id: string;
   tenantId: string;
   classId: string;
+  className?: string;
   course: string;
   title: string;
   description: string;
   dueDate: string;
   createdBy: string;
+  createdByName?: string;
   createdAt: string;
   updatedAt: string;
   attachmentKeys?: string[];
   submissionCount: number;
+  gradedCount: number;
+  studentCount: number;
 };
 
 export type HomeworkSubmission = {
@@ -601,9 +607,45 @@ export type HomeworkSubmission = {
   content: string;
   fileKey?: string;
   submittedAt: string;
+  late: boolean;
   feedback?: string;
   score?: number;
+  gradedAt?: string;
+  gradedBy?: string;
 };
+
+/** Öğrencinin (veya velisinin) gördüğü ödev: ödev + kendi teslim durumu. */
+export type StudentHomeworkItem = {
+  assignment: HomeworkAssignment;
+  status: HomeworkStatus;
+  submission?: HomeworkSubmission;
+};
+
+export type HomeworkRosterEntry = {
+  studentId: string;
+  studentName: string;
+  studentNumber: string;
+  status: HomeworkStatus;
+  submission?: HomeworkSubmission;
+};
+
+export type HomeworkRoster = {
+  assignment: HomeworkAssignment;
+  summary: { total: number; submitted: number; graded: number; missing: number };
+  entries: HomeworkRosterEntry[];
+};
+
+export type StudentProfile = {
+  studentId: string;
+  fullName: string;
+  classId: string;
+  className: string;
+  schoolNumber: string;
+};
+
+export type StudentAccount = { studentId: string; userId: string; email: string; status: string };
+
+export type StudentAccountCredential = { studentId: string; userId: string; email: string; temporaryPassword: string };
 
 export type Lesson = {
   id: string;
@@ -1661,6 +1703,8 @@ export type ModuleStatus = {
 
 export type SystemStatus = {
   maintenance: MaintenanceMode;
+  /** Platform genelinde askıya alınmış modüller (ör. guidance, transport). */
+  suspendedModules?: string[];
 };
 
 export type SystemMetrics = {
@@ -2056,7 +2100,7 @@ function asArray<T>(value: T[] | null | undefined): T[] {
 }
 
 export const api = {
-  login: (payload: { email: string; password: string }) =>
+  login: (payload: { email: string; password: string; portal?: "admin" }) =>
     request<AuthSession>("/api/v1/auth/login", {
       method: "POST",
       body: JSON.stringify(payload)
@@ -2790,6 +2834,33 @@ export const api = {
     const suffix = params?.studentId ? `?studentId=${encodeURIComponent(params.studentId)}` : "";
     return request<HomeworkAssignment>(`/api/v1/homework/assignments/${assignmentId}${suffix}`);
   },
+  deleteHomeworkAssignment: (assignmentId: string) =>
+    request<void>(`/api/v1/homework/assignments/${assignmentId}`, { method: "DELETE" }),
+  homeworkRoster: (assignmentId: string) =>
+    request<HomeworkRoster>(`/api/v1/homework/assignments/${assignmentId}/submissions`),
+  gradeHomeworkSubmission: (submissionId: string, payload: { score: number | null; feedback: string }) =>
+    request<HomeworkSubmission>(`/api/v1/homework/submissions/${submissionId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload)
+    }),
+  guardianStudentHomework: (studentId: string) =>
+    request<StudentHomeworkItem[] | null>(`/api/v1/guardian/students/${studentId}/homework`).then(asArray),
+  studentMe: () => request<StudentProfile>("/api/v1/student/me"),
+  studentSchedule: () => request<GuardianStudentSchedule>("/api/v1/student/schedule"),
+  studentAttendance: () => request<GuardianStudentAttendance>("/api/v1/student/attendance"),
+  studentAcademic: () => request<StudentAcademicSummary>("/api/v1/student/academic"),
+  studentHomework: () => request<StudentHomeworkItem[] | null>("/api/v1/student/homework").then(asArray),
+  submitStudentHomework: (assignmentId: string, content: string) =>
+    request<HomeworkSubmission>(`/api/v1/student/homework/${assignmentId}/submit`, {
+      method: "POST",
+      body: JSON.stringify({ content })
+    }),
+  principalStudentAccounts: () => request<StudentAccount[] | null>("/api/v1/principal/student-accounts").then(asArray),
+  createStudentAccount: (studentId: string, email: string) =>
+    request<StudentAccountCredential>(`/api/v1/principal/students/${studentId}/account`, {
+      method: "POST",
+      body: JSON.stringify({ email })
+    }),
   submitHomeworkAssignment: (assignmentId: string, payload: { studentId: string; content: string; fileKey?: string }) =>
     request<HomeworkSubmission>(`/api/v1/homework/assignments/${assignmentId}/submit`, {
       method: "POST",

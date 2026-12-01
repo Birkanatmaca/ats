@@ -58,9 +58,9 @@ export default function FirstLoginScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, padding: 20, gap: 10, backgroundColor: colors.background },
-  title: { fontSize: 22, fontWeight: "700", color: colors.text },
+  title: { fontSize: 22, fontWeight: "600", color: colors.text },
   subtitle: { fontSize: 14, color: colors.textMuted, marginBottom: 8 },
-  label: { fontSize: 13, fontWeight: "600", color: colors.textMuted },
+  label: { fontSize: 13, fontWeight: "500", color: colors.textMuted },
   input: {
     borderWidth: 1,
     borderColor: colors.border,
@@ -72,6 +72,6 @@ const styles = StyleSheet.create({
   },
   btn: { marginTop: 12, backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: "center" },
   btnDisabled: { opacity: 0.7 },
-  btnText: { color: "#fff", fontWeight: "700" },
+  btnText: { color: "#fff", fontWeight: "600" },
   error: { color: colors.danger, fontSize: 13 }
 });

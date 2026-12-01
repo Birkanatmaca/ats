@@ -1,3 +1,4 @@
+import { useSuspendedModules } from "../../lib/modules";
 import {
   Building2,
   CheckCircle2,
@@ -30,10 +31,13 @@ const ROLE_FILTER_OPTIONS = [
   { value: "principal", label: "Müdür" },
   { value: "guidance", label: "Rehberlik" },
   { value: "teacher", label: "Öğretmen" },
-  { value: "guardian", label: "Veli" }
+  { value: "guardian", label: "Veli" },
+  { value: "student", label: "Öğrenci" },
+  { value: "driver", label: "Şoför" }
 ];
 
 export function UsersPage({ users, institutions, onRefresh }: { users: UserAccount[]; institutions: Institution[]; onRefresh: () => Promise<void> }) {
+  const suspended = useSuspendedModules();
   const [query, setQuery] = useState("");
   const [filterRole, setFilterRole] = useState("");
   const [filterTenantId, setFilterTenantId] = useState("");
@@ -403,7 +407,7 @@ export function UsersPage({ users, institutions, onRefresh }: { users: UserAccou
               <ShieldCheck size={17} />
               <select onChange={(event) => setCreateForm((form) => ({ ...form, role: event.target.value }))} value={createForm.role}>
                 <option value="principal">Müdür</option>
-                <option value="guidance">Rehberlik</option>
+                {suspended.guidance ? null : <option value="guidance">Rehberlik</option>}
                 <option value="teacher">Öğretmen</option>
                 <option value="guardian">Veli</option>
               </select>
@@ -483,7 +487,7 @@ export function UsersPage({ users, institutions, onRefresh }: { users: UserAccou
                 value={editForm.role}
               >
                 <option value="principal">Müdür</option>
-                <option value="guidance">Rehberlik</option>
+                <option value="guidance">{suspended.guidance ? "Rehberlik (askıda)" : "Rehberlik"}</option>
                 <option value="teacher">Öğretmen</option>
                 <option value="guardian">Veli</option>
               </select>

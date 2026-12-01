@@ -36,5 +36,5 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     zIndex: 100
   },
-  fabText: { color: "#fff", fontWeight: "700", fontSize: 13 }
+  fabText: { color: "#fff", fontWeight: "600", fontSize: 13 }
 });

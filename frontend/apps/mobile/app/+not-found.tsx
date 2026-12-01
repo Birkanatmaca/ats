@@ -24,7 +24,7 @@ const styles = StyleSheet.create({
     padding: 20,
     backgroundColor: colors.background
   },
-  title: { fontSize: 20, fontWeight: "700", color: colors.text },
+  title: { fontSize: 20, fontWeight: "600", color: colors.text },
   link: { marginTop: 15, paddingVertical: 15 },
-  linkText: { fontSize: 14, color: colors.accent, fontWeight: "600" }
+  linkText: { fontSize: 14, color: colors.accent, fontWeight: "500" }
 });

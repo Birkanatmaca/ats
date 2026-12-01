@@ -369,7 +369,7 @@ func (h *Handler) canUploadFileResource(ctx context.Context, principal identity.
 		}
 		return principal.Role == identity.RoleTeacher && h.canReadHomeworkAssignmentFile(ctx, principal, resourceID)
 	case "homework_submission":
-		return principal.Role == identity.RoleGuardian || principal.Role == identity.RolePrincipal || principal.Role == identity.RoleSystemAdmin || hasStudentScope(ctx, resourceID)
+		return principal.Role == identity.RoleGuardian || principal.Role == identity.RolePrincipal || principal.Role == identity.RoleSystemAdmin
 	case "support_ticket":
 		return true
 	default:
@@ -397,7 +397,7 @@ func (h *Handler) canReadFileResource(ctx context.Context, principal identity.Pr
 	case "homework_assignment":
 		return principal.Role == identity.RoleTeacher && h.canReadHomeworkAssignmentFile(ctx, principal, meta.ResourceID)
 	case "homework_submission":
-		return meta.UploadedBy == principal.UserID || hasStudentScope(ctx, meta.ResourceID)
+		return meta.UploadedBy == principal.UserID
 	case "support_ticket":
 		return true
 	default:

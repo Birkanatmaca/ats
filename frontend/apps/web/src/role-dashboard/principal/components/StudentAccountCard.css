@@ -1,0 +1,128 @@
+.student-account-card {
+  margin-bottom: 14px;
+}
+
+.student-account-muted {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--og-muted);
+}
+
+.student-account-form {
+  display: grid;
+  gap: 8px;
+}
+
+.student-account-form label {
+  color: var(--og-ink-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.student-account-form > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.student-account-form input {
+  flex: 1 1 240px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--og-line);
+  border-radius: var(--og-radius-sm);
+  color: var(--og-ink);
+  font: inherit;
+}
+
+.student-account-form input:focus {
+  border-color: var(--og-primary);
+  box-shadow: var(--og-ring);
+  outline: none;
+}
+
+.student-account-form .primary-action {
+  padding: 0 14px;
+}
+
+.student-account-existing {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--og-radius-sm);
+  color: var(--tx-047857);
+  background: var(--og-success-soft);
+}
+
+.student-account-existing strong {
+  display: block;
+  color: var(--og-ink);
+  overflow-wrap: anywhere;
+}
+
+.student-account-existing span {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.student-account-credential {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 14px;
+  border: 1px solid var(--sf-a7f3d0);
+  border-radius: var(--og-radius-sm);
+  background: var(--og-success-soft);
+}
+
+.student-account-credential > strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tx-047857);
+}
+
+.student-account-credential dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 14px;
+  margin: 0;
+}
+
+.student-account-credential dt {
+  color: var(--og-muted);
+  font-weight: 500;
+}
+
+.student-account-credential dd {
+  margin: 0;
+  color: var(--og-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.student-account-credential code {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--sf-ffffff);
+  font-size: 13px;
+  user-select: all;
+}
+
+.student-account-credential p {
+  margin: 0;
+  color: var(--og-ink-2);
+  font-size: 12px;
+}
+
+.student-account-error {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--og-radius-sm);
+  color: var(--tx-b42318);
+  background: var(--og-danger-soft);
+  font-weight: 500;
+}

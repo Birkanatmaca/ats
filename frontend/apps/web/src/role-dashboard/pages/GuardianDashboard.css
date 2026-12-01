@@ -5,8 +5,8 @@
   padding: 18px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: linear-gradient(135deg, #ffffff, #eef7fb);
-  box-shadow: 0 8px 22px rgba(38, 55, 77, 0.055);
+  background: linear-gradient(135deg, var(--sf-ffffff), var(--sf-f0f0f0));
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.055);
 }
 
 .guardian-dashboard .guardian-child-card span,

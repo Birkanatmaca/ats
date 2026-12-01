@@ -11,6 +11,7 @@ import { useAuth } from "@/shared/auth/AuthContext";
 import { colors } from "@/shared/theme/colors";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
+import { themed } from "@/shared/theme/dynamic";
 
 type Props = {
   studentId: string;
@@ -50,7 +51,7 @@ export function GuidanceStudentCaseTab({ studentId }: Props) {
     <View style={styles.wrap}>
       <View style={styles.summaryCard}>
         <View style={styles.summaryIcon}>
-          <FolderOpen color="#7c3aed" size={18} strokeWidth={2.2} />
+          <FolderOpen color={themed("#1d4ed8", "#8db1ff")} size={18} strokeWidth={2.2} />
         </View>
         <View style={styles.summaryCopy}>
           <Text style={styles.summaryTitle}>Aktif vaka: {summary?.activeCaseCount ?? 0}</Text>
@@ -114,28 +115,28 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: "#f5f3ff",
+    backgroundColor: themed("#e7efff", "#1c2a4a"),
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#ddd6fe",
+    borderColor: themed("#bfd3ff", "#1e40af"),
     padding: 12
   },
   summaryIcon: {
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: "#ede9fe",
+    backgroundColor: themed("#d6e3ff", "#24365e"),
     alignItems: "center",
     justifyContent: "center"
   },
   summaryCopy: { flex: 1, gap: 2 },
-  summaryTitle: { fontSize: 14, fontWeight: "800", color: "#5b21b6" },
-  summaryMeta: { fontSize: 12, color: "#6d28d9", fontWeight: "600" },
+  summaryTitle: { fontSize: 14, fontWeight: "600", color: themed("#444791", "#bfd3ff") },
+  summaryMeta: { fontSize: 12, color: themed("#1e40af", "#9dbcff"), fontWeight: "500" },
   addBtn: {
     width: 34,
     height: 34,
     borderRadius: 10,
-    backgroundColor: "#7c3aed",
+    backgroundColor: "#1d4ed8",
     alignItems: "center",
     justifyContent: "center"
   },
@@ -148,8 +149,8 @@ const styles = StyleSheet.create({
     gap: 4
   },
   badge: { alignSelf: "flex-start", borderRadius: 999, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 3 },
-  badgeText: { fontSize: 10, fontWeight: "800" },
-  caseTitle: { fontSize: 15, fontWeight: "800", color: colors.text },
-  caseMeta: { fontSize: 12, color: colors.textMuted, fontWeight: "600" },
+  badgeText: { fontSize: 10, fontWeight: "600" },
+  caseTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
+  caseMeta: { fontSize: 12, color: colors.textMuted, fontWeight: "500" },
   caseSummary: { fontSize: 13, lineHeight: 18, color: colors.text }
 });

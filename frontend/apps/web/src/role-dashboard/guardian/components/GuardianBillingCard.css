@@ -3,8 +3,8 @@
 	gap: 10px;
 	padding: 14px;
 	border-radius: 14px;
-	border: 1px solid var(--sa-border, #e2e8f0);
-	background: var(--sa-surface, #fff);
+	border: 1px solid var(--sa-border, var(--sf-e0e0e0));
+	background: var(--sa-surface, var(--sf-ffffff));
 }
 
 .guardian-billing-card-head {
@@ -19,8 +19,8 @@
 	border-radius: 12px;
 	display: grid;
 	place-items: center;
-	background: #ecfdf5;
-	color: #059669;
+	background: var(--sf-ecfdf5);
+	color: var(--tx-059669);
 }
 
 .guardian-billing-card-head h3 {
@@ -31,13 +31,13 @@
 .guardian-billing-card-head p {
 	margin: 2px 0 0;
 	font-size: 0.8rem;
-	color: var(--text-muted, #64748b);
+	color: var(--text-muted, var(--tx-616161));
 }
 
 .guardian-billing-card-head strong {
 	margin-left: auto;
 	font-size: 1rem;
-	color: #059669;
+	color: var(--tx-059669);
 }
 
 .guardian-billing-row {
@@ -58,21 +58,21 @@
 
 .guardian-billing-row span {
 	font-size: 0.78rem;
-	color: var(--text-muted, #64748b);
+	color: var(--text-muted, var(--tx-616161));
 }
 
 .guardian-billing-row em {
 	font-style: normal;
-	font-weight: 800;
+	font-weight: 600;
 	font-size: 0.84rem;
 }
 
 .guardian-billing-row.is-danger em {
-	color: #dc2626;
+	color: var(--tx-dc2626);
 }
 
 .guardian-billing-history {
 	margin: 0;
 	font-size: 0.8rem;
-	color: var(--text-muted, #64748b);
+	color: var(--text-muted, var(--tx-616161));
 }

@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import { colors } from "@/shared/theme/colors";
+import { themed } from "@/shared/theme/dynamic";
 
 export function PrincipalLifeOverviewCard() {
   const mealsQ = useQuery({ queryKey: queryKeys.lifeMeals, queryFn: () => api.lifeMeals() });
@@ -81,10 +82,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#fff7ed"
+    backgroundColor: themed("#fff7ed", "rgba(245, 158, 11, 0.14)")
   },
   copy: { flex: 1, gap: 2 },
-  title: { fontSize: 15, fontWeight: "800", color: colors.text },
+  title: { fontSize: 15, fontWeight: "600", color: colors.text },
   subtitle: { fontSize: 12, color: colors.textMuted },
   stats: { flexDirection: "row", gap: 8 },
   stat: {
@@ -97,9 +98,9 @@ const styles = StyleSheet.create({
     padding: 8,
     gap: 2
   },
-  statLabel: { fontSize: 10, color: colors.textMuted, fontWeight: "800" },
-  statValue: { fontSize: 17, color: colors.text, fontWeight: "900" },
+  statLabel: { fontSize: 10, color: colors.textMuted, fontWeight: "600" },
+  statValue: { fontSize: 17, color: colors.text, fontWeight: "700" },
   row: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, gap: 2 },
-  rowTitle: { fontSize: 13, fontWeight: "800", color: colors.text },
+  rowTitle: { fontSize: 13, fontWeight: "600", color: colors.text },
   rowMeta: { fontSize: 11, color: colors.textMuted }
 });

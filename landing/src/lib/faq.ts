@@ -24,24 +24,24 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       {
         question: "OGTA bulut tabanlı mı çalışır?",
         answer:
-          "Evet. OGTA tamamen bulut tabanlıdır; kurumunuz ek sunucu veya yerel kurulum yönetmek zorunda kalmaz. Tarayıcı üzerinden müdür, öğretmen, rehberlik ve veli panellerine erişilir."
+          "Evet. OGTA tamamen bulut tabanlıdır; kurumunuz ek sunucu veya yerel kurulum yönetmek zorunda kalmaz. Tarayıcı üzerinden müdür, öğretmen ve veli panellerine erişilir."
       },
       {
         question: "Hangi kullanıcı rolleri desteklenir?",
         answer:
-          "Müdür, öğretmen, rehberlik uzmanı, veli ve sistem yöneticisi rolleri desteklenir. Her rol yalnızca yetkisi dahilindeki veri ve işlemlere erişir."
+          "Öğrenci, veli, öğretmen ve müdür rolleri desteklenir. Her rol yalnızca yetkisi dahilindeki veri ve işlemlere erişir."
       },
       {
         question: "OGTA mobil cihazlarda kullanılabilir mi?",
         answer:
-          "Evet. OGTA responsive web arayüzü ile tablet ve telefonlardan kullanılabilir. Günlük operasyonlar — yoklama, program görüntüleme, bildirim takibi — mobilde de rahatça yapılır."
+          "Evet. OGTA telefon, tablet ve bilgisayarda çalışır. Yoklama, ödev, program ve bildirim takibi gibi günlük işler mobilde de rahatça yapılır."
       }
     ]
   },
   {
     id: "moduller",
     title: "Modüller & Özellikler",
-    description: "Yoklama, ders programı, rehberlik ve veli süreçleri.",
+    description: "Yoklama, ders programı, gözlem ve veli süreçleri.",
     items: [
       {
         question: "Akıllı yoklama sistemi nasıl çalışır?",
@@ -54,9 +54,9 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
           "Öğretmen müsaitlikleri, sınıf kapasitesi ve çakışma kuralları dikkate alınarak ders programı oluşturulur ve yönetilir. AI destekli öneriler ile program üretimi hızlandırılabilir."
       },
       {
-        question: "Rehberlik ve gözlem modülü ne işe yarar?",
+        question: "Gözlem modülü ne işe yarar?",
         answer:
-          "Öğrenci gözlemleri yapılandırılmış formlarla kaydedilir. Risk sinyalleri, takip planları ve rehberlik notları tek merkezde toplanır; kurum içi rehberlik sürekliliği sağlanır."
+          "Öğretmenler öğrenci gözlemlerini yapılandırılmış formlarla kaydeder. Kayıtlar öğrencinin profilinde toplanır; desteğe ihtiyacı olan öğrenci erken fark edilir."
       },
       {
         question: "Veli panelinde neler görünür?",
@@ -169,7 +169,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       {
         question: "Kullanıcı eğitimi veriliyor mu?",
         answer:
-          "Evet. Müdür, öğretmen ve rehberlik ekipleri için rol bazlı eğitim oturumları düzenlenir. Canlı demo sonrası devreye alma planına eğitim adımları eklenir."
+          "Evet. Müdür ve öğretmen ekipleri için rol bazlı eğitim oturumları düzenlenir. Canlı demo sonrası devreye alma planına eğitim adımları eklenir."
       },
       {
         question: "Teknik destek nasıl alınır?",

@@ -4,6 +4,7 @@ import { colors } from "@/shared/theme/colors";
 import { attendanceLabel } from "@/shared/utils/labels";
 import { conflictReasonLabel } from "./conflict";
 import type { OfflineAttendanceDraft } from "./types";
+import { themed } from "@/shared/theme/dynamic";
 
 type Props = {
   draft: OfflineAttendanceDraft;
@@ -17,7 +18,7 @@ export function SyncFailedCard({ draft, onRetry }: Props) {
     <View style={styles.card}>
       <View style={styles.top}>
         <View style={styles.iconWrap}>
-          <TriangleAlert color="#b45309" size={18} strokeWidth={2.2} />
+          <TriangleAlert color={themed("#b45309", "#fbbf24")} size={18} strokeWidth={2.2} />
         </View>
         <View style={styles.copy}>
           <Text style={styles.title}>
@@ -44,10 +45,10 @@ export function SyncFailedCard({ draft, onRetry }: Props) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#fffbeb",
+    backgroundColor: themed("#fffbeb", "rgba(245, 158, 11, 0.14)"),
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#fcd34d",
+    borderColor: themed("#fcd34d", "rgba(245, 158, 11, 0.4)"),
     padding: 12,
     gap: 8
   },
@@ -56,15 +57,15 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 10,
-    backgroundColor: "#fef3c7",
+    backgroundColor: themed("#fef3c7", "rgba(245, 158, 11, 0.14)"),
     alignItems: "center",
     justifyContent: "center"
   },
   copy: { flex: 1, gap: 4 },
-  title: { fontSize: 13, fontWeight: "800", color: "#92400e" },
-  reason: { fontSize: 12, lineHeight: 17, color: "#78350f", fontWeight: "600" },
-  recordLine: { fontSize: 12, color: "#92400e" },
-  more: { fontSize: 11, color: "#a16207", fontWeight: "600" },
+  title: { fontSize: 13, fontWeight: "600", color: themed("#92400e", "#fcd34d") },
+  reason: { fontSize: 12, lineHeight: 17, color: "#78350f", fontWeight: "500" },
+  recordLine: { fontSize: 12, color: themed("#92400e", "#fcd34d") },
+  more: { fontSize: 11, color: themed("#a16207", "#fbbf24"), fontWeight: "500" },
   retryBtn: {
     marginTop: 2,
     alignSelf: "flex-start",
@@ -76,5 +77,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8
   },
-  retryText: { color: "#fff", fontWeight: "700", fontSize: 12 }
+  retryText: { color: "#fff", fontWeight: "600", fontSize: 12 }
 });

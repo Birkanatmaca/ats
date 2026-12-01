@@ -96,8 +96,8 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(34, 197, 94, 0.12)"
   },
   liveCopy: { flex: 1, gap: 2 },
-  liveTitle: { fontSize: 13, fontWeight: "900", color: colors.text },
-  liveMeta: { fontSize: 11, color: colors.textMuted, fontWeight: "700" },
+  liveTitle: { fontSize: 13, fontWeight: "700", color: colors.text },
+  liveMeta: { fontSize: 11, color: colors.textMuted, fontWeight: "600" },
   head: { flexDirection: "row", alignItems: "center", gap: 10 },
   iconWrap: {
     width: 36,
@@ -108,13 +108,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accentLight
   },
   copy: { flex: 1, gap: 2 },
-  title: { fontSize: 15, fontWeight: "800", color: colors.text },
+  title: { fontSize: 15, fontWeight: "600", color: colors.text },
   subtitle: { fontSize: 12, color: colors.textMuted },
-  warning: { fontSize: 18, fontWeight: "900", color: colors.textMuted },
+  warning: { fontSize: 18, fontWeight: "700", color: colors.textMuted },
   warningDanger: { color: colors.danger },
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
   rowCopy: { flex: 1, gap: 2 },
-  rowTitle: { fontSize: 13, fontWeight: "800", color: colors.text },
+  rowTitle: { fontSize: 13, fontWeight: "600", color: colors.text },
   rowMeta: { fontSize: 11, color: colors.textMuted },
-  rowCount: { fontSize: 12, fontWeight: "900", color: colors.accent }
+  rowCount: { fontSize: 12, fontWeight: "700", color: colors.accent }
 });

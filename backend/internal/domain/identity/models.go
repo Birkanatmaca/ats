@@ -15,6 +15,7 @@ const (
 	RoleTeacher     Role = "teacher"
 	RoleDriver      Role = "driver"
 	RoleGuardian    Role = "guardian"
+	RoleStudent     Role = "student"
 )
 
 type Principal struct {
@@ -26,9 +27,15 @@ type Principal struct {
 	MustChangePassword bool   `json:"mustChangePassword"`
 }
 
+// LoginPortalAdmin, platform yönetimi giriş kapısıdır (web: /securityadmin).
+const LoginPortalAdmin = "admin"
+
 type LoginInput struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
+	// Portal girişin yapıldığı kapıdır. Süper admin yalnızca "admin" kapısından,
+	// diğer tüm roller yalnızca okul kapısından (boş değer) giriş yapabilir.
+	Portal string `json:"portal,omitempty"`
 }
 
 type PasswordChangeInput struct {

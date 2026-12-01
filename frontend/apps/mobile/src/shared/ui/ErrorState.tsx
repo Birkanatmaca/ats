@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors } from "@/shared/theme/colors";
+import { themed } from "@/shared/theme/dynamic";
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
@@ -17,14 +18,14 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 
 const styles = StyleSheet.create({
   wrap: {
-    backgroundColor: "#fef2f2",
+    backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"),
     borderRadius: 14,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#fecaca",
+    borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)"),
     gap: 8
   },
-  title: { fontSize: 15, fontWeight: "700", color: colors.danger },
+  title: { fontSize: 15, fontWeight: "600", color: colors.danger },
   message: { fontSize: 13, color: colors.text },
   btn: {
     alignSelf: "flex-start",
@@ -33,5 +34,5 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 10
   },
-  btnText: { color: "#fff", fontWeight: "600", fontSize: 13 }
+  btnText: { color: "#fff", fontWeight: "500", fontSize: 13 }
 });

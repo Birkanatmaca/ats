@@ -1,33 +1,42 @@
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 import {
   ActivityIndicator,
   Image,
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  useColorScheme,
   View
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/shared/api/client";
 import { useAuth } from "@/shared/auth/AuthContext";
 import { resolveMobileShell, shellHref } from "@/shared/auth/roleRoutes";
-import { colors } from "@/shared/theme/colors";
+import { colors, radius } from "@/shared/theme/colors";
+import { themed } from "@/shared/theme/dynamic";
 import { platformShadow } from "@/shared/ui/platformShadow";
 
-const LOGO = require("../../assets/images/ogta-wordmark.png");
+const LOGO = require("../../assets/images/ogta-logo-light.png");
+
+/** Üst bölüm gradyanı: marka morunun tonları (koyu temada bir kademe derin). */
+const HEADER_LIGHT = ["#1e40af", "#1d4ed8", "#3b82f6"] as const;
+const HEADER_DARK = ["#2f3070", "#3d3e8f", "#1e40af"] as const;
 
 export default function LoginScreen() {
   const router = useRouter();
   const { signIn } = useAuth();
   const insets = useSafeAreaInsets();
+  const dark = useColorScheme() === "dark";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [focused, setFocused] = useState<"email" | "password" | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,14 +63,19 @@ export default function LoginScreen() {
     <View style={styles.screen}>
       <StatusBar style="light" />
 
-      <View style={[styles.backdrop, styles.backdropEvents]}>
-        <View style={styles.glowTopRight} />
-        <View style={styles.glowBottomLeft} />
-        <View style={styles.ring} />
-      </View>
+      {/* Mor üst bölüm: ekranın üst yarısını kaplar, form kartı üzerine biner. */}
+      <LinearGradient
+        colors={dark ? [...HEADER_DARK] : [...HEADER_LIGHT]}
+        end={{ x: 1, y: 1 }}
+        start={{ x: 0, y: 0 }}
+        style={styles.header}
+      >
+        <View style={styles.bubbleLarge} />
+        <View style={styles.bubbleSmall} />
+      </LinearGradient>
 
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
         style={[styles.root, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }]}
       >
         <ScrollView
@@ -69,22 +83,40 @@ export default function LoginScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          <View style={styles.intro}>
+            {/* Logo kendi renkleriyle, her temada beyaz bir rozetin içinde durur. */}
+            <View
+              style={[
+                styles.logoBadge,
+                platformShadow("0 10px 24px rgba(30,27,75,0.22)", {
+                  shadowColor: "#1e1b4b",
+                  shadowOffset: { width: 0, height: 10 },
+                  shadowOpacity: 0.22,
+                  shadowRadius: 20,
+                  elevation: 6
+                })
+              ]}
+            >
+              <Image accessibilityLabel="OGTA" resizeMode="contain" source={LOGO} style={styles.logo} />
+            </View>
+            <Text accessibilityRole="header" style={styles.introTitle}>
+              Hoş geldiniz
+            </Text>
+            <Text style={styles.introHint}>Okulunuzun verdiği hesapla giriş yapın.</Text>
+          </View>
+
           <View
             style={[
               styles.card,
-              platformShadow("0 20px 32px rgba(0,0,0,0.22)", {
-                shadowColor: "#000",
-                shadowOffset: { width: 0, height: 20 },
-                shadowOpacity: 0.22,
-                shadowRadius: 32,
-                elevation: 12
+              platformShadow("0 16px 36px rgba(30,27,75,0.14)", {
+                shadowColor: "#1e1b4b",
+                shadowOffset: { width: 0, height: 14 },
+                shadowOpacity: 0.14,
+                shadowRadius: 28,
+                elevation: 8
               })
             ]}
           >
-            <View style={styles.logoWrap}>
-              <Image accessibilityLabel="OGTA" resizeMode="contain" source={LOGO} style={styles.logo} />
-            </View>
-
             {error ? <Text style={styles.error}>{error}</Text> : null}
 
             <View style={styles.field}>
@@ -93,10 +125,12 @@ export default function LoginScreen() {
                 autoCapitalize="none"
                 autoComplete="email"
                 keyboardType="email-address"
+                onBlur={() => setFocused(null)}
                 onChangeText={setEmail}
+                onFocus={() => setFocused("email")}
                 placeholder="ornek@kurum.com"
-                placeholderTextColor="#94a3b8"
-                style={styles.input}
+                placeholderTextColor={colors.textMuted}
+                style={[styles.input, focused === "email" && styles.inputFocused]}
                 value={email}
               />
             </View>
@@ -105,35 +139,28 @@ export default function LoginScreen() {
               <Text style={styles.label}>Şifre</Text>
               <TextInput
                 autoComplete="password"
+                onBlur={() => setFocused(null)}
                 onChangeText={setPassword}
+                onFocus={() => setFocused("password")}
                 placeholder="••••••••"
-                placeholderTextColor="#94a3b8"
+                placeholderTextColor={colors.textMuted}
                 secureTextEntry
-                style={styles.input}
+                style={[styles.input, focused === "password" && styles.inputFocused]}
                 value={password}
               />
             </View>
 
-            <Pressable accessibilityRole="button" onPress={() => router.push("/(auth)/forgot-password")} style={styles.forgotLink}>
-              <Text style={styles.forgotText}>Şifremi unuttum</Text>
-            </Pressable>
-
             <Pressable
+              accessibilityRole="button"
               disabled={loading}
               onPress={() => void submit()}
-              style={[
-                styles.btn,
-                loading && styles.btnDisabled,
-                platformShadow("0 8px 16px rgba(90,143,201,0.32)", {
-                  shadowColor: colors.accent,
-                  shadowOffset: { width: 0, height: 8 },
-                  shadowOpacity: 0.35,
-                  shadowRadius: 16,
-                  elevation: 6
-                })
-              ]}
+              style={({ pressed }) => [styles.btn, pressed && styles.btnPressed, loading && styles.btnDisabled]}
             >
               {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnText}>Giriş yap</Text>}
+            </Pressable>
+
+            <Pressable accessibilityRole="button" onPress={() => router.push("/(auth)/forgot-password")} style={styles.forgotLink}>
+              <Text style={styles.forgotText}>Şifremi unuttum</Text>
             </Pressable>
           </View>
         </ScrollView>
@@ -142,109 +169,136 @@ export default function LoginScreen() {
   );
 }
 
+/** Form kartı: koyu temada zeminle aynı mor aileden bir ton. */
+const CARD = themed("#ffffff", "#232238");
+
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.primary
+    // Alt bölüm: morun çok açık tonu (koyu temada mora çalan koyu zemin).
+    backgroundColor: themed("#f3f2fb", "#17162a")
   },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
+  header: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: "52%",
+    borderBottomLeftRadius: 40,
+    borderBottomRightRadius: 40,
     overflow: "hidden"
   },
-  backdropEvents: {
-    pointerEvents: "none"
-  },
-  glowTopRight: {
+  bubbleLarge: {
     position: "absolute",
-    top: -80,
+    top: -70,
     right: -60,
-    width: 260,
-    height: 260,
+    width: 230,
+    height: 230,
     borderRadius: 999,
-    backgroundColor: colors.accentWarm,
-    opacity: 0.42
+    backgroundColor: "rgba(255,255,255,0.10)"
   },
-  glowBottomLeft: {
+  bubbleSmall: {
     position: "absolute",
-    bottom: -100,
-    left: -70,
-    width: 300,
-    height: 300,
-    borderRadius: 999,
-    backgroundColor: colors.accentSoft,
-    opacity: 0.24
-  },
-  ring: {
-    position: "absolute",
-    top: "18%",
+    bottom: 60,
     left: -40,
-    width: 140,
-    height: 140,
+    width: 130,
+    height: 130,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)"
+    backgroundColor: "rgba(255,255,255,0.07)"
   },
   root: {
     flex: 1
   },
+  // Tablette form ortada, telefon genişliğinde kalır.
   scroll: {
     flexGrow: 1,
     justifyContent: "center",
-    paddingHorizontal: 22,
-    gap: 20
+    alignSelf: "center",
+    width: "100%",
+    maxWidth: 480,
+    paddingHorizontal: 20,
+    gap: 26
   },
-  card: {
-    backgroundColor: "#ffffff",
-    borderRadius: 28,
-    paddingHorizontal: 24,
-    paddingTop: 32,
-    paddingBottom: 28,
-    gap: 16
-  },
-  logoWrap: {
+  intro: {
     alignItems: "center",
-    marginBottom: 4
+    gap: 6
+  },
+  logoBadge: {
+    backgroundColor: "#ffffff",
+    borderRadius: 20,
+    paddingHorizontal: 22,
+    paddingVertical: 14,
+    marginBottom: 14
   },
   logo: {
-    width: 172,
-    height: 54
+    width: 156,
+    height: 48
+  },
+  introTitle: {
+    fontSize: 26,
+    fontWeight: "600",
+    color: "#ffffff",
+    letterSpacing: -0.4
+  },
+  introHint: {
+    fontSize: 15,
+    lineHeight: 21,
+    color: "#dcdffb",
+    textAlign: "center"
+  },
+  card: {
+    width: "100%",
+    maxWidth: 420,
+    alignSelf: "center",
+    backgroundColor: CARD,
+    borderRadius: radius.xl,
+    paddingHorizontal: 22,
+    paddingTop: 24,
+    paddingBottom: 12,
+    gap: 16
   },
   field: {
     gap: 6
   },
   label: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#64748b",
-    letterSpacing: 0.4,
-    textTransform: "uppercase"
+    fontSize: 13,
+    fontWeight: "500",
+    color: colors.textSecondary
   },
   input: {
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.border,
-    borderRadius: 14,
+    borderRadius: radius.md,
+    minHeight: 52,
     paddingHorizontal: 16,
     paddingVertical: 14,
     fontSize: 16,
     color: colors.text,
-    backgroundColor: colors.background
+    backgroundColor: themed("#f8f8fd", "#1a1930")
+  },
+  inputFocused: {
+    borderColor: colors.accent,
+    backgroundColor: CARD
   },
   btn: {
-    marginTop: 4,
-    backgroundColor: colors.accent,
-    borderRadius: 14,
+    marginTop: 6,
+    backgroundColor: colors.primary,
+    borderRadius: radius.md,
+    minHeight: 54,
     paddingVertical: 16,
-    alignItems: "center"
+    alignItems: "center",
+    justifyContent: "center"
   },
+  btnPressed: { backgroundColor: colors.primaryDark },
   btnDisabled: { opacity: 0.75 },
-  btnText: { color: "#fff", fontWeight: "700", fontSize: 16, letterSpacing: 0.2 },
-  forgotLink: { alignSelf: "center", paddingVertical: 2 },
-  forgotText: { color: colors.accent, fontSize: 14, fontWeight: "600" },
+  btnText: { color: "#fff", fontWeight: "600", fontSize: 16, letterSpacing: 0.2 },
+  forgotLink: { alignSelf: "center", minHeight: 44, justifyContent: "center" },
+  forgotText: { color: colors.primaryText, fontSize: 14, fontWeight: "500" },
   error: {
     color: colors.danger,
     fontSize: 13,
     textAlign: "center",
-    backgroundColor: "#fef2f2",
+    backgroundColor: colors.dangerSoft,
     borderRadius: 10,
     paddingVertical: 10,
     paddingHorizontal: 12,

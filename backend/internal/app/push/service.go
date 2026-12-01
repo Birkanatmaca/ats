@@ -111,7 +111,7 @@ func (s *Service) UpdatePreferences(ctx context.Context, tenantID, userID string
 
 func (s *Service) SendTest(ctx context.Context, tenantID, userID, title, body string) error {
 	if strings.TrimSpace(title) == "" {
-		title = "OGTAŞIS test bildirimi"
+		title = "OGTA test bildirimi"
 	}
 	if strings.TrimSpace(body) == "" {
 		body = "Push altyapısı çalışıyor."

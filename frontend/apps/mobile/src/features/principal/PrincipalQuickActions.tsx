@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "600",
     color: colors.text,
     letterSpacing: -0.2
   },
@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   tileLabel: {
     flex: 1,
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: "500",
     color: colors.text
   }
 });

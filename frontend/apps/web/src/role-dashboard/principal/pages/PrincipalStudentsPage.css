@@ -1,11 +1,11 @@
 /* Müdür — Öğrenciler. Yalnızca bu sayfa + öğrenci form/import modalları. */
 
 .admin-shell.principal-console .students-workspace {
-  --sa-bg: #f4f7fb;
-  --sa-muted: #64748b;
-  --sa-ink: #0f172a;
-  --sa-accent: #2563eb;
-  color: #0f172a;
+  --sa-bg: var(--sf-f5f5f5);
+  --sa-muted: var(--tx-616161);
+  --sa-ink: var(--tx-242424);
+  --sa-accent: #5b5fc7;
+  color: var(--tx-242424);
 }
 
 .psc {
@@ -22,36 +22,36 @@
   justify-content: space-between;
   gap: 20px;
   padding: 22px 22px 20px;
-  border: 1px solid #dbe7f3;
+  border: 1px solid var(--sf-dbdbdb);
   border-radius: 20px;
   background:
     radial-gradient(480px 170px at 100% -12%, rgba(14, 165, 233, 0.12), transparent 60%),
-    radial-gradient(280px 140px at 0% 120%, rgba(37, 99, 235, 0.1), transparent 58%),
-    linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    radial-gradient(280px 140px at 0% 120%, rgba(91, 95, 199, 0.1), transparent 58%),
+    linear-gradient(180deg, var(--sf-ffffff) 0%, var(--sf-fafafa) 100%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 .psc-kicker {
   margin: 0 0 6px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #2563eb;
+  color: var(--tx-5b5fc7);
 }
 
 .psc-hero h1 {
   margin: 0;
   font-size: clamp(1.45rem, 2.4vw, 1.85rem);
-  font-weight: 750;
-  letter-spacing: -0.04em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   line-height: 1.15;
 }
 
 .psc-hero p {
   margin: 8px 0 0;
   max-width: 48ch;
-  color: #64748b;
+  color: var(--tx-616161);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -72,30 +72,30 @@
   border-radius: 12px;
   font: inherit;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .psc-add {
   border: 0;
-  background: #0f172a;
+  background: #242424;
   color: #fff;
 }
 
 .psc-add:hover {
-  background: #1e293b;
+  background: #2e2e2e;
 }
 
 .psc-import {
-  border: 1px solid #e2e8f0;
-  background: #fff;
-  color: #0f172a;
+  border: 1px solid var(--sf-e0e0e0);
+  background: var(--sf-ffffff);
+  color: var(--tx-242424);
 }
 
 .psc-import:hover {
-  border-color: #bfdbfe;
-  background: #eff6ff;
+  border-color: var(--sf-c5cbfa);
+  background: var(--sf-e8ebfa);
 }
 
 .psc-kpi-grid {
@@ -107,10 +107,10 @@
 .psc-kpi {
   min-width: 0;
   padding: 16px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--sf-e0e0e0);
   border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  background: var(--sf-ffffff);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 .psc-kpi-icon {
@@ -120,47 +120,47 @@
   margin-bottom: 12px;
   place-items: center;
   border-radius: 11px;
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--sf-e8ebfa);
+  color: var(--tx-5b5fc7);
 }
 
 .psc-kpi-icon--green {
-  background: #ecfdf5;
-  color: #047857;
+  background: var(--sf-ecfdf5);
+  color: var(--tx-047857);
 }
 
 .psc-kpi-icon--rose {
-  background: #fff1f2;
-  color: #be123c;
+  background: var(--sf-fff1f2);
+  color: var(--tx-be123c);
 }
 
 .psc-kpi-icon--violet {
-  background: #f5f3ff;
-  color: #6d28d9;
+  background: var(--sf-fdf2f9);
+  color: var(--tx-be2e8a);
 }
 
 .psc-kpi span {
   display: block;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #64748b;
+  color: var(--tx-616161);
 }
 
 .psc-kpi strong {
   display: block;
   margin-top: 4px;
   font-size: 1.5rem;
-  font-weight: 750;
-  letter-spacing: -0.04em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   line-height: 1.1;
 }
 
 .psc-kpi small {
   display: block;
   margin-top: 6px;
-  color: #64748b;
+  color: var(--tx-616161);
   font-size: 12px;
   line-height: 1.35;
 }
@@ -168,10 +168,10 @@
 .psc-card {
   min-width: 0;
   overflow: hidden;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--sf-e0e0e0);
   border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  background: var(--sf-ffffff);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 .psc-toolbar {
@@ -180,7 +180,7 @@
   align-items: center;
   gap: 10px;
   padding: 14px 16px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--sf-f0f0f0);
 }
 
 .psc-search {
@@ -191,14 +191,14 @@
   min-width: 180px;
   min-height: 38px;
   padding: 0 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--sf-e0e0e0);
   border-radius: 12px;
-  background: #f8fafc;
+  background: var(--sf-fafafa);
 }
 
 .psc-search svg {
   flex-shrink: 0;
-  color: #94a3b8;
+  color: var(--tx-8a8a8a);
 }
 
 .psc-search input {
@@ -206,7 +206,7 @@
   min-width: 0;
   border: 0;
   background: transparent;
-  color: #0f172a;
+  color: var(--tx-242424);
   font: inherit;
   font-size: 13px;
   outline: none;
@@ -216,10 +216,10 @@
   min-height: 38px;
   min-width: 150px;
   padding: 0 10px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--sf-e0e0e0);
   border-radius: 12px;
-  background: #fff;
-  color: #0f172a;
+  background: var(--sf-ffffff);
+  color: var(--tx-242424);
   font: inherit;
   font-size: 13px;
 }
@@ -227,32 +227,32 @@
 .psc-chip {
   min-height: 38px;
   padding: 0 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--sf-e0e0e0);
   border-radius: 999px;
-  background: #fff;
-  color: #334155;
+  background: var(--sf-ffffff);
+  color: var(--tx-424242);
   font: inherit;
   font-size: 12.5px;
-  font-weight: 650;
+  font-weight: 500;
   cursor: pointer;
 }
 
 .psc-chip:hover {
-  border-color: #bfdbfe;
-  background: #eff6ff;
+  border-color: var(--sf-c5cbfa);
+  background: var(--sf-e8ebfa);
 }
 
 .psc-chip.is-active {
   border-color: #e11d48;
-  background: #fff1f2;
-  color: #be123c;
+  background: var(--sf-fff1f2);
+  color: var(--tx-be123c);
 }
 
 .psc-count {
   margin-left: auto;
-  color: #64748b;
+  color: var(--tx-616161);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -270,22 +270,22 @@
 .psc-table td {
   padding: 13px 16px;
   text-align: left;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--sf-f0f0f0);
   vertical-align: middle;
   font-size: 13px;
 }
 
 .psc-table th {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #64748b;
-  background: #f8fafc;
+  color: var(--tx-616161);
+  background: var(--sf-fafafa);
 }
 
 .psc-table tbody tr:hover {
-  background: #f8fafc;
+  background: var(--sf-fafafa);
 }
 
 .psc-table tbody tr:last-child td {
@@ -302,7 +302,7 @@
 }
 
 .psc-person:hover strong {
-  color: #1d4ed8;
+  color: var(--tx-4f52b2);
 }
 
 .psc-avatar {
@@ -312,10 +312,10 @@
   flex-shrink: 0;
   place-items: center;
   border-radius: 12px;
-  background: #ecfeff;
-  color: #0f766e;
+  background: var(--sf-ecfeff);
+  color: var(--tx-0f766e);
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 600;
 }
 
 .psc-person strong,
@@ -328,13 +328,13 @@
 .psc-person strong,
 .psc-meta strong {
   font-size: 13.5px;
-  font-weight: 650;
+  font-weight: 500;
 }
 
 .psc-person small,
 .psc-meta small {
   margin-top: 2px;
-  color: #64748b;
+  color: var(--tx-616161);
   font-size: 12px;
 }
 
@@ -346,19 +346,19 @@
   padding: 0 8px;
   border-radius: 999px;
   font-size: 11.5px;
-  font-weight: 650;
+  font-weight: 500;
 }
 
 .psc-status--ok {
-  color: #047857;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
+  color: var(--tx-047857);
+  background: var(--sf-ecfdf5);
+  border: 1px solid var(--sf-a7f3d0);
 }
 
 .psc-status--off {
-  color: #be123c;
-  background: #fff1f2;
-  border: 1px solid #fecdd3;
+  color: var(--tx-be123c);
+  background: var(--sf-fff1f2);
+  border: 1px solid var(--sf-fecdd3);
 }
 
 .psc-actions {
@@ -372,36 +372,36 @@
   width: 34px;
   height: 34px;
   place-items: center;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--sf-e0e0e0);
   border-radius: 10px;
-  background: #fff;
-  color: #475569;
+  background: var(--sf-ffffff);
+  color: var(--tx-525252);
   cursor: pointer;
 }
 
 .psc-icon-btn:hover {
-  border-color: #bfdbfe;
-  background: #eff6ff;
-  color: #1d4ed8;
+  border-color: var(--sf-c5cbfa);
+  background: var(--sf-e8ebfa);
+  color: var(--tx-4f52b2);
 }
 
 .psc-icon-btn--danger:hover {
-  border-color: #fecdd3;
-  background: #fff1f2;
-  color: #be123c;
+  border-color: var(--sf-fecdd3);
+  background: var(--sf-fff1f2);
+  color: var(--tx-be123c);
 }
 
 .psc-empty {
   margin: 0;
   padding: 36px 20px;
-  color: #64748b;
+  color: var(--tx-616161);
   font-size: 13px;
   text-align: center;
 }
 
 .psc .principal-table-pagination {
   padding: 12px 16px 14px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--sf-f0f0f0);
 }
 
 @media (max-width: 1100px) {
@@ -461,9 +461,9 @@
   justify-items: center;
   gap: 7px;
   padding: 18px;
-  border: 1px dashed rgba(45, 127, 199, 0.38);
+  border: 1px dashed rgba(91, 95, 199, 0.38);
   border-radius: 14px;
-  background: #f8fbff;
+  background: var(--sf-fafafa);
   cursor: pointer;
   text-align: center;
 }
@@ -478,19 +478,19 @@
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  color: #2563eb;
-  background: rgba(37, 99, 235, 0.1);
+  color: var(--tx-5b5fc7);
+  background: rgba(91, 95, 199, 0.1);
 }
 
 .principal-student-import-drop strong {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .principal-student-import-drop small,
 .principal-student-import-format {
   font-size: 11px;
-  color: #64748b;
+  color: var(--tx-616161);
 }
 
 .principal-student-import-format {
@@ -513,27 +513,27 @@
   padding: 3px 7px;
   border-radius: 999px;
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .principal-student-import-stat--valid,
 .principal-student-import-row-status--valid,
 .principal-student-import-row-status--imported {
-  color: #047857;
+  color: var(--tx-047857);
   background: rgba(16, 185, 129, 0.16);
 }
 
 .principal-student-import-stat--duplicate,
 .principal-student-import-row-status--duplicate,
 .principal-student-import-row-status--warning {
-  color: #92400e;
+  color: var(--tx-92400e);
   background: rgba(245, 158, 11, 0.16);
 }
 
 .principal-student-import-stat--invalid,
 .principal-student-import-row-status--invalid,
 .principal-student-import-row-status--error {
-  color: #b91c1c;
+  color: var(--tx-b91c1c);
   background: rgba(244, 63, 94, 0.14);
 }
 
@@ -552,24 +552,24 @@
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #64748b;
+  color: var(--tx-616161);
 }
 
 .principal-student-import-commit-summary {
   padding: 12px 14px;
   border-radius: 10px;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
+  background: var(--sf-ecfdf5);
+  border: 1px solid var(--sf-a7f3d0);
   font-size: 13px;
 }
 
 .principal-modal-success {
   margin: 0;
   padding: 9px 10px;
-  border: 1px solid #bbf7d0;
+  border: 1px solid var(--sf-bbf7d0);
   border-radius: 10px;
-  color: #047857;
-  background: #ecfdf5;
+  color: var(--tx-047857);
+  background: var(--sf-ecfdf5);
   font-size: 12px;
 }
 

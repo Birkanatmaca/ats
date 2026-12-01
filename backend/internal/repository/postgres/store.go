@@ -1477,6 +1477,8 @@ func normalizeInstitutionRole(value string) string {
 		return "guardian"
 	case "driver":
 		return "driver"
+	case "student":
+		return "student"
 	default:
 		return ""
 	}
@@ -1500,6 +1502,7 @@ func roleName(code string) string {
 		"teacher":     "Öğretmen",
 		"guardian":    "Veli",
 		"driver":      "Şoför",
+		"student":     "Öğrenci",
 		"super_admin": "Süper Admin",
 	}
 	if label, ok := labels[code]; ok {

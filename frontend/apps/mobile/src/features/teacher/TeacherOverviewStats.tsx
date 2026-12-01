@@ -1,3 +1,4 @@
+import { useResponsiveLayout } from "@/shared/ui/useResponsiveLayout";
 import { BookOpen, CalendarDays, ClipboardCheck, Users, type LucideIcon } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 import { colors } from "@/shared/theme/colors";
@@ -35,7 +36,7 @@ function buildKpis(data: TeacherOverviewStatsData): KpiConfig[] {
       label: "Aktif sınıf",
       value: data.activeClassLabel,
       icon: Users,
-      accent: "#2563eb",
+      accent: "#0284c7",
       hint: data.todayLessonCount > 0 ? "Programdan" : "Ders yok"
     },
     {
@@ -43,7 +44,7 @@ function buildKpis(data: TeacherOverviewStatsData): KpiConfig[] {
       label: "Yoklama bekleyen",
       value: String(data.pendingAttendance),
       icon: ClipboardCheck,
-      accent: data.pendingAttendance > 0 ? colors.danger : "#64748b",
+      accent: data.pendingAttendance > 0 ? colors.danger : "#5b6480",
       valueColor: data.pendingAttendance > 0 ? colors.danger : colors.text,
       hint: data.attendanceTotal > 0 ? `${data.attendanceTotal} öğrenci` : "Oturum kapalı"
     },
@@ -52,17 +53,18 @@ function buildKpis(data: TeacherOverviewStatsData): KpiConfig[] {
       label: "Gözlem",
       value: String(data.observationCount),
       icon: BookOpen,
-      accent: "#7c3aed",
+      accent: "#1d4ed8",
       hint: `${data.studentScopeCount} öğrenci kapsamı`
     }
   ];
 }
 
 function KpiCard({ item }: { item: KpiConfig }) {
+  const { isTablet } = useResponsiveLayout();
   const Icon = item.icon;
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, isTablet && styles.cardTablet]}>
       <View style={styles.top}>
         <Icon color={item.accent} size={16} strokeWidth={2} />
         <Text numberOfLines={1} style={styles.label}>
@@ -89,6 +91,7 @@ export function TeacherOverviewStats({ data }: { data: TeacherOverviewStatsData 
 
 const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  cardTablet: { width: "23%" },
   card: {
     width: "48.5%",
     flexGrow: 1,
@@ -102,7 +105,7 @@ const styles = StyleSheet.create({
     minHeight: 76
   },
   top: { flexDirection: "row", alignItems: "center", gap: 6 },
-  label: { flex: 1, fontSize: 11, fontWeight: "600", color: colors.textMuted },
-  value: { fontSize: 20, fontWeight: "700", color: colors.text, letterSpacing: -0.4, lineHeight: 24 },
-  hint: { fontSize: 10, fontWeight: "600", color: colors.textMuted }
+  label: { flex: 1, fontSize: 11, fontWeight: "500", color: colors.textMuted },
+  value: { fontSize: 20, fontWeight: "600", color: colors.text, letterSpacing: -0.4, lineHeight: 24 },
+  hint: { fontSize: 10, fontWeight: "500", color: colors.textMuted }
 });

@@ -4,17 +4,18 @@ import { colors } from "@/shared/theme/colors";
 import { platformShadow } from "@/shared/ui/platformShadow";
 import { SCHEDULE_TIME_SLOTS, SCHOOL_WEEK_DAYS, weekdayLabel } from "@/shared/utils/lessonSchedule";
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { themed } from "@/shared/theme/dynamic";
 
 const SUBJECT_TONES: Record<string, { bg: string; border: string; text: string }> = {
-  matematik: { bg: "#eff6ff", border: "#93c5fd", text: "#1d4ed8" },
-  turkce: { bg: "#fdf2f8", border: "#f9a8d4", text: "#be185d" },
-  fen: { bg: "#ecfdf5", border: "#6ee7b7", text: "#047857" },
-  ingilizce: { bg: "#faf5ff", border: "#c4b5fd", text: "#6d28d9" },
-  sosyal: { bg: "#fff7ed", border: "#fdba74", text: "#c2410c" },
-  beden: { bg: "#f0fdf4", border: "#86efac", text: "#15803d" },
-  muzik: { bg: "#fefce8", border: "#fde047", text: "#a16207" },
-  gorsel: { bg: "#fdf4ff", border: "#e9d5ff", text: "#7e22ce" },
-  din: { bg: "#f8fafc", border: "#cbd5e1", text: "#334155" }
+  matematik: { bg: themed("#f0f9ff", "rgba(14, 165, 233, 0.14)"), border: "#7dd3fc", text: themed("#0369a1", "#7dd3fc") },
+  turkce: { bg: "#fdf2f8", border: "#f9a8d4", text: themed("#be185d", "#f5b5dc") },
+  fen: { bg: themed("#ecfdf5", "rgba(16, 185, 129, 0.14)"), border: "#6ee7b7", text: themed("#047857", "#6ee7b7") },
+  ingilizce: { bg: themed("#f1f5ff", "#1c2a4a"), border: themed("#aab1fa", "#1e40af"), text: themed("#1e40af", "#9dbcff") },
+  sosyal: { bg: themed("#fff7ed", "rgba(245, 158, 11, 0.14)"), border: "#fdba74", text: themed("#c2410c", "#fdba74") },
+  beden: { bg: themed("#f0fdf4", "rgba(16, 185, 129, 0.14)"), border: themed("#86efac", "rgba(16, 185, 129, 0.4)"), text: themed("#15803d", "#86efac") },
+  muzik: { bg: "#fefce8", border: "#fde047", text: themed("#a16207", "#fbbf24") },
+  gorsel: { bg: themed("#f1f5ff", "#1c2a4a"), border: themed("#bfd3ff", "#1e40af"), text: themed("#1e40af", "#9dbcff") },
+  din: { bg: themed("#f9fafc", "#1c2536"), border: themed("#cfd6e4", "#46506a"), text: themed("#424242", "#d6d6d6") }
 };
 
 function subjectTone(subjectName: string) {
@@ -172,7 +173,7 @@ export function PrincipalScheduleCalendar({
       )}
 
       {(viewMode === "class" ? selectedSection : selectedTeacher) ? (
-        <View style={[styles.calendarCard, platformShadow("0 10px 24px rgba(28,53,87,0.08)", { elevation: 3 })]}>
+        <View style={[styles.calendarCard, platformShadow("0 10px 24px rgba(29, 78, 216,0.08)", { elevation: 3 })]}>
           <View style={styles.calendarHead}>
             {viewMode === "class" && selectedSection ? (
               <>
@@ -279,11 +280,11 @@ export function PrincipalScheduleCalendar({
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
   selectorHead: { gap: 4 },
-  selectorTitle: { fontSize: 15, fontWeight: "800", color: colors.text },
+  selectorTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
   selectorHint: { fontSize: 12, color: colors.textMuted },
   viewToggle: { flexDirection: "row", alignItems: "center", gap: 8 },
-  viewToggleLabel: { fontSize: 11, fontWeight: "700", color: colors.textMuted, textTransform: "uppercase" },
-  viewToggleValue: { fontSize: 12, fontWeight: "800", color: colors.accent },
+  viewToggleLabel: { fontSize: 11, fontWeight: "600", color: colors.textMuted, textTransform: "uppercase" },
+  viewToggleValue: { fontSize: 12, fontWeight: "600", color: colors.accent },
   sectionRow: { gap: 8, paddingRight: 8 },
   sectionChip: {
     width: 108,
@@ -299,8 +300,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4
   },
-  sectionBadgeText: { fontSize: 12, fontWeight: "800" },
-  sectionChipLabel: { fontSize: 13, fontWeight: "700", color: colors.text },
+  sectionBadgeText: { fontSize: 12, fontWeight: "600" },
+  sectionChipLabel: { fontSize: 13, fontWeight: "600", color: colors.text },
   calendarCard: {
     backgroundColor: colors.surface,
     borderRadius: 18,
@@ -311,10 +312,10 @@ const styles = StyleSheet.create({
   },
   calendarHead: { flexDirection: "row", alignItems: "center", gap: 10 },
   calendarBadge: { borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 },
-  calendarBadgeText: { fontSize: 14, fontWeight: "800" },
+  calendarBadgeText: { fontSize: 14, fontWeight: "600" },
   calendarHeadCopy: { flex: 1, gap: 2 },
-  calendarTitle: { fontSize: 16, fontWeight: "800", color: colors.text },
-  calendarMeta: { fontSize: 12, color: colors.textMuted, fontWeight: "600" },
+  calendarTitle: { fontSize: 16, fontWeight: "600", color: colors.text },
+  calendarMeta: { fontSize: 12, color: colors.textMuted, fontWeight: "500" },
   gridScroll: { paddingBottom: 4 },
   grid: { gap: 6 },
   gridRow: { flexDirection: "row", gap: 6 },
@@ -323,26 +324,26 @@ const styles = StyleSheet.create({
     minHeight: 44,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#f8fafc",
+    backgroundColor: themed("#f9fafc", "#1c2536"),
     borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.border
   },
   timeHeadCell: {},
-  cornerText: { fontSize: 11, fontWeight: "700", color: colors.textMuted },
-  timeHeadLabel: { fontSize: 12, fontWeight: "800", color: colors.text },
-  timeHeadMeta: { fontSize: 10, color: colors.textMuted, fontWeight: "600" },
+  cornerText: { fontSize: 11, fontWeight: "600", color: colors.textMuted },
+  timeHeadLabel: { fontSize: 12, fontWeight: "600", color: colors.text },
+  timeHeadMeta: { fontSize: 10, color: colors.textMuted, fontWeight: "500" },
   dayCell: {
     justifyContent: "center",
     paddingHorizontal: 6,
-    backgroundColor: "#f8fafc",
+    backgroundColor: themed("#f9fafc", "#1c2536"),
     borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.border
   },
   stickyDay: { alignItems: "flex-start" },
-  dayShort: { fontSize: 13, fontWeight: "800", color: colors.text },
-  dayFull: { fontSize: 9, color: colors.textMuted, fontWeight: "600" },
+  dayShort: { fontSize: 13, fontWeight: "600", color: colors.text },
+  dayFull: { fontSize: 9, color: colors.textMuted, fontWeight: "500" },
   slotCell: {
     borderRadius: 12,
     borderWidth: 1.5,
@@ -351,16 +352,16 @@ const styles = StyleSheet.create({
     gap: 2
   },
   slotCellEmpty: {
-    backgroundColor: "#fafafa",
-    borderColor: "#eef2f7",
+    backgroundColor: themed("#f9fafc", "#1c2536"),
+    borderColor: themed("#ebebeb", "#222c40"),
     borderStyle: "dashed"
   },
   slotCellPressed: { opacity: 0.88 },
   slotCellEditable: { borderWidth: 2 },
-  slotSubject: { fontSize: 11, fontWeight: "800", lineHeight: 14 },
-  slotTeacher: { fontSize: 10, color: colors.textMuted, fontWeight: "600" },
-  slotRoom: { fontSize: 9, color: colors.accent, fontWeight: "700" },
-  slotEmptyText: { textAlign: "center", color: "#cbd5e1", fontSize: 16, fontWeight: "700" },
+  slotSubject: { fontSize: 11, fontWeight: "600", lineHeight: 14 },
+  slotTeacher: { fontSize: 10, color: colors.textMuted, fontWeight: "500" },
+  slotRoom: { fontSize: 9, color: colors.accent, fontWeight: "600" },
+  slotEmptyText: { textAlign: "center", color: "#cfd6e4", fontSize: 16, fontWeight: "600" },
   calendarFootnote: { fontSize: 11, color: colors.textMuted, lineHeight: 16 },
   emptyCard: {
     alignItems: "center",
@@ -371,6 +372,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border
   },
-  emptyTitle: { fontSize: 15, fontWeight: "700", color: colors.text },
+  emptyTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
   emptyHint: { fontSize: 13, color: colors.textMuted, textAlign: "center", lineHeight: 18 }
 });

@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { colors } from "@/shared/theme/colors";
 import { BottomSheet } from "@/shared/ui/BottomSheet";
 import { supportTicketTypes } from "@/shared/utils/labels";
+import { themed } from "@/shared/theme/dynamic";
 
 type Props = {
   visible: boolean;
@@ -63,7 +64,7 @@ export function SupportCreateSheet({ visible, saving, error, onClose, onSubmit }
       }
       headerAccessory={
         <View style={styles.headerIcon}>
-          <HelpCircle color="#0d9488" size={22} strokeWidth={2.2} />
+          <HelpCircle color={themed("#0d9488", "#5eead4")} size={22} strokeWidth={2.2} />
         </View>
       }
       onClose={onClose}
@@ -137,28 +138,28 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 18,
-    backgroundColor: "#f0fdfa",
+    backgroundColor: themed("#f0fdfa", "rgba(16, 185, 129, 0.14)"),
     alignItems: "center",
     justifyContent: "center"
   },
   errorCard: {
-    backgroundColor: "#fef2f2",
+    backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"),
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#fecaca",
+    borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)"),
     padding: 12
   },
-  errorText: { fontSize: 13, color: colors.danger, fontWeight: "700" },
+  errorText: { fontSize: 13, color: colors.danger, fontWeight: "600" },
   noteCard: {
-    backgroundColor: "#f0fdfa",
+    backgroundColor: themed("#f0fdfa", "rgba(16, 185, 129, 0.14)"),
     borderRadius: 16,
     borderWidth: 1,
     borderColor: "#99f6e4",
     padding: 14,
     gap: 6
   },
-  noteTitle: { fontSize: 13, fontWeight: "800", color: "#115e59" },
-  noteText: { fontSize: 13, lineHeight: 19, color: "#0f766e", fontWeight: "500" },
+  noteTitle: { fontSize: 13, fontWeight: "600", color: "#115e59" },
+  noteText: { fontSize: 13, lineHeight: 19, color: themed("#0f766e", "#5eead4"), fontWeight: "400" },
   formSection: {
     backgroundColor: colors.background,
     borderRadius: 18,
@@ -169,7 +170,7 @@ const styles = StyleSheet.create({
   },
   formSectionTitle: {
     fontSize: 13,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.primaryLight,
     letterSpacing: 0.2
   },
@@ -182,11 +183,11 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: colors.border
   },
-  typeChipActive: { backgroundColor: "#f0fdfa", borderColor: "#0d9488" },
-  typeChipText: { fontSize: 13, fontWeight: "700", color: colors.text },
-  typeChipTextActive: { color: "#0f766e" },
+  typeChipActive: { backgroundColor: themed("#f0fdfa", "rgba(16, 185, 129, 0.14)"), borderColor: "#0d9488" },
+  typeChipText: { fontSize: 13, fontWeight: "600", color: colors.text },
+  typeChipTextActive: { color: themed("#0f766e", "#5eead4") },
   field: { gap: 6 },
-  fieldLabel: { fontSize: 12, fontWeight: "700", color: colors.textMuted, letterSpacing: 0.2 },
+  fieldLabel: { fontSize: 12, fontWeight: "600", color: colors.textMuted, letterSpacing: 0.2 },
   input: {
     borderWidth: 1,
     borderColor: colors.border,
@@ -208,7 +209,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border
   },
-  secondaryBtnText: { fontSize: 15, fontWeight: "800", color: colors.text },
+  secondaryBtnText: { fontSize: 15, fontWeight: "600", color: colors.text },
   primaryBtn: {
     flex: 1,
     borderRadius: 14,
@@ -217,6 +218,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#0d9488"
   },
   primaryBtnDisabled: { opacity: 0.55 },
-  primaryBtnText: { fontSize: 15, fontWeight: "800", color: "#fff" },
+  primaryBtnText: { fontSize: 15, fontWeight: "600", color: "#fff" },
   btnPressed: { opacity: 0.9 }
 });

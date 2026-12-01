@@ -10,6 +10,7 @@ import (
 	"time"
 
 	identitydomain "ots/backend/internal/domain/identity"
+	schooldomain "ots/backend/internal/domain/school"
 	domain "ots/backend/internal/domain/superadmin"
 )
 
@@ -60,7 +61,9 @@ func NewService(repo Repository) *Service {
 }
 
 func (s *Service) SystemStatus(ctx context.Context) (domain.SystemStatus, error) {
-	return s.repo.SystemStatus(ctx)
+	status, err := s.repo.SystemStatus(ctx)
+	status.SuspendedModules = schooldomain.SuspendedModules()
+	return status, err
 }
 
 func (s *Service) SystemMetrics(ctx context.Context) (domain.SystemMetrics, error) {
@@ -202,7 +205,10 @@ func (s *Service) UpdateInstitutionModules(ctx context.Context, actor identitydo
 	if strings.TrimSpace(tenantID) == "" || len(input.EnabledModules) == 0 {
 		return domain.InstitutionDetail{}, false, ErrInvalidInstitution
 	}
-	return s.repo.UpdateInstitutionModules(ctx, actor, tenantID, input.EnabledModules)
+	// Askıdaki modüller kurumun ayarında açık kalır; askı kalkınca kendiliğinden geri gelir.
+	detail, ok, err := s.repo.UpdateInstitutionModules(ctx, actor, tenantID, schooldomain.WithSuspendedModules(input.EnabledModules))
+	detail.EnabledModules = schooldomain.ActiveModules(detail.EnabledModules)
+	return detail, ok, err
 }
 
 func (s *Service) Users(ctx context.Context) ([]domain.UserAccount, error) {
@@ -211,6 +217,10 @@ func (s *Service) Users(ctx context.Context) ([]domain.UserAccount, error) {
 
 func (s *Service) CreateUser(ctx context.Context, actor identitydomain.Principal, input domain.CreateUserInput) (domain.CreatedUserCredential, error) {
 	if strings.TrimSpace(input.TenantID) == "" || strings.TrimSpace(input.Email) == "" {
+		return domain.CreatedUserCredential{}, ErrInvalidUser
+	}
+	// Askıdaki bir modüle ait rolle (rehberlik, şoför) yeni hesap açılamaz.
+	if schooldomain.IsRoleSuspended(strings.TrimSpace(input.Role)) {
 		return domain.CreatedUserCredential{}, ErrInvalidUser
 	}
 	return s.repo.CreateUser(ctx, actor, input)
@@ -281,6 +291,9 @@ func (s *Service) UpdateSelfProfile(ctx context.Context, principal identitydomai
 
 func (s *Service) CreateInstitutionUser(ctx context.Context, actor identitydomain.Principal, tenantID string, input domain.CreateInstitutionUserInput) (domain.CreatedUserCredential, error) {
 	if strings.TrimSpace(tenantID) == "" || strings.TrimSpace(input.Email) == "" {
+		return domain.CreatedUserCredential{}, ErrInvalidUser
+	}
+	if schooldomain.IsRoleSuspended(strings.TrimSpace(input.Role)) {
 		return domain.CreatedUserCredential{}, ErrInvalidUser
 	}
 	return s.repo.CreateInstitutionUser(ctx, actor, tenantID, input)

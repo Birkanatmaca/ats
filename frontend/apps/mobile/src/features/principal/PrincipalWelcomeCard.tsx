@@ -6,6 +6,7 @@ import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import { useAuth } from "@/shared/auth/AuthContext";
 import { platformShadow } from "@/shared/ui/platformShadow";
+import { themed } from "@/shared/theme/dynamic";
 
 function greetingForHour(hour: number): string {
   if (hour < 12) return "Günaydın";
@@ -32,7 +33,7 @@ function WelcomeBackdrop() {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <LinearGradient
-        colors={["rgba(125,211,252,0.28)", "rgba(125,211,252,0)", "rgba(59,130,246,0.22)"]}
+        colors={["rgba(255,138,107,0.30)", "rgba(255,138,107,0)", "rgba(252,62,30,0.24)"]}
         end={{ x: 1, y: 1 }}
         start={{ x: 0, y: 0 }}
         style={StyleSheet.absoluteFill}
@@ -54,7 +55,7 @@ export function PrincipalWelcomeCard() {
   const profile = profileQ.data;
   const name = profile?.fullName ?? session?.principal.name ?? "Müdür";
   const schoolName = tenantQ.data?.name ?? "Okulunuz";
-  const accent = profile?.profileAccent ?? "#2563eb";
+  const accent = profile?.profileAccent ?? themed("#fc3e1e", "#ff8a6b");
   const avatarUrl = profile?.avatarUrl?.trim();
   const greeting = greetingForHour(new Date().getHours());
 
@@ -68,14 +69,14 @@ export function PrincipalWelcomeCard() {
         style={({ pressed }) => [pressed && styles.cardPressed]}
       >
         <LinearGradient
-          colors={["#38bdf8", "#0ea5e9", "#2563eb", "#1d4ed8"]}
+          colors={["#2563eb", "#1d4ed8", "#1e40af", "#172554"]}
           end={{ x: 1, y: 1 }}
           locations={[0, 0.34, 0.68, 1]}
           start={{ x: 0, y: 0 }}
           style={[
             styles.card,
-            platformShadow("0 20px 44px rgba(37,99,235,0.28)", {
-              shadowColor: "#2563eb",
+            platformShadow("0 20px 44px rgba(2,132,199,0.28)", {
+              shadowColor: "#172554",
               shadowOffset: { width: 0, height: 14 },
               shadowOpacity: 0.24,
               shadowRadius: 26,
@@ -117,7 +118,7 @@ export function PrincipalWelcomeCard() {
 
 const styles = StyleSheet.create({
   shell: {
-    marginHorizontal: -10,
+    marginHorizontal: 0,
     marginBottom: 4
   },
   card: {
@@ -153,7 +154,7 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
     borderRadius: 999,
-    backgroundColor: "#3b82f6",
+    backgroundColor: "#0ea5e9",
     opacity: 0.32
   },
   glowDeep: {
@@ -163,7 +164,7 @@ const styles = StyleSheet.create({
     width: 58,
     height: 58,
     borderRadius: 999,
-    backgroundColor: "#1d4ed8",
+    backgroundColor: "#0369a1",
     opacity: 0.28
   },
   glowLight: {
@@ -173,7 +174,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 999,
-    backgroundColor: "#bae6fd",
+    backgroundColor: themed("#bae6fd", "rgba(14, 165, 233, 0.4)"),
     opacity: 0.38
   },
   content: {
@@ -187,7 +188,7 @@ const styles = StyleSheet.create({
     height: 80,
     borderRadius: 40,
     borderWidth: 3,
-    borderColor: "#e0f2fe",
+    borderColor: themed("#e0f2fe", "rgba(14, 165, 233, 0.14)"),
     padding: 2,
     backgroundColor: "rgba(255,255,255,0.16)"
   },
@@ -205,7 +206,7 @@ const styles = StyleSheet.create({
   avatarText: {
     color: "#fff",
     fontSize: 28,
-    fontWeight: "800",
+    fontWeight: "600",
     letterSpacing: 0.5
   },
   copy: {
@@ -221,28 +222,28 @@ const styles = StyleSheet.create({
     marginBottom: 2
   },
   greeting: {
-    color: "#1d4ed8",
+    color: themed("#0369a1", "#7dd3fc"),
     fontSize: 12,
-    fontWeight: "800",
+    fontWeight: "600",
     letterSpacing: 0.2
   },
   name: {
     color: "#fff",
     fontSize: 22,
-    fontWeight: "800",
+    fontWeight: "600",
     letterSpacing: -0.3,
     lineHeight: 28
   },
   meta: {
     color: "rgba(239,246,255,0.92)",
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: "500",
     marginTop: 2
   },
   date: {
-    color: "rgba(219,234,254,0.82)",
+    color: "rgba(224,242,254,0.82)",
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: "500",
     marginTop: 4,
     textTransform: "capitalize"
   }

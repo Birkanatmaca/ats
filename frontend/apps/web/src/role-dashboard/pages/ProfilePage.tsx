@@ -1,3 +1,4 @@
+import { isRoleSuspended } from "../../lib/modules";
 import { Camera, Loader2, Save } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -9,11 +10,11 @@ import "./ProfilePage.css";
 
 const ACCENT_OPTIONS = [
   { value: "#0891b2", label: "Turkuaz" },
-  { value: "#6d28d9", label: "Mor" },
+  { value: "#be2e8a", label: "Mor" },
   { value: "#047857", label: "Yeşil" },
   { value: "#b45309", label: "Amber" },
   { value: "#be123c", label: "Kırmızı" },
-  { value: "#334155", label: "Grafit" }
+  { value: "#424242", label: "Grafit" }
 ] as const;
 
 const ROLE_OPTIONS: Role[] = ["principal", "guidance", "teacher", "guardian"];
@@ -309,7 +310,7 @@ export function ProfilePage({
                   <div className="profile-avatar-preview">
                     {form.avatarUrl ? <img src={form.avatarUrl} alt="" /> : <span>{initials}</span>}
                   </div>
-                  {canEditVisual ? (
+                  {canEditVisual && session.principal.role !== "student" ? (
                     <button
                       className="profile-avatar-upload-btn"
                       type="button"
@@ -408,7 +409,7 @@ export function ProfilePage({
                     onChange={(event) => setForm({ ...form, role: event.target.value as Role })}
                     disabled={!isManager || editingSelf}
                   >
-                    {ROLE_OPTIONS.map((role) => (
+                    {ROLE_OPTIONS.filter((role) => !isRoleSuspended(role)).map((role) => (
                       <option key={role} value={role}>
                         {roleLabel(role)}
                       </option>

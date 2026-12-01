@@ -183,7 +183,7 @@ export function SettingsPage({
         <div>
           <span>ogta.ai</span>
           <strong>
-            <Link to="/admin/ai">Sağlayıcıdan yönet</Link>
+            <Link to="/securityadmin/ai">Sağlayıcıdan yönet</Link>
           </strong>
         </div>
       </div>
@@ -403,7 +403,7 @@ export function SettingsPage({
             <h2>ogta.ai anahtarları</h2>
             <p className="set-note">API anahtarı havuzu, model ve kota ayarları ogta.ai sayfasındadır.</p>
           </div>
-          <Link className="set-btn set-btn--ghost" to="/admin/ai">
+          <Link className="set-btn set-btn--ghost" to="/securityadmin/ai">
             <ShieldCheck size={16} />
             ogta.ai’ye git
           </Link>

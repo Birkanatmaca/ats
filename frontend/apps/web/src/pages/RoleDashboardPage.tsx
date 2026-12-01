@@ -4,6 +4,7 @@ import { RoleDashboardShell } from "../role-dashboard/RoleDashboardShell";
 import { GuidanceConsole } from "../role-dashboard/guidance/GuidanceConsole";
 import { GuardianConsole } from "../role-dashboard/guardian/GuardianConsole";
 import { PrincipalConsole } from "../role-dashboard/principal/PrincipalConsole";
+import { StudentConsole } from "../role-dashboard/student/StudentConsole";
 import { TeacherConsole } from "../role-dashboard/teacher/TeacherConsole";
 import type { AuthSession } from "../lib/api";
 import { ForbiddenPage } from "./ForbiddenPage";
@@ -31,6 +32,10 @@ export function RoleDashboardPage({
 
   if (session.principal.role === "guardian") {
     return <GuardianConsole session={session} onLogout={onLogout} onSessionUpdate={onSessionUpdate} />;
+  }
+
+  if (session.principal.role === "student") {
+    return <StudentConsole session={session} onLogout={onLogout} onSessionUpdate={onSessionUpdate} />;
   }
 
   if (session.principal.role === "guidance") {

@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -16,7 +15,12 @@ func (h *Handler) registerHomeworkRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/homework/assignments", h.listHomeworkAssignments)
 	mux.HandleFunc("POST /api/v1/homework/assignments", h.createHomeworkAssignment)
 	mux.HandleFunc("GET /api/v1/homework/assignments/{id}", h.getHomeworkAssignment)
+	mux.HandleFunc("DELETE /api/v1/homework/assignments/{id}", h.deleteHomeworkAssignment)
 	mux.HandleFunc("POST /api/v1/homework/assignments/{id}/submit", h.submitHomeworkAssignment)
+	mux.HandleFunc("GET /api/v1/homework/assignments/{id}/submissions", h.homeworkAssignmentRoster)
+	mux.HandleFunc("PATCH /api/v1/homework/submissions/{id}", h.gradeHomeworkSubmission)
+	mux.HandleFunc("PATCH /api/v1/homework/assignments/{id}/checks", h.saveHomeworkChecks)
+	mux.HandleFunc("GET /api/v1/guardian/students/{studentId}/homework", h.guardianStudentHomework)
 }
 
 func (h *Handler) createHomeworkAssignment(w http.ResponseWriter, r *http.Request) {
@@ -54,7 +58,7 @@ func (h *Handler) listHomeworkAssignments(w http.ResponseWriter, r *http.Request
 		httpx.WriteError(w, http.StatusServiceUnavailable, "HOMEWORK_DISABLED", "Ödev servisi aktif değil.", nil)
 		return
 	}
-	principal, ok := requirePrincipal(w, r)
+	principal, ok := requirePrincipalRole(w, r, identity.RoleTeacher, identity.RolePrincipal, identity.RoleSystemAdmin, identity.RoleGuardian)
 	if !ok {
 		return
 	}
@@ -72,7 +76,17 @@ func (h *Handler) listHomeworkAssignments(w http.ResponseWriter, r *http.Request
 		}
 		classID = studentClassID
 	}
-	items, err := h.homework.ListAssignments(r.Context(), principal.TenantID, classID)
+	var items []homeworkdomain.Assignment
+	var err error
+	if principal.Role == identity.RoleGuardian {
+		items, err = h.homework.ListAssignments(r.Context(), principal.TenantID, classID)
+		for index := range items {
+			// Sınıf geneli sayılar veliyle paylaşılmaz.
+			items[index].SubmissionCount, items[index].GradedCount, items[index].StudentCount = 0, 0, 0
+		}
+	} else {
+		items, err = h.homework.ListAssignmentsForStaff(r.Context(), principal.TenantID, homeworkActor(principal), classID)
+	}
 	if err != nil {
 		httpx.WriteError(w, http.StatusInternalServerError, "HOMEWORK_LIST_FAILED", "Ödev listesi alınamadı.", nil)
 		return
@@ -85,8 +99,12 @@ func (h *Handler) getHomeworkAssignment(w http.ResponseWriter, r *http.Request) 
 		httpx.WriteError(w, http.StatusServiceUnavailable, "HOMEWORK_DISABLED", "Ödev servisi aktif değil.", nil)
 		return
 	}
-	principal, ok := requirePrincipal(w, r)
+	principal, ok := requirePrincipalRole(w, r, identity.RoleTeacher, identity.RolePrincipal, identity.RoleSystemAdmin, identity.RoleGuardian)
 	if !ok {
+		return
+	}
+	if principal.Role == identity.RoleTeacher && !h.homework.CanManageAssignment(r.Context(), principal.TenantID, homeworkActor(principal), r.PathValue("id")) {
+		httpx.WriteError(w, http.StatusNotFound, "HOMEWORK_NOT_FOUND", "Ödev bulunamadı.", nil)
 		return
 	}
 	if principal.Role == identity.RoleGuardian {
@@ -117,7 +135,7 @@ func (h *Handler) submitHomeworkAssignment(w http.ResponseWriter, r *http.Reques
 		httpx.WriteError(w, http.StatusServiceUnavailable, "HOMEWORK_DISABLED", "Ödev servisi aktif değil.", nil)
 		return
 	}
-	principal, ok := requirePrincipal(w, r)
+	principal, ok := requireGuardian(w, r)
 	if !ok {
 		return
 	}
@@ -131,18 +149,23 @@ func (h *Handler) submitHomeworkAssignment(w http.ResponseWriter, r *http.Reques
 		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "studentId zorunludur.", nil)
 		return
 	}
-	if principal.Role == identity.RoleGuardian {
-		if h.guardian == nil || !h.guardian.HasStudent(r.Context(), principal.TenantID, principal.UserID, input.StudentID) {
-			httpx.WriteError(w, http.StatusForbidden, "FORBIDDEN", "Veli yalnızca bağlı öğrencisi adına teslim yapabilir.", nil)
-			return
-		}
-	} else if !hasStudentScope(r.Context(), input.StudentID) {
-		httpx.WriteError(w, http.StatusForbidden, "FORBIDDEN", "Öğrenci yalnızca kendi ödevini teslim edebilir.", nil)
+	if h.guardian == nil || !h.guardian.HasStudent(r.Context(), principal.TenantID, principal.UserID, input.StudentID) {
+		httpx.WriteError(w, http.StatusForbidden, "FORBIDDEN", "Veli yalnızca bağlı öğrencisi adına teslim yapabilir.", nil)
 		return
 	}
-	submission, err := h.homework.SubmitAssignment(r.Context(), principal.TenantID, r.PathValue("id"), input.StudentID, input)
+	h.writeHomeworkSubmission(w, r, principal, r.PathValue("id"), input)
+}
+
+func (h *Handler) writeHomeworkSubmission(w http.ResponseWriter, r *http.Request, principal identity.Principal, assignmentID string, input homeworkdomain.SubmitAssignmentInput) {
+	if len(input.Content) > 10000 {
+		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Teslim metni en fazla 10.000 karakter olabilir.", nil)
+		return
+	}
+	// Dosya ekleri bu fazda kapalı: fileKey istemciden kabul edilmez.
+	input.FileKey = ""
+	submission, err := h.homework.SubmitAssignment(r.Context(), principal.TenantID, assignmentID, input.StudentID, input)
 	if errors.Is(err, homeworkapp.ErrInvalidInput) {
-		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "content veya fileKey gerekli.", nil)
+		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Teslim metni boş olamaz.", nil)
 		return
 	}
 	if errors.Is(err, homeworkapp.ErrForbidden) {
@@ -160,15 +183,130 @@ func (h *Handler) submitHomeworkAssignment(w http.ResponseWriter, r *http.Reques
 	httpx.WriteJSON(w, http.StatusCreated, submission, nil)
 }
 
-func hasStudentScope(ctx context.Context, studentID string) bool {
-	scopes, ok := identity.ScopesFromContext(ctx)
+func homeworkActor(principal identity.Principal) homeworkapp.Actor {
+	return homeworkapp.Actor{
+		UserID: principal.UserID,
+		Admin:  principal.Role == identity.RolePrincipal || principal.Role == identity.RoleSystemAdmin,
+	}
+}
+
+func (h *Handler) requireHomeworkStaff(w http.ResponseWriter, r *http.Request) (identity.Principal, bool) {
+	if h.homework == nil {
+		httpx.WriteError(w, http.StatusServiceUnavailable, "HOMEWORK_DISABLED", "Ödev servisi aktif değil.", nil)
+		return identity.Principal{}, false
+	}
+	return requirePrincipalRole(w, r, identity.RoleTeacher, identity.RolePrincipal, identity.RoleSystemAdmin)
+}
+
+func (h *Handler) deleteHomeworkAssignment(w http.ResponseWriter, r *http.Request) {
+	principal, ok := h.requireHomeworkStaff(w, r)
 	if !ok {
-		return false
+		return
 	}
-	for _, scope := range scopes {
-		if scope.Type == identity.ScopeStudent && strings.TrimSpace(scope.StudentID) == studentID {
-			return true
-		}
+	err := h.homework.DeleteAssignment(r.Context(), principal.TenantID, homeworkActor(principal), r.PathValue("id"))
+	if errors.Is(err, homeworkapp.ErrNotFound) {
+		httpx.WriteError(w, http.StatusNotFound, "HOMEWORK_NOT_FOUND", "Ödev bulunamadı.", nil)
+		return
 	}
-	return false
+	if errors.Is(err, homeworkapp.ErrForbidden) {
+		httpx.WriteError(w, http.StatusForbidden, "FORBIDDEN", "Yalnızca kendi verdiğiniz ödevi silebilirsiniz.", nil)
+		return
+	}
+	if err != nil {
+		httpx.WriteError(w, http.StatusInternalServerError, "HOMEWORK_DELETE_FAILED", "Ödev silinemedi.", nil)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handler) homeworkAssignmentRoster(w http.ResponseWriter, r *http.Request) {
+	principal, ok := h.requireHomeworkStaff(w, r)
+	if !ok {
+		return
+	}
+	roster, err := h.homework.Roster(r.Context(), principal.TenantID, homeworkActor(principal), r.PathValue("id"))
+	if errors.Is(err, homeworkapp.ErrNotFound) || errors.Is(err, homeworkapp.ErrForbidden) {
+		httpx.WriteError(w, http.StatusNotFound, "HOMEWORK_NOT_FOUND", "Ödev bulunamadı.", nil)
+		return
+	}
+	if err != nil {
+		httpx.WriteError(w, http.StatusInternalServerError, "HOMEWORK_ROSTER_FAILED", "Teslim listesi alınamadı.", nil)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, roster, nil)
+}
+
+func (h *Handler) gradeHomeworkSubmission(w http.ResponseWriter, r *http.Request) {
+	principal, ok := h.requireHomeworkStaff(w, r)
+	if !ok {
+		return
+	}
+	var input homeworkdomain.GradeSubmissionInput
+	if err := httpx.DecodeJSON(r, &input); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Değerlendirme girdisi okunamadı.", nil)
+		return
+	}
+	submission, err := h.homework.GradeSubmission(r.Context(), principal.TenantID, homeworkActor(principal), r.PathValue("id"), input)
+	if errors.Is(err, homeworkapp.ErrInvalidInput) {
+		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Puan 0-100 arasında olmalı; puan veya geri bildirimden en az biri girilmelidir.", nil)
+		return
+	}
+	if errors.Is(err, homeworkapp.ErrNotFound) || errors.Is(err, homeworkapp.ErrForbidden) {
+		httpx.WriteError(w, http.StatusNotFound, "HOMEWORK_SUBMISSION_NOT_FOUND", "Teslim bulunamadı.", nil)
+		return
+	}
+	if err != nil {
+		httpx.WriteError(w, http.StatusInternalServerError, "HOMEWORK_GRADE_FAILED", "Teslim değerlendirilemedi.", nil)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, submission, nil)
+}
+
+// saveHomeworkChecks öğretmenin sınıfta yaptığı ödev kontrolünü (tamamlandı / yarım / yapılmadı + not) kaydeder.
+func (h *Handler) saveHomeworkChecks(w http.ResponseWriter, r *http.Request) {
+	principal, ok := h.requireHomeworkStaff(w, r)
+	if !ok {
+		return
+	}
+	var input homeworkdomain.SaveChecksInput
+	if err := httpx.DecodeJSON(r, &input); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Ödev kontrolü okunamadı.", nil)
+		return
+	}
+	roster, err := h.homework.SaveChecks(r.Context(), principal.TenantID, homeworkActor(principal), r.PathValue("id"), input)
+	if errors.Is(err, homeworkapp.ErrInvalidInput) {
+		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "En az bir öğrenci için durum seçin; durum tamamlandı, yarım ya da yapılmadı olmalı ve not 500 karakteri geçmemeli.", nil)
+		return
+	}
+	if errors.Is(err, homeworkapp.ErrNotFound) || errors.Is(err, homeworkapp.ErrForbidden) {
+		httpx.WriteError(w, http.StatusNotFound, "HOMEWORK_NOT_FOUND", "Ödev bulunamadı.", nil)
+		return
+	}
+	if err != nil {
+		httpx.WriteError(w, http.StatusInternalServerError, "HOMEWORK_CHECK_FAILED", "Ödev kontrolü kaydedilemedi.", nil)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, roster, nil)
+}
+
+func (h *Handler) guardianStudentHomework(w http.ResponseWriter, r *http.Request) {
+	if h.homework == nil {
+		httpx.WriteError(w, http.StatusServiceUnavailable, "HOMEWORK_DISABLED", "Ödev servisi aktif değil.", nil)
+		return
+	}
+	principal, ok := requireGuardian(w, r)
+	if !ok {
+		return
+	}
+	studentID := strings.TrimSpace(r.PathValue("studentId"))
+	if h.guardian == nil || !h.guardian.HasStudent(r.Context(), principal.TenantID, principal.UserID, studentID) {
+		httpx.WriteError(w, http.StatusForbidden, "FORBIDDEN", "Bu öğrenciye erişim yetkiniz yok.", nil)
+		return
+	}
+	items, err := h.homework.StudentAssignments(r.Context(), principal.TenantID, studentID)
+	if err != nil {
+		httpx.WriteError(w, http.StatusInternalServerError, "HOMEWORK_LIST_FAILED", "Ödev listesi alınamadı.", nil)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, items, nil)
 }

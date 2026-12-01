@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
 import { Pressable, StyleSheet, Text } from "react-native";
+import { useIsTablet } from "@/shared/ui/useResponsiveLayout";
 import { colors } from "@/shared/theme/colors";
 
 type DetailBackBarProps = {
@@ -10,6 +11,9 @@ type DetailBackBarProps = {
 
 export function DetailBackBar({ label, onPress }: DetailBackBarProps) {
   const router = useRouter();
+  const isTablet = useIsTablet();
+  // Tablette "Daha Fazla" ekranı yoktur; bu bölümlere yan menüden geçilir.
+  if (isTablet && !onPress && label === "Daha Fazla") return null;
 
   return (
     <Pressable
@@ -47,7 +51,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "600",
     color: colors.accent,
     maxWidth: 220
   }

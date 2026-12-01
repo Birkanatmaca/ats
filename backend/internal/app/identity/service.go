@@ -3,6 +3,7 @@ package identity
 import (
 	"context"
 	"errors"
+	schooldomain "ots/backend/internal/domain/school"
 	"strings"
 	"time"
 
@@ -12,6 +13,9 @@ import (
 )
 
 var ErrInvalidCredentials = errors.New("invalid credentials")
+
+// ErrModuleSuspended: hesabın rolü, askıya alınmış bir modüle bağlı.
+var ErrModuleSuspended = errors.New("module suspended")
 var ErrWeakPassword = identitydomain.ErrWeakPassword
 var ErrUserNotFound = identitydomain.ErrUserNotFound
 var ErrInvalidRefreshToken = errors.New("invalid refresh token")
@@ -52,6 +56,18 @@ func (s *Service) Login(ctx context.Context, input domain.LoginInput) (domain.Au
 	if !ok {
 		return domain.AuthSession{}, ErrInvalidCredentials
 	}
+	// Giriş kapıları ayrıdır: süper admin yalnızca yönetim kapısından, diğer roller yalnızca
+	// okul kapısından girer. Yanlış kapıda hesabın varlığı sızmasın diye aynı hata döner.
+	adminPortal := strings.TrimSpace(input.Portal) == domain.LoginPortalAdmin
+	if adminPortal != (principal.Role == domain.RoleSuperAdmin) {
+		s.repo.RecordAuthenticationAudit(ctx, principal, "auth.login_wrong_portal", "{}")
+		return domain.AuthSession{}, ErrInvalidCredentials
+	}
+	// Rehberlik ve şoför gibi tek modüle bağlı roller, modül askıdayken giremez.
+	if schooldomain.IsRoleSuspended(string(principal.Role)) {
+		s.repo.RecordAuthenticationAudit(ctx, principal, "auth.login_suspended_module", "{}")
+		return domain.AuthSession{}, ErrModuleSuspended
+	}
 	s.repo.RecordAuthenticationAudit(ctx, principal, "auth.login", "{}")
 
 	return s.newSession(principal)
@@ -72,7 +88,7 @@ func (s *Service) Refresh(ctx context.Context, input domain.RefreshInput) (domai
 	if err != nil {
 		return domain.AuthSession{}, err
 	}
-	if !ok {
+	if !ok || schooldomain.IsRoleSuspended(string(principal.Role)) {
 		return domain.AuthSession{}, ErrInvalidRefreshToken
 	}
 

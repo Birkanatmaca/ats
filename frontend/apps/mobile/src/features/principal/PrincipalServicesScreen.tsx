@@ -238,11 +238,11 @@ const styles = StyleSheet.create({
     padding: 10,
     gap: 2
   },
-  statLabel: { fontSize: 11, color: colors.textMuted, fontWeight: "700" },
-  statValue: { fontSize: 18, color: colors.text, fontWeight: "900" },
+  statLabel: { fontSize: 11, color: colors.textMuted, fontWeight: "600" },
+  statValue: { fontSize: 18, color: colors.text, fontWeight: "700" },
   statDanger: { color: colors.danger },
   section: { gap: 10 },
-  sectionTitle: { fontSize: 15, fontWeight: "900", color: colors.text },
+  sectionTitle: { fontSize: 15, fontWeight: "700", color: colors.text },
   routeCard: {
     backgroundColor: colors.surface,
     borderRadius: 14,
@@ -261,14 +261,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accentLight
   },
   copy: { flex: 1, gap: 2 },
-  title: { fontSize: 14, fontWeight: "900", color: colors.text },
+  title: { fontSize: 14, fontWeight: "700", color: colors.text },
   meta: { fontSize: 12, color: colors.textMuted },
-  count: { fontSize: 16, fontWeight: "900", color: colors.accent },
+  count: { fontSize: 16, fontWeight: "700", color: colors.accent },
   warningRow: { flexDirection: "row", alignItems: "center", gap: 7 },
-  warningText: { fontSize: 12, fontWeight: "800", color: colors.danger },
+  warningText: { fontSize: 12, fontWeight: "600", color: colors.danger },
   stopRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  stopTime: { width: 46, fontSize: 12, fontWeight: "900", color: colors.primaryLight },
-  stopName: { flex: 1, fontSize: 13, fontWeight: "700", color: colors.text },
+  stopTime: { width: 46, fontSize: 12, fontWeight: "700", color: colors.primaryLight },
+  stopName: { flex: 1, fontSize: 13, fontWeight: "600", color: colors.text },
   formCard: {
     backgroundColor: colors.surface,
     borderRadius: 14,
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
     gap: 10
   },
   field: { gap: 6 },
-  fieldLabel: { fontSize: 12, fontWeight: "800", color: colors.textMuted },
+  fieldLabel: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
   input: {
     borderWidth: 1,
     borderColor: colors.border,
@@ -299,7 +299,7 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   actionBtnDisabled: { opacity: 0.65 },
-  actionBtnText: { color: "#fff", fontWeight: "900", fontSize: 13 },
+  actionBtnText: { color: "#fff", fontWeight: "700", fontSize: 13 },
   assignHint: { flexDirection: "row", alignItems: "center", gap: 8 },
-  assignText: { flex: 1, fontSize: 12, color: colors.textMuted, fontWeight: "700" }
+  assignText: { flex: 1, fontSize: 12, color: colors.textMuted, fontWeight: "600" }
 });

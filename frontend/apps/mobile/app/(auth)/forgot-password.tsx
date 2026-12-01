@@ -1,8 +1,8 @@
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/shared/api/client";
 import { colors } from "@/shared/theme/colors";
+import { themed } from "@/shared/theme/dynamic";
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
@@ -39,7 +40,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior="padding"
       style={[styles.root, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }]}
     >
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
@@ -75,7 +76,7 @@ export default function ForgotPasswordScreen() {
             keyboardType="email-address"
             onChangeText={setEmail}
             placeholder="ornek@kurum.com"
-            placeholderTextColor="#94a3b8"
+            placeholderTextColor={themed("#8791a8", "#7e89a3")}
             style={styles.input}
             value={email}
           />
@@ -95,17 +96,17 @@ export default function ForgotPasswordScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.primary },
-  scroll: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 22 },
+  scroll: { flexGrow: 1, justifyContent: "center", alignSelf: "center", width: "100%", maxWidth: 480, paddingHorizontal: 22 },
   card: {
-    backgroundColor: "#ffffff",
+    backgroundColor: themed("#ffffff", "#161d2b"),
     borderRadius: 28,
     paddingHorizontal: 24,
     paddingVertical: 28,
     gap: 12
   },
-  title: { fontSize: 22, fontWeight: "700", color: colors.text },
+  title: { fontSize: 22, fontWeight: "600", color: colors.text },
   subtitle: { fontSize: 14, color: colors.textMuted, marginBottom: 4 },
-  label: { fontSize: 12, fontWeight: "700", color: "#64748b", letterSpacing: 0.4, textTransform: "uppercase" },
+  label: { fontSize: 12, fontWeight: "600", color: themed("#5b6480", "#9aa5bd"), letterSpacing: 0.4, textTransform: "uppercase" },
   input: {
     borderWidth: 1,
     borderColor: colors.border,
@@ -118,25 +119,25 @@ const styles = StyleSheet.create({
   },
   btn: { marginTop: 4, backgroundColor: colors.accent, borderRadius: 14, paddingVertical: 16, alignItems: "center" },
   btnDisabled: { opacity: 0.75 },
-  btnText: { color: "#fff", fontWeight: "700", fontSize: 16 },
+  btnText: { color: "#fff", fontWeight: "600", fontSize: 16 },
   error: {
     color: colors.danger,
     fontSize: 13,
     textAlign: "center",
-    backgroundColor: "#fef2f2",
+    backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"),
     borderRadius: 10,
     paddingVertical: 10,
     paddingHorizontal: 12
   },
   success: {
-    backgroundColor: "#ecfdf5",
+    backgroundColor: themed("#ecfdf5", "rgba(16, 185, 129, 0.14)"),
     borderRadius: 10,
     padding: 12,
     gap: 8
   },
-  successText: { color: "#047857", fontSize: 13 },
+  successText: { color: themed("#047857", "#6ee7b7"), fontSize: 13 },
   linkBtn: { alignSelf: "flex-start" },
-  linkBtnText: { color: colors.accent, fontWeight: "700", fontSize: 14 },
+  linkBtnText: { color: colors.accent, fontWeight: "600", fontSize: 14 },
   backLink: { alignSelf: "center", marginTop: 4 },
-  backText: { color: colors.accent, fontSize: 14, fontWeight: "600" }
+  backText: { color: colors.accent, fontSize: 14, fontWeight: "500" }
 });

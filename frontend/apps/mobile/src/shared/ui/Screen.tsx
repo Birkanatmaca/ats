@@ -1,6 +1,8 @@
-import { RefreshControl, ScrollView, StyleSheet, Text, View, type ViewProps } from "react-native";
+import { RefreshControl, StyleSheet, Text, View, type ViewProps } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { tabBarClearance } from "@/shared/navigation/tabBarMetrics";
+import { CONTENT_MAX_WIDTH, useResponsiveLayout } from "@/shared/ui/useResponsiveLayout";
 import { colors } from "@/shared/theme/colors";
 
 type ScreenProps = ViewProps & {
@@ -12,6 +14,8 @@ type ScreenProps = ViewProps & {
   layout?: "tab" | "stack";
   /** Safe area ustune ek bosluk (hero kartlar icin) */
   topInsetExtra?: number;
+  /** Tablet/geniş ekranda içeriği ortalayıp bu genişlikle sınırlar */
+  contentMaxWidth?: number;
   children: React.ReactNode;
 };
 
@@ -22,19 +26,30 @@ export function Screen({
   onRefresh,
   layout = "tab",
   topInsetExtra = 0,
+  contentMaxWidth,
   children,
   style,
   ...rest
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
-  const bottomPadding = layout === "stack" ? insets.bottom + 20 : tabBarClearance(insets.bottom) + 8;
+  const { isTablet, gutter } = useResponsiveLayout();
+  const bottomPadding =
+    layout === "stack" || isTablet ? insets.bottom + (isTablet ? 28 : 20) : tabBarClearance(insets.bottom) + 8;
+  // Tablette içerik her zaman ortalanır ve genişliği sınırlanır; satırlar ekran boyunca uzamaz.
+  const maxWidth = contentMaxWidth ?? (isTablet ? CONTENT_MAX_WIDTH : undefined);
 
   return (
-    <ScrollView
+    // Klavye açılınca odaklı metin alanı klavyenin üstüne kaydırılır.
+    <KeyboardAwareScrollView
+      bottomOffset={28}
+      keyboardShouldPersistTaps="handled"
       contentContainerStyle={[
         styles.scroll,
+        maxWidth ? { width: "100%", maxWidth, alignSelf: "center" } : null,
         {
-          paddingTop: insets.top + 12 + topInsetExtra,
+          paddingHorizontal: gutter,
+          gap: isTablet ? 16 : 12,
+          paddingTop: insets.top + (isTablet ? 20 : 12) + topInsetExtra,
           paddingBottom: bottomPadding
         }
       ]}
@@ -51,7 +66,7 @@ export function Screen({
         </View>
       ) : null}
       {children}
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
 
@@ -59,6 +74,6 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   scroll: { paddingHorizontal: 16, gap: 12 },
   header: { marginBottom: 4, gap: 4 },
-  title: { fontSize: 24, fontWeight: "700", color: colors.text },
+  title: { fontSize: 24, fontWeight: "600", color: colors.text },
   subtitle: { fontSize: 14, color: colors.textMuted }
 });

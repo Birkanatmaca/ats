@@ -17,6 +17,7 @@ import (
 	guardianapp "ots/backend/internal/app/guardian"
 	guidanceapp "ots/backend/internal/app/guidance"
 	homeworkapp "ots/backend/internal/app/homework"
+	studentapp "ots/backend/internal/app/student"
 	identityapp "ots/backend/internal/app/identity"
 	lifeapp "ots/backend/internal/app/life"
 	observationapp "ots/backend/internal/app/observation"
@@ -46,6 +47,7 @@ type Dependencies struct {
 	Guardian      *guardianapp.Service
 	Guidance      *guidanceapp.Service
 	Homework      *homeworkapp.Service
+	Student       *studentapp.Service
 	Dashboard     *dashboardapp.Service
 	SuperAdmin    *superadminapp.Service
 	Billing       *billingapp.Service
@@ -69,6 +71,7 @@ type Handler struct {
 	guardian      *guardianapp.Service
 	guidance      *guidanceapp.Service
 	homework      *homeworkapp.Service
+	student       *studentapp.Service
 	dashboard     *dashboardapp.Service
 	superAdmin    *superadminapp.Service
 	billing       *billingapp.Service
@@ -93,6 +96,7 @@ func New(deps Dependencies) *Handler {
 		guardian:      deps.Guardian,
 		guidance:      deps.Guidance,
 		homework:      deps.Homework,
+		student:       deps.Student,
 		dashboard:     deps.Dashboard,
 		superAdmin:    deps.SuperAdmin,
 		billing:       deps.Billing,
@@ -134,6 +138,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	h.registerPushRoutes(mux)
 	h.registerFileRoutes(mux)
 	h.registerHomeworkRoutes(mux)
+	h.registerStudentRoutes(mux)
 	h.registerMobileGuardianRoutes(mux)
 	mux.HandleFunc("GET /api/v1/support/tickets", h.mySupportTickets)
 	mux.HandleFunc("POST /api/v1/support/tickets", h.createSupportTicket)
@@ -184,9 +189,11 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("PATCH /api/v1/scheduling/teacher-availabilities/bulk", h.saveTeacherAvailabilitiesBulk)
 	mux.HandleFunc("GET /api/v1/teachers/me/calendar", h.teacherCalendar)
 	mux.HandleFunc("GET /api/v1/teachers/me/students", h.teacherStudents)
+	mux.HandleFunc("GET /api/v1/teachers/me/school-students", h.teacherSchoolStudents)
 	mux.HandleFunc("GET /api/v1/attendance/current-lesson", h.currentLesson)
 	mux.HandleFunc("POST /api/v1/attendance/sessions", h.createAttendanceSession)
 	mux.HandleFunc("GET /api/v1/attendance/lessons/{lessonId}/session", h.getAttendanceSessionByLesson)
+	mux.HandleFunc("GET /api/v1/attendance/lessons/{lessonId}/status", h.getAttendanceLessonStatus)
 	mux.HandleFunc("GET /api/v1/attendance/sessions/{id}", h.getAttendanceSession)
 	mux.HandleFunc("GET /api/v1/attendance/sessions/{id}/version", h.getAttendanceSessionVersion)
 	mux.HandleFunc("PATCH /api/v1/attendance/sessions/{id}/records", h.updateAttendanceRecords)
@@ -254,6 +261,10 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 	session, err := h.identity.Login(r.Context(), input)
 	if errors.Is(err, identityapp.ErrInvalidCredentials) {
 		httpx.WriteError(w, http.StatusUnauthorized, "INVALID_CREDENTIALS", "E-posta veya şifre hatalı.", nil)
+		return
+	}
+	if errors.Is(err, identityapp.ErrModuleSuspended) {
+		httpx.WriteError(w, http.StatusForbidden, "MODULE_SUSPENDED", "Bu hesap türü şu an askıda. Okul yönetiminizle iletişime geçin.", nil)
 		return
 	}
 	if err != nil {
@@ -1216,6 +1227,67 @@ func (h *Handler) teacherStudents(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, items, nil)
 }
 
+// teacherSchoolStudent okul genelinde öğrenci aramasının sonucudur. Yalnızca gözlem yazmak için
+// gereken alanları taşır: veli, doğum tarihi gibi bilgiler bilerek dışarıda bırakılır.
+type teacherSchoolStudent struct {
+	ID           string `json:"id"`
+	FullName     string `json:"fullName"`
+	SchoolNumber string `json:"schoolNumber"`
+	ClassName    string `json:"className"`
+}
+
+// teacherSchoolStudents öğretmenin kendi sınıfları dışındaki öğrenciler için de gözlem
+// yazabilmesi amacıyla okuldaki öğrencileri ad ya da numarayla arar (en çok 30 sonuç).
+func (h *Handler) teacherSchoolStudents(w http.ResponseWriter, r *http.Request) {
+	principal, ok := requirePrincipalRole(w, r, identity.RoleTeacher)
+	if !ok {
+		return
+	}
+	query := strings.TrimSpace(r.URL.Query().Get("q"))
+	items, _, err := h.school.ListStudentsPage(r.Context(), principal.TenantID, query, 0, 30)
+	if err != nil {
+		httpx.WriteError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "Öğrenci araması yapılamadı.", nil)
+		return
+	}
+	classNames := map[string]string{}
+	if classes, classErr := h.school.ListClasses(r.Context(), principal.TenantID); classErr == nil {
+		for _, class := range classes {
+			classNames[class.ID] = class.Name
+		}
+	}
+	out := make([]teacherSchoolStudent, 0, len(items))
+	for _, item := range items {
+		if item.Status == "passive" {
+			continue
+		}
+		out = append(out, teacherSchoolStudent{
+			ID:           item.ID,
+			FullName:     strings.TrimSpace(item.FirstName + " " + item.LastName),
+			SchoolNumber: item.SchoolNumber,
+			ClassName:    classNames[item.ClassID],
+		})
+	}
+	httpx.WriteJSON(w, http.StatusOK, out, nil)
+}
+
+// studentInTenant öğrencinin bu kuruma ait olup olmadığını denetler.
+func (h *Handler) studentInTenant(ctx context.Context, tenantID, studentID string) bool {
+	studentID = strings.TrimSpace(studentID)
+	if studentID == "" {
+		return false
+	}
+	items, err := h.school.ListStudents(ctx, tenantID)
+	if err != nil {
+		return false
+	}
+	for _, item := range items {
+		if item.ID == studentID {
+			return true
+		}
+	}
+	return false
+}
+
 func (h *Handler) currentLesson(w http.ResponseWriter, r *http.Request) {
 	principal, ok := requirePrincipal(w, r)
 	if !ok {
@@ -1274,6 +1346,58 @@ func (h *Handler) getAttendanceSessionByLesson(w http.ResponseWriter, r *http.Re
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, session, nil)
+}
+
+// attendanceLessonStatus bir dersin bugünkü yoklama özetidir: öğrenci kaydı içermez.
+type attendanceLessonStatus struct {
+	LessonID string `json:"lessonId"`
+	// Status: "none" (yoklama alınmadı), "open" (başlandı, bitirilmedi), "finalized" (tamamlandı).
+	Status     string `json:"status"`
+	Marked     int    `json:"marked"`
+	Total      int    `json:"total"`
+	WindowOpen bool   `json:"windowOpen"`
+}
+
+// getAttendanceLessonStatus öğretmenin kendi dersi için yoklamanın alınıp alınmadığını döndürür.
+// Yoklama penceresinden bağımsızdır (yalnızca sayılar döner), böylece gün içinde biten dersler de görünür.
+func (h *Handler) getAttendanceLessonStatus(w http.ResponseWriter, r *http.Request) {
+	principal, ok := requirePrincipalRole(w, r, identity.RoleTeacher)
+	if !ok {
+		return
+	}
+	lessonID := r.PathValue("lessonId")
+	lesson, found := h.scheduling.TeacherLessonByID(r.Context(), principal.TenantID, principal.UserID, lessonID)
+	if !found {
+		httpx.WriteError(w, http.StatusNotFound, "LESSON_NOT_FOUND", "Ders bloğu bulunamadı.", nil)
+		return
+	}
+	now := h.clock()
+	out := attendanceLessonStatus{
+		LessonID:   lessonID,
+		Status:     "none",
+		WindowOpen: schedulingDomain.LessonAttendanceWindowOpen(lesson, now),
+	}
+	session, err := h.attendance.GetSessionByLesson(r.Context(), principal.TenantID, lessonID)
+	// Yalnızca bugün açılmış oturum sayılır; önceki haftanın oturumu "alındı" göstermez.
+	if err == nil && sameDay(session.StartedAt, now) {
+		out.Total = len(session.Records)
+		for _, record := range session.Records {
+			if record.Status != "" && record.Status != "unknown" {
+				out.Marked++
+			}
+		}
+		if session.FinalizedAt != nil {
+			out.Status = "finalized"
+		} else {
+			out.Status = "open"
+		}
+	}
+	httpx.WriteJSON(w, http.StatusOK, out, nil)
+}
+
+func sameDay(a, b time.Time) bool {
+	b = b.In(a.Location())
+	return a.Year() == b.Year() && a.YearDay() == b.YearDay()
 }
 
 func (h *Handler) getAttendanceSession(w http.ResponseWriter, r *http.Request) {
@@ -1520,7 +1644,10 @@ func (h *Handler) createObservation(w http.ResponseWriter, r *http.Request) {
 	}
 	switch principal.Role {
 	case identity.RoleTeacher:
-		if !h.observation.TeacherCanObserveStudent(r.Context(), principal.TenantID, principal.UserID, input.StudentID) {
+		// Öğretmen, kendi sınıfında olmasa da okulundaki her öğrenci için gözlem yazabilir
+		// (nöbet, etüt, kulüp gibi durumlar). Başka kurumun öğrencisi için yazamaz.
+		if !h.observation.TeacherCanObserveStudent(r.Context(), principal.TenantID, principal.UserID, input.StudentID) &&
+			!h.studentInTenant(r.Context(), principal.TenantID, input.StudentID) {
 			httpx.WriteError(w, http.StatusForbidden, "STUDENT_OUT_OF_SCOPE", "Bu öğrenci için gözlem kaydı oluşturamazsınız.", nil)
 			return
 		}

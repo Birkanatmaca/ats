@@ -1,7 +1,7 @@
 BACKEND_DIR=backend
 WEB_DIR=frontend/apps/web
 
-.PHONY: backend-dev backend-test backend-build web-dev web-build postgres-up postgres-down prod-deploy
+.PHONY: backend-dev backend-test backend-build web-dev web-build postgres-up postgres-down prod-deploy deploy deploy-check deploy-status deploy-logs deploy-rollback
 
 backend-dev:
 	cd $(BACKEND_DIR) && go run ./cmd/api
@@ -28,3 +28,19 @@ postgres-down:
 prod-deploy:
 	bash deploy/scripts/push-prod.sh
 
+
+# Test sunucusu (153.56.210.50): ayrıntı için ./deploy.sh help
+deploy:
+	./deploy.sh
+
+deploy-check:
+	./deploy.sh check
+
+deploy-status:
+	./deploy.sh status
+
+deploy-logs:
+	./deploy.sh logs
+
+deploy-rollback:
+	./deploy.sh rollback

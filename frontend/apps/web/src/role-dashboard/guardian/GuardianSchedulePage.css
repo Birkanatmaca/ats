@@ -21,8 +21,8 @@
 
 .guardian-schedule-count {
   font-size: 12px;
-  font-weight: 500;
-  color: #64748b;
+  font-weight: 400;
+  color: var(--tx-616161);
   white-space: nowrap;
 }
 
@@ -38,9 +38,9 @@
   padding: 12px 16px;
   margin: 0;
   border: none;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--sf-f0f0f0);
   border-radius: 0;
-  background: #fff;
+  background: var(--sf-ffffff);
   box-shadow: none;
 }
 
@@ -92,21 +92,21 @@
   .guardian-schedule-print-header {
     display: block;
     padding: 0 16px 12px;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid var(--sf-e0e0e0);
     margin-bottom: 12px;
   }
 
   .guardian-schedule-print-header strong {
     display: block;
     font-size: 18px;
-    color: #0f172a;
+    color: var(--tx-242424);
   }
 
   .guardian-schedule-print-header span {
     display: block;
     margin-top: 4px;
     font-size: 13px;
-    color: #64748b;
+    color: var(--tx-616161);
   }
 
   .guardian-schedule-card-head,

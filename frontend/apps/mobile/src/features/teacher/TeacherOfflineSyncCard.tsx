@@ -3,6 +3,7 @@ import { CloudOff, WifiOff } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useOptionalOfflineAttendance } from "@/features/teacher/offline/OfflineAttendanceContext";
 import { colors } from "@/shared/theme/colors";
+import { themed } from "@/shared/theme/dynamic";
 
 export function TeacherOfflineSyncCard() {
   const router = useRouter();
@@ -35,7 +36,7 @@ export function TeacherOfflineSyncCard() {
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
       <View style={styles.iconWrap}>
-        {online ? <CloudOff color={colors.accent} size={18} strokeWidth={2.2} /> : <WifiOff color="#b45309" size={18} strokeWidth={2.2} />}
+        {online ? <CloudOff color={colors.accent} size={18} strokeWidth={2.2} /> : <WifiOff color={themed("#b45309", "#fbbf24")} size={18} strokeWidth={2.2} />}
       </View>
       <View style={styles.copy}>
         <Text style={styles.title}>{title}</Text>
@@ -67,13 +68,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accentLight
   },
   copy: { flex: 1, gap: 2 },
-  title: { fontSize: 14, fontWeight: "800", color: colors.text },
-  detail: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
+  title: { fontSize: 14, fontWeight: "600", color: colors.text },
+  detail: { fontSize: 12, fontWeight: "500", color: colors.textMuted },
   count: {
     minWidth: 28,
     textAlign: "center",
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "700",
     color: colors.accent
   }
 });

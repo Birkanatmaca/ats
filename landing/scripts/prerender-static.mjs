@@ -19,6 +19,7 @@ if (!existsSync(join(distDir, "index.html"))) {
 }
 
 const template = readFileSync(join(distDir, "index.html"), "utf8");
+const legal = JSON.parse(readFileSync(join(landingRoot, "src/lib/legal.json"), "utf8"));
 const solutionPages = extractSolutionPages();
 const staticPages = buildStaticPages();
 
@@ -42,7 +43,19 @@ for (const route of routes) {
   written += 1;
 }
 
-console.log(`prerender-static: ${written} HTML dosyasi yazildi (${baseUrl})`);
+// 404: nginx bilinmeyen adreslerde bu dosyayı 404 durum koduyla sunar; içerik uygulama tarafından çizilir.
+const notFound = injectRoute(template, {
+  path: "/404",
+  title: "Sayfa bulunamadı | OGTA",
+  description: "Aradığınız sayfa bulunamadı.",
+  keywords: "",
+  bodyHtml: `<main class="prerender-shell"><h1>Sayfa bulunamadı</h1><p>Aradığınız sayfa taşınmış ya da silinmiş olabilir.</p><p><a href="${baseUrl}/">Anasayfaya dön</a></p></main>`
+})
+  .replace(/<meta name="robots" content="[^"]*"\s*\/?>/, '<meta name="robots" content="noindex, follow" />')
+  .replace(/<link rel="canonical" href="[^"]*"\s*\/?>\s*/, "");
+writeFileSync(join(distDir, "404.html"), notFound, "utf8");
+
+console.log(`prerender-static: ${written} HTML dosyasi + 404.html yazildi (${baseUrl})`);
 
 function buildStaticPages() {
   const home = extractHomeMeta(template);
@@ -91,7 +104,14 @@ function buildStaticPages() {
         "OGTA okul yazılımı çözümleri: okul yönetim sistemi, öğrenci takip, okul takip, yoklama, ders programı, rehberlik ve veli paneli.",
       keywords: home.keywords,
       bodyHtml: renderHubBody(solutionPages)
-    }
+    },
+    ...legal.pages.map((page) => ({
+      path: page.path,
+      title: `${page.title} | OGTA`,
+      description: page.description,
+      keywords: home.keywords,
+      bodyHtml: renderLegalBody(page)
+    }))
   ];
 }
 
@@ -239,6 +259,17 @@ function renderHomeBody() {
     </ul>
   </nav>
 </main>`;
+}
+
+function renderLegalBody(page) {
+  const sections = page.sections
+    .map((section) => {
+      const items = section.items ? `<ul>${section.items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>` : "";
+      const paragraphs = (section.paragraphs ?? []).map((text) => `<p>${escapeHtml(text)}</p>`).join("");
+      return `<section><h2>${escapeHtml(section.heading)}</h2>${items}${paragraphs}</section>`;
+    })
+    .join("");
+  return `<main class="prerender-shell"><h1>${escapeHtml(page.title)}</h1><p>Son güncelleme: ${escapeHtml(legal.updated)}</p><p>${escapeHtml(page.intro)}</p>${sections}</main>`;
 }
 
 function renderSimpleBody(h1, lead) {

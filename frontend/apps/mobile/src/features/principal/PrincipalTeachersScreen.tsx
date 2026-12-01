@@ -1,3 +1,4 @@
+import { TabletColumns } from "@/shared/ui/TabletColumns";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronLeft,
@@ -20,6 +21,7 @@ import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
 import { Screen } from "@/shared/ui/Screen";
 import { platformShadow } from "@/shared/ui/platformShadow";
+import { themed } from "@/shared/theme/dynamic";
 
 const PAGE_SIZE = 12;
 
@@ -115,7 +117,7 @@ export function PrincipalTeachersScreen() {
         <View
           style={[
             styles.hero,
-            platformShadow("0 14px 32px rgba(28,53,87,0.18)", {
+            platformShadow("0 14px 32px rgba(29, 78, 216,0.18)", {
               shadowColor: colors.primary,
               shadowOffset: { width: 0, height: 10 },
               shadowOpacity: 0.16,
@@ -233,9 +235,9 @@ export function PrincipalTeachersScreen() {
               </View>
             ) : (
               <View style={styles.rows}>
-                {paginated.map((teacher) => (
+                <TabletColumns>{paginated.map((teacher) => (
                   <TeacherRow key={teacher.id} onOpen={() => openManage(teacher)} teacher={teacher} />
-                ))}
+                ))}</TabletColumns>
               </View>
             )}
 
@@ -358,13 +360,13 @@ const styles = StyleSheet.create({
   heroTitle: {
     color: "#fff",
     fontSize: 24,
-    fontWeight: "800",
+    fontWeight: "600",
     letterSpacing: -0.4
   },
   heroSubtitle: {
     color: "rgba(255,255,255,0.72)",
     fontSize: 13,
-    fontWeight: "500",
+    fontWeight: "400",
     lineHeight: 18
   },
   heroMetaRow: {
@@ -388,12 +390,12 @@ const styles = StyleSheet.create({
   heroMetaValue: {
     color: "#fff",
     fontSize: 18,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   heroMetaLabel: {
     color: "rgba(255,255,255,0.62)",
     fontSize: 11,
-    fontWeight: "600"
+    fontWeight: "500"
   },
   heroAddBtn: {
     flexDirection: "row",
@@ -412,7 +414,7 @@ const styles = StyleSheet.create({
   },
   heroAddBtnText: {
     color: "#fff",
-    fontWeight: "800",
+    fontWeight: "600",
     fontSize: 15
   },
   filtersCard: {
@@ -468,7 +470,7 @@ const styles = StyleSheet.create({
   filterBadgeText: {
     color: "#fff",
     fontSize: 10,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   clearBtn: {
     alignSelf: "flex-start",
@@ -481,7 +483,7 @@ const styles = StyleSheet.create({
   },
   clearBtnText: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: colors.accent
   },
   searchWrap: {
@@ -504,7 +506,7 @@ const styles = StyleSheet.create({
   },
   filterLabel: {
     fontSize: 11,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.textMuted,
     letterSpacing: 0.3,
     textTransform: "uppercase"
@@ -528,7 +530,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: colors.textMuted
   },
   chipTextActive: {
@@ -559,13 +561,13 @@ const styles = StyleSheet.create({
   },
   listTitle: {
     fontSize: 15,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.text
   },
   listSubtitle: {
     fontSize: 12,
     color: colors.textMuted,
-    fontWeight: "500"
+    fontWeight: "400"
   },
   listCountBadge: {
     minWidth: 34,
@@ -579,7 +581,7 @@ const styles = StyleSheet.create({
   listCountText: {
     color: colors.accent,
     fontSize: 13,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   rows: {
     padding: 10,
@@ -605,12 +607,12 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   avatarPassive: {
-    backgroundColor: "#f3f4f6"
+    backgroundColor: themed("#eef1f6", "#222c40")
   },
   avatarText: {
     color: colors.accent,
     fontSize: 15,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   teacherMain: {
     flex: 1,
@@ -619,13 +621,13 @@ const styles = StyleSheet.create({
   },
   teacherName: {
     fontSize: 14,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.text
   },
   teacherMeta: {
     fontSize: 11,
     color: colors.textMuted,
-    fontWeight: "600"
+    fontWeight: "500"
   },
   rowBadges: {
     flexDirection: "row",
@@ -646,7 +648,7 @@ const styles = StyleSheet.create({
   },
   roleBadgeText: {
     fontSize: 10,
-    fontWeight: "700",
+    fontWeight: "600",
     color: colors.primaryLight
   },
   statusBadge: {
@@ -662,7 +664,7 @@ const styles = StyleSheet.create({
   },
   statusBadgeText: {
     fontSize: 10,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   statusBadgeTextActive: {
     color: colors.accent
@@ -689,7 +691,7 @@ const styles = StyleSheet.create({
   openBtnText: {
     color: colors.accent,
     fontSize: 12,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   emptyWrap: {
     alignItems: "center",
@@ -708,7 +710,7 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 15,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.text
   },
   emptyHint: {
@@ -748,12 +750,12 @@ const styles = StyleSheet.create({
   },
   pageLabel: {
     fontSize: 13,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.text
   },
   pageMeta: {
     fontSize: 11,
     color: colors.textMuted,
-    fontWeight: "500"
+    fontWeight: "400"
   }
 });

@@ -22,6 +22,7 @@ import { LoadingBlock } from "@/shared/ui/LoadingBlock";
 import { Screen } from "@/shared/ui/Screen";
 import { platformShadow } from "@/shared/ui/platformShadow";
 import { categoryLabel, formatDate, observationCategories, sensitivityLabel } from "@/shared/utils/labels";
+import { themed } from "@/shared/theme/dynamic";
 
 const PAGE_SIZE = 10;
 
@@ -116,8 +117,8 @@ export function GuidanceObservationsScreen() {
         <View
           style={[
             styles.hero,
-            platformShadow("0 14px 32px rgba(37,99,235,0.22)", {
-              shadowColor: "#2563eb",
+            platformShadow("0 14px 32px rgba(2,132,199,0.22)", {
+              shadowColor: "#0284c7",
               shadowOffset: { width: 0, height: 10 },
               shadowOpacity: 0.18,
               shadowRadius: 18,
@@ -127,7 +128,7 @@ export function GuidanceObservationsScreen() {
         >
           <View style={styles.heroTop}>
             <View style={styles.heroIconWrap}>
-              <BookOpen color="#bfdbfe" size={22} strokeWidth={2.4} />
+              <BookOpen color="#bae6fd" size={22} strokeWidth={2.4} />
             </View>
             <View style={styles.heroCopy}>
               <Text style={styles.heroTitle}>Öğretmen gözlemleri</Text>
@@ -160,7 +161,7 @@ export function GuidanceObservationsScreen() {
           <View style={styles.filtersCard}>
             <View style={styles.searchFilterRow}>
               <View style={styles.searchWrap}>
-                <Search color="#2563eb" size={18} strokeWidth={2.2} />
+                <Search color={themed("#0284c7", "#38bdf8")} size={18} strokeWidth={2.2} />
                 <TextInput
                   onChangeText={setSearch}
                   placeholder="Öğrenci, sınıf, öğretmen..."
@@ -178,7 +179,7 @@ export function GuidanceObservationsScreen() {
                 ]}
               >
                 <SlidersHorizontal
-                  color={filtersOpen || activeFilterCount > 0 ? "#2563eb" : colors.textMuted}
+                  color={filtersOpen || activeFilterCount > 0 ? themed("#0284c7", "#38bdf8") : colors.textMuted}
                   size={18}
                   strokeWidth={2.2}
                 />
@@ -261,7 +262,7 @@ export function GuidanceObservationsScreen() {
                     onPress={() => setPage((current) => Math.max(1, current - 1))}
                     style={[styles.pageBtn, page <= 1 && styles.pageBtnDisabled]}
                   >
-                    <ChevronLeft color={page <= 1 ? colors.textMuted : "#2563eb"} size={18} strokeWidth={2.4} />
+                    <ChevronLeft color={page <= 1 ? colors.textMuted : themed("#0284c7", "#38bdf8")} size={18} strokeWidth={2.4} />
                   </Pressable>
                   <Text style={styles.pageLabel}>
                     {page} / {totalPages}
@@ -271,7 +272,7 @@ export function GuidanceObservationsScreen() {
                     onPress={() => setPage((current) => Math.min(totalPages, current + 1))}
                     style={[styles.pageBtn, page >= totalPages && styles.pageBtnDisabled]}
                   >
-                    <ChevronRight color={page >= totalPages ? colors.textMuted : "#2563eb"} size={18} strokeWidth={2.4} />
+                    <ChevronRight color={page >= totalPages ? colors.textMuted : themed("#0284c7", "#38bdf8")} size={18} strokeWidth={2.4} />
                   </Pressable>
                 </View>
               ) : null}
@@ -303,7 +304,7 @@ function ObservationCard({ item, onOpenStudent }: { item: Observation; onOpenStu
         </View>
         <View style={styles.cardMain}>
           <Pressable onPress={onOpenStudent} style={styles.studentLink}>
-            <UserRound color="#2563eb" size={12} strokeWidth={2.2} />
+            <UserRound color={themed("#0284c7", "#38bdf8")} size={12} strokeWidth={2.2} />
             <Text style={styles.studentLinkText}>
               {item.studentName} · {item.className}
             </Text>
@@ -318,7 +319,7 @@ function ObservationCard({ item, onOpenStudent }: { item: Observation; onOpenStu
           <View style={styles.badgeRow}>
             {isRisk ? (
               <View style={styles.riskBadge}>
-                <ShieldAlert color="#b91c1c" size={10} strokeWidth={2.4} />
+                <ShieldAlert color={themed("#b91c1c", "#fca5a5")} size={10} strokeWidth={2.4} />
                 <Text style={styles.riskBadgeText}>Risk kategorisi</Text>
               </View>
             ) : null}
@@ -336,7 +337,7 @@ function ObservationCard({ item, onOpenStudent }: { item: Observation; onOpenStu
 
 const styles = StyleSheet.create({
   heroShell: { marginHorizontal: -4, marginBottom: 12 },
-  hero: { backgroundColor: "#2563eb", borderRadius: 22, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 16, gap: 14 },
+  hero: { backgroundColor: "#0284c7", borderRadius: 22, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 16, gap: 14 },
   heroTop: { flexDirection: "row", alignItems: "center", gap: 14 },
   heroIconWrap: {
     width: 48,
@@ -347,13 +348,13 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   heroCopy: { flex: 1, gap: 4 },
-  heroTitle: { color: "#fff", fontSize: 22, fontWeight: "800", letterSpacing: -0.4 },
-  heroSubtitle: { color: "rgba(255,255,255,0.78)", fontSize: 13, fontWeight: "500" },
+  heroTitle: { color: "#fff", fontSize: 22, fontWeight: "600", letterSpacing: -0.4 },
+  heroSubtitle: { color: "rgba(255,255,255,0.78)", fontSize: 13, fontWeight: "400" },
   heroMetaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   heroMetaPill: { flex: 1, alignItems: "center", gap: 2 },
-  heroMetaValue: { color: "#fff", fontSize: 20, fontWeight: "800" },
+  heroMetaValue: { color: "#fff", fontSize: 20, fontWeight: "600" },
   heroMetaWarn: { color: "#fecaca" },
-  heroMetaLabel: { color: "rgba(255,255,255,0.72)", fontSize: 11, fontWeight: "600" },
+  heroMetaLabel: { color: "rgba(255,255,255,0.72)", fontSize: 11, fontWeight: "500" },
   heroMetaDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.18)" },
   filtersCard: {
     backgroundColor: colors.surface,
@@ -377,7 +378,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     minHeight: 44
   },
-  searchInput: { flex: 1, fontSize: 14, color: colors.text, fontWeight: "500" },
+  searchInput: { flex: 1, fontSize: 14, color: colors.text, fontWeight: "400" },
   filterBtn: {
     width: 44,
     height: 44,
@@ -388,7 +389,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
-  filterBtnActive: { backgroundColor: "#eff6ff", borderColor: "#bfdbfe" },
+  filterBtnActive: { backgroundColor: themed("#f0f9ff", "rgba(14, 165, 233, 0.14)"), borderColor: themed("#bae6fd", "rgba(14, 165, 233, 0.4)") },
   filterBtnPressed: { opacity: 0.88 },
   filterBadge: {
     position: "absolute",
@@ -397,14 +398,14 @@ const styles = StyleSheet.create({
     minWidth: 16,
     height: 16,
     borderRadius: 999,
-    backgroundColor: "#2563eb",
+    backgroundColor: "#0284c7",
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 4
   },
-  filterBadgeText: { color: "#fff", fontSize: 10, fontWeight: "800" },
+  filterBadgeText: { color: "#fff", fontSize: 10, fontWeight: "600" },
   filtersPanel: { gap: 8 },
-  filterLabel: { fontSize: 11, fontWeight: "700", color: colors.textMuted, textTransform: "uppercase" },
+  filterLabel: { fontSize: 11, fontWeight: "600", color: colors.textMuted, textTransform: "uppercase" },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     paddingHorizontal: 12,
@@ -414,14 +415,14 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.background
   },
-  chipActive: { backgroundColor: "#eff6ff", borderColor: "#2563eb" },
-  chipText: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
-  chipTextActive: { color: "#1d4ed8" },
+  chipActive: { backgroundColor: themed("#f0f9ff", "rgba(14, 165, 233, 0.14)"), borderColor: "#0284c7" },
+  chipText: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
+  chipTextActive: { color: themed("#0369a1", "#7dd3fc") },
   clearFiltersBtn: { alignSelf: "flex-start", paddingVertical: 4 },
-  clearFiltersText: { fontSize: 12, fontWeight: "700", color: "#2563eb" },
+  clearFiltersText: { fontSize: 12, fontWeight: "600", color: themed("#0284c7", "#38bdf8") },
   listHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
-  listTitle: { fontSize: 14, fontWeight: "800", color: colors.text },
-  listCount: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
+  listTitle: { fontSize: 14, fontWeight: "600", color: colors.text },
+  listCount: { fontSize: 12, fontWeight: "500", color: colors.textMuted },
   card: {
     backgroundColor: colors.surface,
     borderRadius: 14,
@@ -430,47 +431,47 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 8
   },
-  cardRisk: { backgroundColor: "#fffafa", borderColor: "#fecaca" },
+  cardRisk: { backgroundColor: "#fffafa", borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)") },
   cardHead: { flexDirection: "row", gap: 10 },
   avatar: {
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: "#eff6ff",
+    backgroundColor: themed("#f0f9ff", "rgba(14, 165, 233, 0.14)"),
     alignItems: "center",
     justifyContent: "center"
   },
-  avatarRisk: { backgroundColor: "#fef2f2" },
-  avatarText: { fontSize: 12, fontWeight: "800", color: "#2563eb" },
-  avatarTextRisk: { color: "#b91c1c" },
+  avatarRisk: { backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)") },
+  avatarText: { fontSize: 12, fontWeight: "600", color: themed("#0284c7", "#38bdf8") },
+  avatarTextRisk: { color: themed("#b91c1c", "#fca5a5") },
   cardMain: { flex: 1, gap: 4 },
   studentLink: { flexDirection: "row", alignItems: "center", gap: 4 },
-  studentLinkText: { fontSize: 12, fontWeight: "700", color: "#2563eb" },
-  categoryText: { fontSize: 13, fontWeight: "800", color: colors.text },
-  noteText: { fontSize: 13, color: colors.text, lineHeight: 18, fontWeight: "500" },
-  metaText: { fontSize: 11, color: colors.textMuted, fontWeight: "600" },
+  studentLinkText: { fontSize: 12, fontWeight: "600", color: themed("#0284c7", "#38bdf8") },
+  categoryText: { fontSize: 13, fontWeight: "600", color: colors.text },
+  noteText: { fontSize: 13, color: colors.text, lineHeight: 18, fontWeight: "400" },
+  metaText: { fontSize: 11, color: colors.textMuted, fontWeight: "500" },
   badgeRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 4 },
   riskBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#fef2f2",
+    backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"),
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderWidth: 1,
-    borderColor: "#fecaca"
+    borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)")
   },
-  riskBadgeText: { fontSize: 10, fontWeight: "700", color: "#b91c1c" },
+  riskBadgeText: { fontSize: 10, fontWeight: "600", color: themed("#b91c1c", "#fca5a5") },
   sensitiveBadge: {
-    backgroundColor: "#fff7ed",
+    backgroundColor: themed("#fff7ed", "rgba(245, 158, 11, 0.14)"),
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderWidth: 1,
-    borderColor: "#fed7aa"
+    borderColor: themed("#fed7aa", "rgba(245, 158, 11, 0.4)")
   },
-  sensitiveBadgeText: { fontSize: 10, fontWeight: "700", color: "#c2410c" },
+  sensitiveBadgeText: { fontSize: 10, fontWeight: "600", color: themed("#c2410c", "#fdba74") },
   pagination: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, marginTop: 8 },
   pageBtn: {
     width: 36,
@@ -483,5 +484,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface
   },
   pageBtnDisabled: { opacity: 0.5 },
-  pageLabel: { fontSize: 13, fontWeight: "700", color: colors.text }
+  pageLabel: { fontSize: 13, fontWeight: "600", color: colors.text }
 });

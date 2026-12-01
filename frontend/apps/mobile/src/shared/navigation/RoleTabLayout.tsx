@@ -1,16 +1,14 @@
+import { colors } from "@/shared/theme/colors";
 import { Tabs } from "expo-router";
 import { StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { OgtaAiTabHost } from "@/features/ai/OgtaAiContext";
 import { OgtaRoleTabBar } from "@/shared/navigation/OgtaRoleTabBar";
 import { RoleTabIcon } from "@/shared/navigation/RoleTabIcon";
 import { roleHiddenTabScreens, roleTabConfigs, type TabbedRoleShell } from "@/shared/navigation/roleTabs";
-import { tabBarClearance } from "@/shared/navigation/tabBarMetrics";
 
 export function RoleTabLayout({ shell }: { shell: TabbedRoleShell }) {
-  const insets = useSafeAreaInsets();
   const tabs = roleTabConfigs[shell];
   const hiddenTabs = roleHiddenTabScreens[shell];
-  const contentClearance = tabBarClearance(insets.bottom);
 
   return (
     <View style={styles.root}>
@@ -18,9 +16,17 @@ export function RoleTabLayout({ shell }: { shell: TabbedRoleShell }) {
         screenOptions={{
           headerShown: false,
           tabBarHideOnKeyboard: true,
-          sceneStyle: { paddingBottom: contentClearance }
+          // İçerik çubuğun arkasından da görünür (yuvarlak köşeler ve çentik saydamdır);
+          // alt boşluğu her ekran kendi kaydırma alanına ekler (Screen / HomeSheet).
+          sceneStyle: { backgroundColor: colors.background }
         }}
-        tabBar={(props) => <OgtaRoleTabBar shell={shell} {...props} />}
+        // ogta.ai sohbeti çubuktan önce çizilir: sayfayı kaplar ama alt çubuk üstte kalır.
+        tabBar={(props) => (
+          <>
+            <OgtaAiTabHost />
+            <OgtaRoleTabBar shell={shell} {...props} />
+          </>
+        )}
       >
         {tabs.map((tab) => (
           <Tabs.Screen

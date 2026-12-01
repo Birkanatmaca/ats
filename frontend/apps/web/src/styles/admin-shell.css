@@ -3,12 +3,12 @@
 .admin-shell {
   --shell-font: var(--font-sans, "Source Sans 3", system-ui, sans-serif);
   --shell-sidebar-w: 236px;
-  --shell-sidebar-bg: #0a1f38;
+  --shell-sidebar-bg: #242424;
   --shell-sidebar-border: rgba(255, 255, 255, 0.06);
   --shell-nav-text: rgba(255, 255, 255, 0.58);
   --shell-nav-text-hover: rgba(255, 255, 255, 0.92);
   --shell-nav-hover-bg: rgba(255, 255, 255, 0.05);
-  --shell-nav-active-bg: rgba(45, 127, 199, 0.18);
+  --shell-nav-active-bg: rgba(91, 95, 199, 0.18);
   --shell-nav-active-glow: none;
   --shell-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -21,7 +21,7 @@
   min-width: 0;
   --sa-sidebar-width: var(--shell-sidebar-w);
   font-family: var(--shell-font);
-  background: #f1f5f9;
+  background: var(--sf-f0f0f0);
   overflow-x: hidden;
 }
 
@@ -39,7 +39,7 @@
   max-width: min(152px, 36vw);
   object-fit: contain;
   object-position: left center;
-  filter: drop-shadow(0 2px 6px rgba(12, 35, 64, 0.08));
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.08));
   transition: transform 0.35s var(--shell-ease);
 }
 
@@ -54,9 +54,9 @@
   place-items: center;
   border-radius: 8px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   color: #fff;
-  background: linear-gradient(145deg, #0891b2, #163b63);
+  background: linear-gradient(145deg, #0891b2, #3d3e78);
   overflow: hidden;
 }
 
@@ -91,7 +91,7 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: rgba(248, 250, 252, 0.92);
   text-decoration: none;
   background: rgba(255, 255, 255, 0.06);
@@ -117,7 +117,7 @@
   border-radius: 8px;
   font-family: inherit;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: 0;
   color: rgba(255, 255, 255, 0.62);
   background: transparent;
@@ -140,7 +140,7 @@
 }
 
 .sidebar-logout:focus-visible {
-  outline: 2px solid #fca5a5;
+  outline: 2px solid var(--sf-fca5a5);
   outline-offset: 2px;
 }
 
@@ -153,8 +153,8 @@
   min-height: 64px;
   margin: 0;
   padding: 16px 18px;
-  background: #fff;
-  border-bottom: 1px solid #e2e8f0;
+  background: var(--sf-ffffff);
+  border-bottom: 1px solid var(--sf-e0e0e0);
   text-decoration: none;
 }
 
@@ -198,7 +198,7 @@
   overflow: hidden;
   color: #fff;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -208,7 +208,7 @@
   overflow: hidden;
   color: rgba(255, 255, 255, 0.5);
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -269,7 +269,7 @@
 .nav-group-label {
   margin: 14px 10px 6px;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.32);
@@ -307,7 +307,7 @@
   flex: 1;
   min-width: 0;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: 0;
   text-align: left;
   white-space: nowrap;
@@ -327,7 +327,7 @@
   background: #ef4444;
   color: #fff;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
   text-align: center;
   box-sizing: border-box;
@@ -377,7 +377,7 @@
   width: 3px;
   height: 56%;
   border-radius: 0 3px 3px 0;
-  background: #2d7fc7;
+  background: #5b5fc7;
   box-shadow: none;
   transform: translateY(-50%);
 }
@@ -389,7 +389,7 @@
 }
 
 .admin-shell .nav-button.active span {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .admin-shell .nav-button:focus-visible {
@@ -418,7 +418,7 @@
 
 .sidebar-tenant-label {
   font-size: 9px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.38);
@@ -427,9 +427,9 @@
 .sidebar-tenant-name {
   display: block;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.3;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   color: #fff;
   word-break: break-word;
 }
@@ -437,7 +437,7 @@
 .sidebar-tenant-sub {
   display: block;
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.4;
   color: rgba(255, 255, 255, 0.55);
 }
@@ -453,7 +453,7 @@
   padding: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  background: #f1f5f9;
+  background: var(--sf-f0f0f0);
   -webkit-overflow-scrolling: touch;
 }
 
@@ -501,14 +501,14 @@
 }
 
 .admin-sidebar .notification-bell-trigger:hover {
-  border-color: rgba(45, 127, 199, 0.45);
+  border-color: rgba(91, 95, 199, 0.45);
   color: #fff;
-  background: rgba(45, 127, 199, 0.18);
+  background: rgba(91, 95, 199, 0.18);
 }
 
 .admin-sidebar .notification-bell-badge {
   background: #dc2626;
-  box-shadow: 0 0 0 2px #0a1f38;
+  box-shadow: 0 0 0 2px #242424;
 }
 
 .admin-sidebar .notification-bell-panel {
@@ -518,8 +518,8 @@
   right: auto;
   z-index: 120;
   border-radius: 12px;
-  border-color: #e2e8f0;
-  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
+  border-color: var(--sf-e0e0e0);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.12);
 }
 
 @media (max-width: 768px) {

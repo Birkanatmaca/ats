@@ -230,6 +230,23 @@ func (s *Service) StudentSummary(ctx context.Context, actor identity.Principal, 
 	return BuildStudentSummary(dataset), nil
 }
 
+// SelfSummary, öğrencinin kendi akademik özetidir. studentID çağıran tarafından
+// oturumdaki kullanıcıdan çözülmüş olmalıdır.
+func (s *Service) SelfSummary(ctx context.Context, tenantID, studentID string) (domain.StudentAcademicSummary, error) {
+	studentID = strings.TrimSpace(studentID)
+	if studentID == "" {
+		return domain.StudentAcademicSummary{}, ErrStudentNotFound
+	}
+	dataset, ok, err := s.repo.StudentAcademicDataset(ctx, tenantID, studentID)
+	if err != nil {
+		return domain.StudentAcademicSummary{}, err
+	}
+	if !ok {
+		return domain.StudentAcademicSummary{}, ErrStudentNotFound
+	}
+	return BuildStudentSummary(dataset), nil
+}
+
 func (s *Service) GuardianReport(ctx context.Context, actor identity.Principal, studentID string) (domain.StudentAcademicSummary, error) {
 	studentID = strings.TrimSpace(studentID)
 	if studentID == "" || !s.repo.GuardianHasStudent(ctx, actor.TenantID, actor.UserID, studentID) {

@@ -1,12 +1,16 @@
+import { refreshSuspendedModules } from "@/shared/modules/suspendedModules";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import "react-native-reanimated";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "@/shared/auth/AuthContext";
 import { PushNotificationsProvider } from "@/shared/push/PushNotificationsProvider";
 import { colors } from "@/shared/theme/colors";
+import { restoreTextSize } from "@/shared/textScale/textSize";
+import { restoreThemePreference } from "@/shared/theme/themePreference";
 
 export { ErrorBoundary } from "expo-router";
 
@@ -20,11 +24,16 @@ const queryClient = new QueryClient({
 
 export default function RootLayout() {
   useEffect(() => {
-    void SplashScreen.hideAsync();
+    void restoreThemePreference();
+    void refreshSuspendedModules();
+    // Kayıtlı yazı boyutu uygulanmadan açılış ekranı kalkmaz; yazılar sonradan zıplamaz.
+    void restoreTextSize().finally(() => void SplashScreen.hideAsync());
   }, []);
 
   return (
     <SafeAreaProvider>
+      {/* Klavye açılınca odaklı alanın görünür kalması için (iOS + Android). */}
+      <KeyboardProvider>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <PushNotificationsProvider>
@@ -42,6 +51,7 @@ export default function RootLayout() {
           </PushNotificationsProvider>
         </AuthProvider>
       </QueryClientProvider>
+      </KeyboardProvider>
     </SafeAreaProvider>
   );
 }

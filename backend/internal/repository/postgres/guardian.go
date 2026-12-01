@@ -82,6 +82,11 @@ func (s *Store) StudentScheduleForGuardian(ctx context.Context, tenantID string,
 	if !s.GuardianHasStudent(ctx, tenantID, guardianUserID, studentID) {
 		return guardiandomain.StudentSchedule{}, false
 	}
+	return s.StudentScheduleByID(ctx, tenantID, studentID)
+}
+
+// StudentScheduleByID yetki kontrolü yapmaz; çağıran taraf öğrenciye erişimi doğrulamış olmalıdır.
+func (s *Store) StudentScheduleByID(ctx context.Context, tenantID string, studentID string) (guardiandomain.StudentSchedule, bool) {
 
 	var classID string
 	err := s.db.QueryRowContext(ctx, `
@@ -114,6 +119,11 @@ func (s *Store) StudentAttendanceForGuardian(ctx context.Context, tenantID strin
 	if !s.GuardianHasStudent(ctx, tenantID, guardianUserID, studentID) {
 		return guardiandomain.StudentAttendance{}, false
 	}
+	return s.StudentAttendanceByID(ctx, tenantID, studentID)
+}
+
+// StudentAttendanceByID yetki kontrolü yapmaz; çağıran taraf öğrenciye erişimi doğrulamış olmalıdır.
+func (s *Store) StudentAttendanceByID(ctx context.Context, tenantID string, studentID string) (guardiandomain.StudentAttendance, bool) {
 
 	rows, err := s.db.QueryContext(ctx, `
 SELECT

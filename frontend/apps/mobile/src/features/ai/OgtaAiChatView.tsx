@@ -1,9 +1,7 @@
-import { LinearGradient } from "expo-linear-gradient";
-import { ArrowUpRight, ChevronDown, Sparkles, Wand2 } from "lucide-react-native";
-import { useEffect, useRef } from "react";
+import { ArrowUp, ChevronDown, ChevronLeft, ChevronRight, History, RotateCcw, ShieldCheck, SquarePen } from "lucide-react-native";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -12,456 +10,603 @@ import {
   TextInput,
   View
 } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { OgtaAiCosmicBackground } from "@/features/ai/OgtaAiCosmicBackground";
-import type { AiMessage, AiPendingActionSummary } from "@/shared/api/types";
+import { OgtaAiGlyph } from "@/features/ai/OgtaAiGlyph";
+import type { AiConversation, AiMessage, AiPendingActionSummary } from "@/shared/api/types";
+import { accents, colors } from "@/shared/theme/colors";
+import { useResponsiveLayout } from "@/shared/ui/useResponsiveLayout";
 
 export type ChatItem = AiMessage & {
   candidates?: Array<{ id: string; label: string; meta: string }>;
   pendingAction?: AiPendingActionSummary | null;
+  /** Gönderilemedi; kullanıcı yeniden deneyebilir. */
+  failed?: boolean;
 };
 
 type Props = {
   visible: boolean;
-  onClose: () => void;
+  /** Sekme kabuğunda açıldığında alt çubuğun üstünde bırakılacak boşluk. */
+  bottomInset?: number;
+  firstName: string;
   messages: ChatItem[];
   input: string;
+  suggestions: string[];
+  capabilities: Array<{ key: string; label: string; description: string }>;
+  conversations: AiConversation[];
+  historyLoading: boolean;
+  pendingAction: AiPendingActionSummary | null;
+  /** Bugün kalan mesaj hakkı; bilinmiyorsa null. */
+  remaining: number | null;
+  dailyLimit: number | null;
+  sending: boolean;
+  actionBusy: boolean;
+  error: string | null;
+  onClose: () => void;
   onInputChange: (value: string) => void;
   onSend: () => void;
   onSuggestion: (text: string) => void;
+  onRetry: (item: ChatItem) => void;
   onSelectCandidate: (candidateId: string) => void;
   onConfirmAction: () => void;
   onCancelAction: () => void;
-  suggestions: string[];
-  pendingAction: AiPendingActionSummary | null;
-  bootstrapping: boolean;
-  sending: boolean;
-  error: string | null;
+  onNewChat: () => void;
+  onOpenConversation: (conversation: AiConversation) => void;
 };
 
+/** Asistanın koyu lacivert kimlik rengi (simge kutusu, gönder düğmesi). */
+const NAVY = "#172554";
+const SUGGESTION_TONES = [accents.blue, accents.green, accents.violet, accents.amber, accents.pink, accents.orange];
+
+function formatWhen(value?: string) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "";
+  const today = new Date();
+  const sameDay = date.toDateString() === today.toDateString();
+  return sameDay
+    ? date.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
+    : date.toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
+}
+
+/**
+ * ogta.ai ekranı. Açık renkli, uygulamanın geri kalanıyla aynı dilde:
+ * başlangıçta hazır sorular ve yapabildikleri; konuşmada baloncuklar, seçim listeleri ve
+ * onay kartı; üstte geçmiş ve yeni sohbet düğmeleri, altta yazma alanı ve günlük hak.
+ */
 export function OgtaAiChatView({
   visible,
-  onClose,
+  bottomInset,
+  firstName,
   messages,
   input,
+  suggestions,
+  capabilities,
+  conversations,
+  historyLoading,
+  pendingAction,
+  remaining,
+  dailyLimit,
+  sending,
+  actionBusy,
+  error,
+  onClose,
   onInputChange,
   onSend,
   onSuggestion,
+  onRetry,
   onSelectCandidate,
   onConfirmAction,
   onCancelAction,
-  suggestions,
-  pendingAction,
-  bootstrapping,
-  sending,
-  error
+  onNewChat,
+  onOpenConversation
 }: Props) {
   const insets = useSafeAreaInsets();
+  const { isTablet } = useResponsiveLayout();
   const scrollRef = useRef<ScrollView>(null);
-  const topInset = insets.top + (Platform.OS === "web" ? 14 : 18);
-  const bottomInset = Math.max(insets.bottom, Platform.OS === "web" ? 12 : 0) + 18;
+  const [showHistory, setShowHistory] = useState(false);
+  const outOfQuota = remaining !== null && remaining <= 0;
+  const canSend = !sending && !outOfQuota && input.trim().length > 0;
+  const last = messages[messages.length - 1];
+  // Yanıt geldikten sonra, bekleyen seçim ya da onay yoksa devam soruları önerilir.
+  const followUps =
+    last && last.role !== "user" && !pendingAction && !last.candidates?.length && !sending
+      ? suggestions.filter((text) => !messages.some((item) => item.role === "user" && item.content === text)).slice(0, 3)
+      : [];
 
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || showHistory) return;
     const timer = setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
     return () => clearTimeout(timer);
-  }, [visible, messages.length, pendingAction, bootstrapping]);
+  }, [visible, showHistory, messages.length, pendingAction, sending, error]);
+
+  useEffect(() => {
+    if (!visible) setShowHistory(false);
+  }, [visible]);
 
   if (!visible) return null;
 
+  const past = conversations.filter((item) => item.title && item.title !== "ogta.ai");
+
   return (
     <View style={styles.root}>
-      <OgtaAiCosmicBackground />
-
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={Platform.OS === "ios" ? topInset : 0}
-        style={styles.flex}
-      >
-        <View style={[styles.header, { paddingTop: topInset }]}>
+      <KeyboardAvoidingView behavior="padding" style={styles.flex}>
+        <View style={[styles.header, { paddingTop: insets.top + (Platform.OS === "web" ? 12 : 8) }]}>
           <Pressable
-            accessibilityLabel="Kapat"
+            accessibilityLabel={showHistory ? "Sohbete dön" : "Asistanı kapat"}
             accessibilityRole="button"
-            hitSlop={12}
-            onPress={onClose}
-            style={({ pressed }) => [styles.closeBtn, pressed && styles.closeBtnPressed]}
+            hitSlop={10}
+            onPress={showHistory ? () => setShowHistory(false) : onClose}
+            style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
           >
-            <ChevronDown color="#e9d5ff" size={22} strokeWidth={2.4} />
+            {showHistory ? (
+              <ChevronLeft color={colors.text} size={22} strokeWidth={2.2} />
+            ) : (
+              <ChevronDown color={colors.text} size={22} strokeWidth={2.2} />
+            )}
           </Pressable>
 
-          <View style={styles.headerCenter}>
-            <LinearGradient
-              colors={["rgba(167,139,250,0.35)", "rgba(96,165,250,0.22)"]}
-              end={{ x: 1, y: 1 }}
-              start={{ x: 0, y: 0 }}
-              style={styles.sparkWrap}
-            >
-              <Sparkles color="#e9d5ff" size={16} strokeWidth={2.2} />
-            </LinearGradient>
-            <View style={styles.headerCopy}>
-              <Text style={styles.brand}>ogta.ai</Text>
-              <Text style={styles.subtitle}>Eğitim asistanın</Text>
+          <View style={styles.brand}>
+            <View style={styles.glyph}>
+              <OgtaAiGlyph color="#ffffff" size={17} />
+            </View>
+            <View style={styles.brandCopy}>
+              <Text numberOfLines={1} style={styles.brandTitle}>
+                {showHistory ? "Geçmiş sohbetler" : "ogta.ai"}
+              </Text>
+              <Text numberOfLines={1} style={styles.brandSub}>
+                {showHistory
+                  ? `${past.length} sohbet`
+                  : remaining !== null && dailyLimit
+                    ? `Bugün ${remaining} mesaj hakkınız kaldı`
+                    : "Eğitim asistanınız"}
+              </Text>
             </View>
           </View>
 
-          <View style={styles.headerSpacer} />
+          {showHistory ? null : (
+            <>
+              <Pressable
+                accessibilityLabel="Geçmiş sohbetler"
+                accessibilityRole="button"
+                hitSlop={8}
+                onPress={() => setShowHistory(true)}
+                style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
+              >
+                <History color={colors.text} size={20} strokeWidth={2.1} />
+              </Pressable>
+              <Pressable
+                accessibilityLabel="Yeni sohbet"
+                accessibilityRole="button"
+                disabled={messages.length === 0}
+                hitSlop={8}
+                onPress={onNewChat}
+                style={({ pressed }) => [styles.iconBtn, messages.length === 0 && styles.iconBtnDisabled, pressed && styles.pressed]}
+              >
+                <SquarePen color={colors.text} size={19} strokeWidth={2.1} />
+              </Pressable>
+            </>
+          )}
         </View>
 
-        <ScrollView
-          ref={scrollRef}
-          contentContainerStyle={styles.chatContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          style={styles.chatScroll}
-        >
-          {bootstrapping ? (
-            <View style={styles.loadingWrap}>
-              <ActivityIndicator color="#c4b5fd" size="large" />
-              <Text style={styles.loadingText}>Asistan hazırlanıyor…</Text>
-            </View>
-          ) : messages.length === 0 ? (
-            <View style={styles.emptyWrap}>
-              <View style={styles.emptyIconWrap}>
-                <Wand2 color="#e9d5ff" size={24} strokeWidth={2.2} />
+        {showHistory ? (
+          <ScrollView contentContainerStyle={[styles.content, isTablet && styles.contentTablet]} showsVerticalScrollIndicator={false}>
+            {historyLoading ? <ActivityIndicator color={colors.primary} style={styles.loading} /> : null}
+            {!historyLoading && past.length === 0 ? (
+              <View style={styles.emptyHistory}>
+                <Text style={styles.emptyTitle}>Henüz kayıtlı sohbet yok</Text>
+                <Text style={styles.emptyText}>Sorduğunuz ilk soru sohbetin adı olur ve burada listelenir.</Text>
               </View>
-              <Text style={styles.emptyTitle}>Merhaba, nasıl yardımcı olabilirim?</Text>
-              <Text style={styles.emptyHint}>Doğal dille sorun. Yazma işlemleri onay ile tamamlanır.</Text>
-              <View style={styles.suggestionGrid}>
-                {suggestions.map((s) => (
-                  <Pressable key={s} onPress={() => onSuggestion(s)} style={({ pressed }) => [styles.suggestion, pressed && styles.suggestionPressed]}>
-                    <Text style={styles.suggestionText}>{s}</Text>
+            ) : null}
+            {past.length > 0 ? (
+              <View style={styles.list}>
+                {past.map((item, index) => (
+                  <Pressable
+                    key={item.id}
+                    accessibilityLabel={`Sohbeti aç: ${item.title}`}
+                    accessibilityRole="button"
+                    onPress={() => {
+                      onOpenConversation(item);
+                      setShowHistory(false);
+                    }}
+                    style={({ pressed }) => [styles.listRow, index > 0 && styles.listDivider, pressed && styles.pressed]}
+                  >
+                    <View style={styles.listCopy}>
+                      <Text numberOfLines={2} style={styles.listTitle}>
+                        {item.title}
+                      </Text>
+                      <Text style={styles.listMeta}>{formatWhen(item.updatedAt ?? item.createdAt)}</Text>
+                    </View>
+                    <ChevronRight color={colors.textMuted} size={18} strokeWidth={2.2} />
                   </Pressable>
                 ))}
               </View>
-            </View>
-          ) : (
-            messages.map((m) => (
-              <View key={m.id} style={[styles.messageRow, m.role === "user" && styles.messageRowUser]}>
-                {m.role !== "user" ? (
-                  <View style={styles.assistantAvatar}>
-                    <Sparkles color="#e9d5ff" size={14} strokeWidth={2.2} />
+            ) : null}
+          </ScrollView>
+        ) : (
+          <>
+            <ScrollView
+              ref={scrollRef}
+              contentContainerStyle={[styles.content, isTablet && styles.contentTablet]}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              style={styles.flex}
+            >
+              {historyLoading && messages.length === 0 ? <ActivityIndicator color={colors.primary} style={styles.loading} /> : null}
+
+              {messages.length === 0 && !historyLoading ? (
+                <>
+                  <View style={styles.welcome}>
+                    <Text style={styles.welcomeTitle}>{firstName ? `Merhaba ${firstName},` : "Merhaba,"}</Text>
+                    <Text style={styles.welcomeTitle}>bugün ne yapalım?</Text>
+                    <Text style={styles.welcomeText}>
+                      Kendi sınıflarınız ve öğrencileriniz hakkında soru sorun ya da bir iş isteyin. Veri değiştiren her
+                      işlemde önce onayınızı alırım.
+                    </Text>
                   </View>
-                ) : null}
-                <View style={[styles.bubble, m.role === "user" ? styles.bubbleUser : styles.bubbleAssistant]}>
-                  {m.role === "user" ? (
-                    <Text style={styles.bubbleTextUser}>{m.content}</Text>
-                  ) : (
-                    <Text style={styles.bubbleTextAssistant}>{m.content}</Text>
-                  )}
-                  {m.candidates?.map((c) => (
+
+                  <Text style={styles.sectionLabel}>Hazır sorular</Text>
+                  <View style={styles.suggestions}>
+                    {suggestions.map((text, index) => {
+                      const tone = SUGGESTION_TONES[index % SUGGESTION_TONES.length];
+                      return (
+                        <Pressable
+                          key={text}
+                          accessibilityLabel={text}
+                          accessibilityRole="button"
+                          disabled={outOfQuota}
+                          onPress={() => onSuggestion(text)}
+                          style={({ pressed }) => [styles.suggestion, outOfQuota && styles.disabled, pressed && styles.pressed]}
+                        >
+                          <View style={[styles.suggestionDot, { backgroundColor: tone.fg }]} />
+                          <Text style={styles.suggestionText}>{text}</Text>
+                          <ChevronRight color={colors.textMuted} size={17} strokeWidth={2.2} />
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+
+                  {capabilities.length > 0 ? (
+                    <>
+                      <Text style={styles.sectionLabel}>Neler yapabilirim?</Text>
+                      <View style={styles.list}>
+                        {capabilities.map((item, index) => (
+                          <View key={item.key} style={[styles.capability, index > 0 && styles.listDivider]}>
+                            <Text style={styles.capabilityTitle}>{item.label}</Text>
+                            <Text style={styles.capabilityText}>{item.description}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    </>
+                  ) : null}
+                </>
+              ) : null}
+
+              {messages.map((item) =>
+                item.role === "user" ? (
+                  <View key={item.id} style={styles.userRow}>
+                    <View style={[styles.userBubble, item.failed && styles.userBubbleFailed]}>
+                      <Text style={styles.userText}>{item.content}</Text>
+                    </View>
+                    {item.failed ? (
+                      <Pressable
+                        accessibilityLabel="Mesajı yeniden gönder"
+                        accessibilityRole="button"
+                        hitSlop={6}
+                        onPress={() => onRetry(item)}
+                        style={({ pressed }) => [styles.retry, pressed && styles.pressed]}
+                      >
+                        <RotateCcw color={colors.danger} size={14} strokeWidth={2.4} />
+                        <Text style={styles.retryText}>Gönderilemedi · Tekrar dene</Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                ) : (
+                  <View key={item.id} style={styles.assistantRow}>
+                    <View style={styles.avatar}>
+                      <OgtaAiGlyph color="#ffffff" size={13} />
+                    </View>
+                    <View style={styles.assistantBody}>
+                      <View style={styles.assistantBubble}>
+                        <Text style={styles.assistantText}>{item.content}</Text>
+                      </View>
+                      {item.candidates?.length ? (
+                        <View style={styles.list}>
+                          {item.candidates.map((candidate, index) => (
+                            <Pressable
+                              key={candidate.id}
+                              accessibilityLabel={`Seç: ${candidate.label}`}
+                              accessibilityRole="button"
+                              disabled={sending}
+                              onPress={() => onSelectCandidate(candidate.id)}
+                              style={({ pressed }) => [styles.listRow, index > 0 && styles.listDivider, pressed && styles.pressed]}
+                            >
+                              <View style={styles.listCopy}>
+                                <Text numberOfLines={1} style={styles.candidateTitle}>
+                                  {candidate.label}
+                                </Text>
+                                {candidate.meta ? (
+                                  <Text numberOfLines={1} style={styles.listMeta}>
+                                    {candidate.meta}
+                                  </Text>
+                                ) : null}
+                              </View>
+                              <ChevronRight color={colors.textMuted} size={18} strokeWidth={2.2} />
+                            </Pressable>
+                          ))}
+                        </View>
+                      ) : null}
+                    </View>
+                  </View>
+                )
+              )}
+
+              {pendingAction ? (
+                <View style={styles.action}>
+                  <View style={styles.actionHead}>
+                    <ShieldCheck color={colors.warning} size={18} strokeWidth={2.2} />
+                    <Text style={styles.actionTitle}>Onayınız gerekiyor</Text>
+                  </View>
+                  <Text style={styles.actionBody}>{pendingAction.summary}</Text>
+                  <View style={styles.actionRow}>
                     <Pressable
-                      key={c.id}
-                      onPress={() => onSelectCandidate(c.id)}
-                      style={({ pressed }) => [styles.candidate, pressed && styles.candidatePressed]}
+                      accessibilityRole="button"
+                      disabled={actionBusy}
+                      onPress={onCancelAction}
+                      style={({ pressed }) => [styles.actionGhost, actionBusy && styles.disabled, pressed && styles.pressed]}
                     >
-                      <Text style={styles.candidateTitle}>{c.label}</Text>
-                      <Text style={styles.candidateMeta}>{c.meta}</Text>
+                      <Text style={styles.actionGhostText}>{pendingAction.cancelLabel || "Vazgeç"}</Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={actionBusy}
+                      onPress={onConfirmAction}
+                      style={({ pressed }) => [styles.actionPrimary, actionBusy && styles.disabled, pressed && styles.pressed]}
+                    >
+                      {actionBusy ? (
+                        <ActivityIndicator color="#ffffff" size="small" />
+                      ) : (
+                        <Text style={styles.actionPrimaryText}>{pendingAction.confirmLabel || "Onayla"}</Text>
+                      )}
+                    </Pressable>
+                  </View>
+                </View>
+              ) : null}
+
+              {sending ? (
+                <View style={styles.assistantRow}>
+                  <View style={styles.avatar}>
+                    <OgtaAiGlyph color="#ffffff" size={13} />
+                  </View>
+                  <View style={[styles.assistantBubble, styles.typing]}>
+                    <ActivityIndicator color={colors.primary} size="small" />
+                    <Text style={styles.typingText}>Yanıt hazırlanıyor…</Text>
+                  </View>
+                </View>
+              ) : null}
+
+              {error ? (
+                <View style={styles.error}>
+                  <Text style={styles.errorText}>{error}</Text>
+                </View>
+              ) : null}
+
+              {followUps.length > 0 ? (
+                <View style={styles.followUps}>
+                  {followUps.map((text) => (
+                    <Pressable
+                      key={text}
+                      accessibilityLabel={text}
+                      accessibilityRole="button"
+                      disabled={outOfQuota}
+                      onPress={() => onSuggestion(text)}
+                      style={({ pressed }) => [styles.followUp, pressed && styles.pressed]}
+                    >
+                      <Text numberOfLines={1} style={styles.followUpText}>
+                        {text}
+                      </Text>
                     </Pressable>
                   ))}
                 </View>
-              </View>
-            ))
-          )}
+              ) : null}
+            </ScrollView>
 
-          {pendingAction ? (
-            <View style={styles.actionCard}>
-              <Text style={styles.actionEyebrow}>Onay bekleyen işlem</Text>
-              <Text style={styles.actionBody}>{pendingAction.summary}</Text>
-              <View style={styles.actionRow}>
-                <Pressable onPress={onCancelAction} style={({ pressed }) => [styles.actionBtnGhost, pressed && styles.btnPressed]}>
-                  <Text style={styles.actionBtnGhostText}>{pendingAction.cancelLabel}</Text>
-                </Pressable>
-                <Pressable onPress={onConfirmAction} style={({ pressed }) => [styles.actionBtn, pressed && styles.btnPressed]}>
-                  <Text style={styles.actionBtnText}>{pendingAction.confirmLabel}</Text>
-                </Pressable>
-              </View>
-            </View>
-          ) : null}
-
-          {error ? (
-            <View style={styles.errorCard}>
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          ) : null}
-
-          {sending ? (
-            <View style={styles.typingRow}>
-              <View style={styles.assistantAvatar}>
-                <Sparkles color="#e9d5ff" size={14} strokeWidth={2.2} />
-              </View>
-              <View style={styles.typingBubble}>
-                <ActivityIndicator color="#c4b5fd" size="small" />
-                <Text style={styles.typingText}>Yanıt yazılıyor…</Text>
+            <View style={[styles.composerWrap, { paddingBottom: bottomInset ?? Math.max(insets.bottom, 12) + 6 }]}>
+              <View style={[styles.composerInner, isTablet && styles.contentTablet]}>
+                {outOfQuota ? (
+                  <Text style={styles.quota}>Bugünkü mesaj hakkınız doldu. Yarın yeniden sorabilirsiniz.</Text>
+                ) : null}
+                <View style={styles.composer}>
+                  <TextInput
+                    editable={!outOfQuota}
+                    multiline
+                    onChangeText={onInputChange}
+                    placeholder={pendingAction ? "Önce yukarıdaki işlemi onaylayın ya da vazgeçin" : "Bir şey sorun ya da isteyin"}
+                    placeholderTextColor={colors.textMuted}
+                    style={[styles.input, Platform.OS === "web" && styles.inputWeb]}
+                    value={input}
+                  />
+                  <Pressable
+                    accessibilityLabel="Gönder"
+                    accessibilityRole="button"
+                    disabled={!canSend}
+                    onPress={onSend}
+                    style={({ pressed }) => [styles.send, !canSend && styles.sendDisabled, pressed && styles.pressed]}
+                  >
+                    {sending ? <ActivityIndicator color="#ffffff" size="small" /> : <ArrowUp color="#ffffff" size={19} strokeWidth={2.6} />}
+                  </Pressable>
+                </View>
               </View>
             </View>
-          ) : null}
-        </ScrollView>
-
-        <View style={[styles.composerWrap, { paddingBottom: bottomInset }]}>
-          <LinearGradient
-            colors={["rgba(255,255,255,0.14)", "rgba(147,197,253,0.12)"]}
-            end={{ x: 1, y: 0.5 }}
-            start={{ x: 0, y: 0.5 }}
-            style={styles.composerShell}
-          >
-            <TextInput
-              editable={!sending}
-              multiline
-              onChangeText={onInputChange}
-              placeholder="Sorunu yaz, birlikte çözelim…"
-              placeholderTextColor="rgba(219,234,254,0.72)"
-              scrollEnabled
-              style={[styles.composerInput, Platform.OS === "web" && styles.composerInputWeb]}
-              textAlignVertical="center"
-              value={input}
-            />
-            <Pressable
-              disabled={sending || !input.trim()}
-              onPress={onSend}
-              style={({ pressed }) => [styles.sendBtnWrap, (sending || !input.trim()) && styles.sendBtnDisabled, pressed && styles.btnPressed]}
-            >
-              <LinearGradient
-                colors={["rgba(124,58,237,0.92)", "rgba(37,99,235,0.92)"]}
-                end={{ x: 1, y: 1 }}
-                start={{ x: 0, y: 0 }}
-                style={styles.sendBtn}
-              >
-                {sending ? (
-                  <ActivityIndicator color="#eef2ff" size="small" />
-                ) : (
-                  <ArrowUpRight color="#eef2ff" size={18} strokeWidth={2.4} />
-                )}
-              </LinearGradient>
-            </Pressable>
-          </LinearGradient>
-        </View>
+          </>
+        )}
       </KeyboardAvoidingView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: "#172554"
-  },
+  root: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.background },
   flex: { flex: 1 },
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingBottom: 12
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingBottom: 12,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border
   },
-  closeBtn: {
+  iconBtn: {
     width: 40,
     height: 40,
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.08)",
+    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: "rgba(165,180,252,0.2)"
+    borderColor: colors.border
   },
-  closeBtnPressed: { opacity: 0.85 },
-  headerCenter: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10
-  },
-  headerSpacer: { width: 40 },
-  sparkWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "rgba(196,181,253,0.28)"
-  },
-  headerCopy: { gap: 1 },
-  brand: { color: "#f5f3ff", fontSize: 18, fontWeight: "800", letterSpacing: 0.3 },
-  subtitle: { color: "rgba(199,210,254,0.78)", fontSize: 11, fontWeight: "600" },
-  chatScroll: { flex: 1 },
-  chatContent: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 24,
-    gap: 12
-  },
-  loadingWrap: { alignItems: "center", gap: 12, paddingTop: 48 },
-  loadingText: { color: "rgba(219,234,254,0.82)", fontSize: 14, fontWeight: "600" },
-  emptyWrap: { alignItems: "center", gap: 12, paddingTop: 24, paddingHorizontal: 8 },
-  emptyIconWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.08)",
-    borderWidth: 1,
-    borderColor: "rgba(165,180,252,0.22)"
-  },
-  emptyTitle: {
-    color: "#fff",
-    fontSize: 20,
-    fontWeight: "800",
-    textAlign: "center",
-    letterSpacing: -0.2
-  },
-  emptyHint: {
-    color: "rgba(199,210,254,0.82)",
-    fontSize: 13,
-    lineHeight: 19,
-    textAlign: "center",
-    fontWeight: "500"
-  },
-  suggestionGrid: { width: "100%", gap: 8, marginTop: 8 },
+  iconBtnDisabled: { opacity: 0.4 },
+  brand: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, minWidth: 0, paddingLeft: 4 },
+  glyph: { width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: NAVY },
+  brandCopy: { flex: 1, minWidth: 0 },
+  brandTitle: { fontSize: 16.5, fontWeight: "700", color: colors.text, letterSpacing: -0.2 },
+  brandSub: { fontSize: 12.5, color: colors.textMuted },
+  content: { padding: 16, gap: 12, paddingBottom: 20 },
+  contentTablet: { width: "100%", maxWidth: 760, alignSelf: "center" },
+  loading: { paddingVertical: 28 },
+  welcome: { gap: 2, paddingTop: 10, paddingBottom: 6 },
+  welcomeTitle: { fontSize: 27, lineHeight: 33, fontWeight: "700", color: colors.text, letterSpacing: -0.6 },
+  welcomeText: { fontSize: 14.5, lineHeight: 21, color: colors.textMuted, marginTop: 8 },
+  sectionLabel: { fontSize: 13, fontWeight: "600", color: colors.textSecondary, marginTop: 8, paddingHorizontal: 2 },
+  suggestions: { gap: 8 },
   suggestion: {
-    backgroundColor: "rgba(255,255,255,0.08)",
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "rgba(165,180,252,0.22)",
-    paddingHorizontal: 14,
-    paddingVertical: 12
-  },
-  suggestionPressed: { backgroundColor: "rgba(255,255,255,0.14)" },
-  suggestionText: { color: "rgba(255,255,255,0.92)", fontSize: 14, fontWeight: "600", lineHeight: 20 },
-  messageRow: { flexDirection: "row", alignItems: "flex-end", gap: 8, maxWidth: "100%" },
-  messageRowUser: { justifyContent: "flex-end" },
-  assistantAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.1)",
-    borderWidth: 1,
-    borderColor: "rgba(165,180,252,0.2)"
-  },
-  bubble: {
-    maxWidth: "82%",
-    borderRadius: 18,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    gap: 8
-  },
-  bubbleUser: {
-    backgroundColor: "rgba(124,58,237,0.88)",
-    borderWidth: 1,
-    borderColor: "rgba(196,181,253,0.35)"
-  },
-  bubbleAssistant: {
-    backgroundColor: "rgba(255,255,255,0.1)",
-    borderWidth: 1,
-    borderColor: "rgba(165,180,252,0.22)"
-  },
-  bubbleTextUser: { color: "#fff", fontSize: 15, lineHeight: 21, fontWeight: "500" },
-  bubbleTextAssistant: { color: "rgba(255,255,255,0.94)", fontSize: 15, lineHeight: 21, fontWeight: "500" },
-  candidate: {
-    backgroundColor: "rgba(255,255,255,0.08)",
-    borderRadius: 12,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: "rgba(165,180,252,0.18)"
-  },
-  candidatePressed: { opacity: 0.9 },
-  candidateTitle: { fontWeight: "700", fontSize: 13, color: "#f5f3ff" },
-  candidateMeta: { fontSize: 11, color: "rgba(199,210,254,0.78)", marginTop: 2 },
-  actionCard: {
-    backgroundColor: "rgba(251,191,36,0.12)",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "rgba(251,191,36,0.28)",
-    padding: 14,
-    gap: 10
-  },
-  actionEyebrow: { fontSize: 11, fontWeight: "800", color: "#fde68a", textTransform: "uppercase", letterSpacing: 0.4 },
-  actionBody: { fontSize: 14, lineHeight: 20, color: "#fff", fontWeight: "500" },
-  actionRow: { flexDirection: "row", gap: 8 },
-  actionBtnGhost: {
-    flex: 1,
-    paddingVertical: 11,
-    alignItems: "center",
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.22)",
-    backgroundColor: "rgba(255,255,255,0.06)"
-  },
-  actionBtnGhostText: { color: "rgba(255,255,255,0.88)", fontWeight: "700", fontSize: 13 },
-  actionBtn: {
-    flex: 1,
-    paddingVertical: 11,
-    alignItems: "center",
-    borderRadius: 12,
-    backgroundColor: "rgba(124,58,237,0.9)"
-  },
-  actionBtnText: { color: "#fff", fontWeight: "800", fontSize: 13 },
-  errorCard: {
-    backgroundColor: "rgba(239,68,68,0.14)",
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "rgba(252,165,165,0.35)",
-    padding: 12
-  },
-  errorText: { color: "#fecaca", fontSize: 13, fontWeight: "600" },
-  typingRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  typingBubble: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    backgroundColor: "rgba(255,255,255,0.08)",
-    borderRadius: 16,
+    gap: 12,
+    minHeight: 54,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 18,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: "rgba(165,180,252,0.18)",
-    paddingHorizontal: 12,
-    paddingVertical: 10
+    borderColor: colors.border
   },
-  typingText: { color: "rgba(199,210,254,0.82)", fontSize: 12, fontWeight: "600" },
+  suggestionDot: { width: 8, height: 8, borderRadius: 4 },
+  suggestionText: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: "500", color: colors.text },
+  list: {
+    backgroundColor: colors.surface,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 14
+  },
+  listRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 56, paddingVertical: 10 },
+  listDivider: { borderTopWidth: 1, borderTopColor: colors.border },
+  listCopy: { flex: 1, minWidth: 0, gap: 2 },
+  listTitle: { fontSize: 15, lineHeight: 20, fontWeight: "600", color: colors.text },
+  listMeta: { fontSize: 12.5, color: colors.textMuted },
+  capability: { paddingVertical: 12, gap: 2 },
+  capabilityTitle: { fontSize: 14.5, fontWeight: "600", color: colors.text },
+  capabilityText: { fontSize: 13, lineHeight: 18, color: colors.textMuted },
+  emptyHistory: { alignItems: "center", gap: 6, paddingVertical: 36, paddingHorizontal: 22 },
+  emptyTitle: { fontSize: 16, fontWeight: "600", color: colors.text },
+  emptyText: { fontSize: 13.5, lineHeight: 19, color: colors.textMuted, textAlign: "center" },
+  userRow: { alignItems: "flex-end", gap: 5 },
+  userBubble: {
+    maxWidth: "86%",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 20,
+    borderBottomRightRadius: 6,
+    backgroundColor: colors.primary
+  },
+  userBubbleFailed: { opacity: 0.6 },
+  userText: { fontSize: 15, lineHeight: 21, color: "#ffffff" },
+  retry: { flexDirection: "row", alignItems: "center", gap: 5 },
+  retryText: { fontSize: 12.5, fontWeight: "600", color: colors.danger },
+  assistantRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  avatar: { width: 28, height: 28, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: NAVY, marginTop: 2 },
+  assistantBody: { flex: 1, minWidth: 0, gap: 8 },
+  assistantBubble: {
+    alignSelf: "flex-start",
+    maxWidth: "100%",
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderRadius: 20,
+    borderTopLeftRadius: 6,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border
+  },
+  assistantText: { fontSize: 15, lineHeight: 22, color: colors.text },
+  candidateTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
+  typing: { flexDirection: "row", alignItems: "center", gap: 10 },
+  typingText: { fontSize: 14, color: colors.textMuted },
+  action: {
+    gap: 12,
+    padding: 16,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.warning
+  },
+  actionHead: { flexDirection: "row", alignItems: "center", gap: 8 },
+  actionTitle: { fontSize: 14, fontWeight: "700", color: colors.warning },
+  actionBody: { fontSize: 15, lineHeight: 22, color: colors.text },
+  actionRow: { flexDirection: "row", gap: 10 },
+  actionGhost: {
+    flex: 1,
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 15,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border
+  },
+  actionGhostText: { fontSize: 15, fontWeight: "600", color: colors.text },
+  actionPrimary: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: 15, backgroundColor: colors.primary },
+  actionPrimaryText: { fontSize: 15, fontWeight: "600", color: "#ffffff" },
+  error: { padding: 12, borderRadius: 14, backgroundColor: colors.dangerSoft },
+  errorText: { fontSize: 13.5, lineHeight: 19, fontWeight: "500", color: colors.danger },
+  followUps: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingLeft: 38 },
+  followUp: {
+    maxWidth: "100%",
+    minHeight: 36,
+    paddingHorizontal: 13,
+    justifyContent: "center",
+    borderRadius: 999,
+    backgroundColor: colors.primarySoft
+  },
+  followUpText: { fontSize: 13, fontWeight: "600", color: colors.primaryText },
   composerWrap: {
-    paddingHorizontal: 16,
     paddingTop: 10,
+    paddingHorizontal: 14,
+    backgroundColor: colors.surface,
     borderTopWidth: 1,
-    borderTopColor: "rgba(165,180,252,0.14)",
-    backgroundColor: "rgba(15,23,42,0.42)"
+    borderTopColor: colors.border
   },
-  composerShell: {
+  composerInner: { gap: 8 },
+  quota: { fontSize: 13, fontWeight: "500", color: colors.warning, textAlign: "center" },
+  composer: {
     flexDirection: "row",
     alignItems: "flex-end",
-    gap: 10,
-    borderRadius: 20,
+    gap: 8,
     paddingLeft: 16,
-    paddingRight: 8,
-    paddingVertical: 8,
-    minHeight: 56,
+    paddingRight: 6,
+    paddingVertical: 6,
+    borderRadius: 24,
+    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: "rgba(165,180,252,0.28)"
+    borderColor: colors.border
   },
-  composerInput: {
-    flex: 1,
-    fontSize: 16,
-    lineHeight: 22,
-    color: "#fff",
-    maxHeight: 132,
-    minHeight: 40,
-    paddingTop: Platform.OS === "ios" ? 10 : 8,
-    paddingBottom: Platform.OS === "ios" ? 10 : 8,
-    fontWeight: "500"
-  },
-  composerInputWeb: {
-    outlineStyle: "none"
-  } as object,
-  sendBtnWrap: { marginBottom: 4 },
-  sendBtnDisabled: { opacity: 0.45 },
-  sendBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "rgba(196,181,253,0.3)"
-  },
-  btnPressed: { opacity: 0.88 }
+  input: { flex: 1, minHeight: 40, maxHeight: 130, paddingTop: 10, paddingBottom: 10, fontSize: 15.5, lineHeight: 21, color: colors.text },
+  inputWeb: { outlineStyle: "none" } as object,
+  send: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: NAVY },
+  sendDisabled: { opacity: 0.35 },
+  disabled: { opacity: 0.5 },
+  pressed: { opacity: 0.6 }
 });

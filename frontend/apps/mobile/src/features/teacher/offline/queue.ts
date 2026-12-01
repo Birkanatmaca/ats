@@ -30,7 +30,8 @@ export function sessionFromDraft(draft: OfflineAttendanceDraft): AttendanceSessi
     subjectName: draft.subjectName,
     teacherId: draft.teacherId,
     startedAt: draft.createdAt,
-    finalizedAt: draft.finalizePending ? undefined : draft.syncStatus === "synced" ? draft.updatedAt : undefined,
+    // Liste açılınca da taslak "senkron" olur; kesinleşme yalnızca sunucu bildirdiyse geçerlidir.
+    finalizedAt: draft.finalizePending || draft.syncStatus !== "synced" ? undefined : draft.serverFinalizedAt,
     records: draft.records.map((record) => ({
       studentId: record.studentId,
       studentName: record.studentName ?? "",

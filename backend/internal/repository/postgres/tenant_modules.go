@@ -10,13 +10,13 @@ import (
 
 func (s *Store) scanTenantModules(raw []byte) []string {
 	if len(raw) == 0 {
-		return schooldomain.DefaultEnabledModules()
+		return schooldomain.ActiveModules(schooldomain.DefaultEnabledModules())
 	}
 	var modules []string
 	if err := json.Unmarshal(raw, &modules); err != nil || len(modules) == 0 {
-		return schooldomain.DefaultEnabledModules()
+		return schooldomain.ActiveModules(schooldomain.DefaultEnabledModules())
 	}
-	return modules
+	return schooldomain.ActiveModules(modules)
 }
 
 func (s *Store) TenantEnabledModules(ctx context.Context, tenantID string) ([]string, error) {

@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: colors.accentLight
   },
-  linkText: { color: colors.accent, fontSize: 12, fontWeight: "800" },
+  linkText: { color: colors.accent, fontSize: 12, fontWeight: "600" },
   placeholder: {
     minHeight: 120,
     borderRadius: 14,
@@ -70,5 +70,5 @@ const styles = StyleSheet.create({
     padding: 16,
     backgroundColor: colors.surface
   },
-  placeholderText: { color: colors.textMuted, fontSize: 12, fontWeight: "700", textAlign: "center" }
+  placeholderText: { color: colors.textMuted, fontSize: 12, fontWeight: "600", textAlign: "center" }
 });

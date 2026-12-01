@@ -65,12 +65,12 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   copy: { flex: 1, gap: 2 },
-  title: { fontSize: 15, fontWeight: "800", color: colors.text },
+  title: { fontSize: 15, fontWeight: "600", color: colors.text },
   subtitle: { fontSize: 12, color: colors.textMuted },
-  score: { fontSize: 18, fontWeight: "900", color: colors.primary },
+  score: { fontSize: 18, fontWeight: "700", color: colors.primary },
   subjectRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  subjectName: { flex: 1, fontSize: 13, fontWeight: "700", color: colors.text },
-  subjectScore: { fontSize: 12, fontWeight: "800", color: colors.primaryLight },
-  signal: { fontSize: 12, fontWeight: "700", color: colors.text },
+  subjectName: { flex: 1, fontSize: 13, fontWeight: "600", color: colors.text },
+  subjectScore: { fontSize: 12, fontWeight: "600", color: colors.primaryLight },
+  signal: { fontSize: 12, fontWeight: "600", color: colors.text },
   aiText: { fontSize: 12, color: colors.textMuted, lineHeight: 17 }
 });

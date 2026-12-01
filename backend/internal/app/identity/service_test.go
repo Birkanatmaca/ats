@@ -64,3 +64,30 @@ func (r *loginAuditRepo) RecordAuthenticationAudit(_ context.Context, principal 
 	r.auditPrincipal = principal
 	r.auditAction = action
 }
+
+func TestLoginPortalsAreSeparate(t *testing.T) {
+	newService := func(role domain.Role) *Service {
+		repo := &loginAuditRepo{principal: domain.Principal{UserID: "u", TenantID: "t", Role: role, Email: "user@example.test"}}
+		return NewService(repo, platformauth.NewJWT("test-secret", time.Hour, time.Hour), time.Now)
+	}
+	cases := []struct {
+		role   domain.Role
+		portal string
+		ok     bool
+	}{
+		{domain.RoleSuperAdmin, domain.LoginPortalAdmin, true},
+		{domain.RoleSuperAdmin, "", false},
+		{domain.RoleTeacher, "", true},
+		{domain.RoleTeacher, domain.LoginPortalAdmin, false},
+		{domain.RoleStudent, domain.LoginPortalAdmin, false},
+	}
+	for _, tc := range cases {
+		_, err := newService(tc.role).Login(context.Background(), domain.LoginInput{Email: "user@example.test", Password: "valid-password", Portal: tc.portal})
+		if tc.ok && err != nil {
+			t.Fatalf("role %s portal %q: unexpected error %v", tc.role, tc.portal, err)
+		}
+		if !tc.ok && err != ErrInvalidCredentials {
+			t.Fatalf("role %s portal %q: err = %v, want ErrInvalidCredentials", tc.role, tc.portal, err)
+		}
+	}
+}

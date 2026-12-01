@@ -4,6 +4,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, Text
 import type { UserAccount } from "@/shared/api/types";
 import { colors } from "@/shared/theme/colors";
 import { BottomSheet } from "@/shared/ui/BottomSheet";
+import { themed } from "@/shared/theme/dynamic";
 
 type Props = {
   visible: boolean;
@@ -270,12 +271,12 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   avatarPassive: {
-    backgroundColor: "#eef2f6"
+    backgroundColor: themed("#ebebeb", "#222c40")
   },
   avatarText: {
     color: colors.accent,
     fontSize: 18,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   form: {
     gap: 14
@@ -287,20 +288,20 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accentLight,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#cfe0f5",
+    borderColor: themed("#bfd3ff", "#1e40af"),
     padding: 14,
     gap: 6
   },
   noteTitle: {
     fontSize: 13,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.primaryLight
   },
   noteText: {
     fontSize: 13,
     lineHeight: 19,
     color: colors.textMuted,
-    fontWeight: "500"
+    fontWeight: "400"
   },
   formSection: {
     backgroundColor: colors.background,
@@ -312,7 +313,7 @@ const styles = StyleSheet.create({
   },
   formSectionTitle: {
     fontSize: 13,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.primaryLight,
     letterSpacing: 0.2
   },
@@ -328,7 +329,7 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: colors.textMuted,
     letterSpacing: 0.2
   },
@@ -369,7 +370,7 @@ const styles = StyleSheet.create({
   },
   statusPillText: {
     fontSize: 12,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   statusPillTextActive: {
     color: colors.accent
@@ -379,7 +380,7 @@ const styles = StyleSheet.create({
   },
   heroRole: {
     fontSize: 14,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.primaryLight
   },
   infoGrid: {
@@ -408,20 +409,20 @@ const styles = StyleSheet.create({
   },
   infoTileLabel: {
     fontSize: 11,
-    fontWeight: "700",
+    fontWeight: "600",
     color: colors.textMuted,
     textTransform: "uppercase",
     letterSpacing: 0.3
   },
   infoTileValue: {
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "600",
     color: colors.text
   },
   error: {
     color: colors.danger,
     fontSize: 13,
-    backgroundColor: "#fef2f2",
+    backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"),
     borderRadius: 12,
     padding: 12
   },
@@ -444,7 +445,7 @@ const styles = StyleSheet.create({
   },
   primaryBtnText: {
     color: "#fff",
-    fontWeight: "800",
+    fontWeight: "600",
     fontSize: 15
   },
   secondaryBtn: {
@@ -458,6 +459,6 @@ const styles = StyleSheet.create({
   },
   secondaryBtnText: {
     color: colors.textMuted,
-    fontWeight: "700"
+    fontWeight: "600"
   }
 });

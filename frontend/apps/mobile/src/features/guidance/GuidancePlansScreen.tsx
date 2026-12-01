@@ -25,6 +25,7 @@ import { LoadingBlock } from "@/shared/ui/LoadingBlock";
 import { Screen } from "@/shared/ui/Screen";
 import { platformShadow } from "@/shared/ui/platformShadow";
 import { formatDate } from "@/shared/utils/labels";
+import { themed } from "@/shared/theme/dynamic";
 
 const PAGE_SIZE = 10;
 const STATUS_OPTIONS = [
@@ -138,8 +139,8 @@ export function GuidancePlansScreen() {
           <View
             style={[
               styles.hero,
-              platformShadow("0 14px 32px rgba(37,99,235,0.22)", {
-                shadowColor: "#2563eb",
+              platformShadow("0 14px 32px rgba(2,132,199,0.22)", {
+                shadowColor: "#0284c7",
                 shadowOffset: { width: 0, height: 10 },
                 shadowOpacity: 0.18,
                 shadowRadius: 18,
@@ -149,7 +150,7 @@ export function GuidancePlansScreen() {
           >
             <View style={styles.heroTop}>
               <View style={styles.heroIconWrap}>
-                <HeartHandshake color="#bfdbfe" size={22} strokeWidth={2.4} />
+                <HeartHandshake color="#bae6fd" size={22} strokeWidth={2.4} />
               </View>
               <View style={styles.heroCopy}>
                 <Text style={styles.heroTitle}>Takip planları</Text>
@@ -185,7 +186,7 @@ export function GuidancePlansScreen() {
             <View style={styles.filtersCard}>
               <View style={styles.searchFilterRow}>
                 <View style={styles.searchWrap}>
-                  <Search color="#2563eb" size={18} strokeWidth={2.2} />
+                  <Search color={themed("#0284c7", "#38bdf8")} size={18} strokeWidth={2.2} />
                   <TextInput
                     onChangeText={setSearch}
                     placeholder="Öğrenci, plan, açıklama..."
@@ -203,7 +204,7 @@ export function GuidancePlansScreen() {
                   ]}
                 >
                   <SlidersHorizontal
-                    color={filtersOpen || activeFilterCount > 0 ? "#2563eb" : colors.textMuted}
+                    color={filtersOpen || activeFilterCount > 0 ? themed("#0284c7", "#38bdf8") : colors.textMuted}
                     size={18}
                     strokeWidth={2.2}
                   />
@@ -267,7 +268,7 @@ export function GuidancePlansScreen() {
                       onPress={() => setPage((current) => Math.max(1, current - 1))}
                       style={[styles.pageBtn, page <= 1 && styles.pageBtnDisabled]}
                     >
-                      <ChevronLeft color={page <= 1 ? colors.textMuted : "#2563eb"} size={18} strokeWidth={2.4} />
+                      <ChevronLeft color={page <= 1 ? colors.textMuted : themed("#0284c7", "#38bdf8")} size={18} strokeWidth={2.4} />
                     </Pressable>
                     <Text style={styles.pageLabel}>
                       {page} / {totalPages}
@@ -277,7 +278,7 @@ export function GuidancePlansScreen() {
                       onPress={() => setPage((current) => Math.min(totalPages, current + 1))}
                       style={[styles.pageBtn, page >= totalPages && styles.pageBtnDisabled]}
                     >
-                      <ChevronRight color={page >= totalPages ? colors.textMuted : "#2563eb"} size={18} strokeWidth={2.4} />
+                      <ChevronRight color={page >= totalPages ? colors.textMuted : themed("#0284c7", "#38bdf8")} size={18} strokeWidth={2.4} />
                     </Pressable>
                   </View>
                 ) : null}
@@ -324,10 +325,10 @@ function PlanCard({
 }) {
   const statusTone =
     plan.status === "open"
-      ? { bg: "#fff7ed", text: "#c2410c", border: "#fed7aa" }
+      ? { bg: themed("#fff7ed", "rgba(245, 158, 11, 0.14)"), text: themed("#c2410c", "#fdba74"), border: themed("#fed7aa", "rgba(245, 158, 11, 0.4)") }
       : plan.status === "monitoring"
-        ? { bg: "#eff6ff", text: "#1d4ed8", border: "#bfdbfe" }
-        : { bg: "#ecfdf5", text: "#047857", border: "#a7f3d0" };
+        ? { bg: themed("#f0f9ff", "rgba(14, 165, 233, 0.14)"), text: themed("#0369a1", "#7dd3fc"), border: themed("#bae6fd", "rgba(14, 165, 233, 0.4)") }
+        : { bg: themed("#ecfdf5", "rgba(16, 185, 129, 0.14)"), text: themed("#047857", "#6ee7b7"), border: themed("#a7f3d0", "rgba(16, 185, 129, 0.4)") };
 
   return (
     <View style={[styles.planCard, { borderColor: statusTone.border, backgroundColor: statusTone.bg }]}>
@@ -375,7 +376,7 @@ function PlanCard({
 
 const styles = StyleSheet.create({
   heroShell: { marginHorizontal: -4, marginBottom: 12 },
-  hero: { backgroundColor: "#2563eb", borderRadius: 22, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 16, gap: 14 },
+  hero: { backgroundColor: "#0284c7", borderRadius: 22, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 16, gap: 14 },
   heroTop: { flexDirection: "row", alignItems: "center", gap: 14 },
   heroIconWrap: {
     width: 48,
@@ -386,8 +387,8 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   heroCopy: { flex: 1, gap: 4 },
-  heroTitle: { color: "#fff", fontSize: 22, fontWeight: "800" },
-  heroSubtitle: { color: "rgba(255,255,255,0.78)", fontSize: 13, fontWeight: "500" },
+  heroTitle: { color: "#fff", fontSize: 22, fontWeight: "600" },
+  heroSubtitle: { color: "rgba(255,255,255,0.78)", fontSize: 13, fontWeight: "400" },
   addBtn: {
     width: 40,
     height: 40,
@@ -398,8 +399,8 @@ const styles = StyleSheet.create({
   },
   heroMetaRow: { flexDirection: "row", alignItems: "center" },
   heroMetaPill: { flex: 1, alignItems: "center", gap: 2 },
-  heroMetaValue: { color: "#fff", fontSize: 20, fontWeight: "800" },
-  heroMetaLabel: { color: "rgba(255,255,255,0.72)", fontSize: 11, fontWeight: "600" },
+  heroMetaValue: { color: "#fff", fontSize: 20, fontWeight: "600" },
+  heroMetaLabel: { color: "rgba(255,255,255,0.72)", fontSize: 11, fontWeight: "500" },
   heroMetaDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.18)" },
   filtersCard: {
     backgroundColor: colors.surface,
@@ -423,7 +424,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     minHeight: 44
   },
-  searchInput: { flex: 1, fontSize: 14, color: colors.text, fontWeight: "500" },
+  searchInput: { flex: 1, fontSize: 14, color: colors.text, fontWeight: "400" },
   filterBtn: {
     width: 44,
     height: 44,
@@ -434,10 +435,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
-  filterBtnActive: { backgroundColor: "#eff6ff", borderColor: "#bfdbfe" },
+  filterBtnActive: { backgroundColor: themed("#f0f9ff", "rgba(14, 165, 233, 0.14)"), borderColor: themed("#bae6fd", "rgba(14, 165, 233, 0.4)") },
   filterBtnPressed: { opacity: 0.88 },
   filtersPanel: { gap: 8 },
-  filterLabel: { fontSize: 11, fontWeight: "700", color: colors.textMuted, textTransform: "uppercase" },
+  filterLabel: { fontSize: 11, fontWeight: "600", color: colors.textMuted, textTransform: "uppercase" },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     paddingHorizontal: 12,
@@ -447,21 +448,21 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.background
   },
-  chipActive: { backgroundColor: "#eff6ff", borderColor: "#2563eb" },
-  chipText: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
-  chipTextActive: { color: "#1d4ed8" },
+  chipActive: { backgroundColor: themed("#f0f9ff", "rgba(14, 165, 233, 0.14)"), borderColor: "#0284c7" },
+  chipText: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
+  chipTextActive: { color: themed("#0369a1", "#7dd3fc") },
   listHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
-  listTitle: { fontSize: 14, fontWeight: "800", color: colors.text },
-  listCount: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
+  listTitle: { fontSize: 14, fontWeight: "600", color: colors.text },
+  listCount: { fontSize: 12, fontWeight: "500", color: colors.textMuted },
   planCard: { borderRadius: 14, borderWidth: 1, padding: 12, marginBottom: 8, gap: 10 },
   planHead: { flexDirection: "row", gap: 8 },
   planMain: { flex: 1, gap: 4 },
-  planTitle: { fontSize: 15, fontWeight: "800", color: colors.text },
+  planTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
   studentLink: { flexDirection: "row", alignItems: "center", gap: 4 },
-  studentLinkText: { fontSize: 12, fontWeight: "700" },
-  planDescription: { fontSize: 13, color: colors.text, lineHeight: 18, fontWeight: "500" },
+  studentLinkText: { fontSize: 12, fontWeight: "600" },
+  planDescription: { fontSize: 13, color: colors.text, lineHeight: 18, fontWeight: "400" },
   planMetaRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  planMeta: { fontSize: 11, color: colors.textMuted, fontWeight: "600" },
+  planMeta: { fontSize: 11, color: colors.textMuted, fontWeight: "500" },
   deleteBtn: { padding: 4 },
   statusRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   statusChip: {
@@ -472,8 +473,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface
   },
-  statusChipActive: { backgroundColor: "#1d4ed8", borderColor: "#1d4ed8" },
-  statusChipText: { fontSize: 11, fontWeight: "700", color: colors.textMuted },
+  statusChipActive: { backgroundColor: "#0369a1", borderColor: "#0369a1" },
+  statusChipText: { fontSize: 11, fontWeight: "600", color: colors.textMuted },
   statusChipTextActive: { color: "#fff" },
   pagination: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, marginTop: 8 },
   pageBtn: {
@@ -487,5 +488,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface
   },
   pageBtnDisabled: { opacity: 0.5 },
-  pageLabel: { fontSize: 13, fontWeight: "700", color: colors.text }
+  pageLabel: { fontSize: 13, fontWeight: "600", color: colors.text }
 });

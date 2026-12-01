@@ -1,12 +1,12 @@
 /* Faturalama — mavi / beyaz, yalnızca bu sayfa */
 
 .admin-shell.super-admin-app .billing-workspace {
-  --sa-bg: #f4f7fb;
-  --sa-muted: #64748b;
-  --sa-ink: #0f172a;
-  --sa-accent: #2563eb;
+  --sa-bg: var(--sf-f5f5f5);
+  --sa-muted: var(--tx-616161);
+  --sa-ink: var(--tx-242424);
+  --sa-accent: #5b5fc7;
   color: var(--sa-ink);
-  background: #f4f7fb;
+  background: var(--sf-f5f5f5);
 }
 
 .bill {
@@ -25,17 +25,17 @@
 .bill-kicker {
   margin: 0 0 4px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #2563eb;
+  color: var(--tx-5b5fc7);
 }
 
 .bill-hero h1,
 .bill-card h2 {
   margin: 0;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .bill-hero h1 {
@@ -56,10 +56,10 @@
 .bill-kpi,
 .bill-card {
   padding: 16px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--sf-e0e0e0);
   border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  background: var(--sf-ffffff);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 .bill-kpi-icon {
@@ -69,22 +69,22 @@
   margin-bottom: 8px;
   place-items: center;
   border-radius: 10px;
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--sf-e8ebfa);
+  color: var(--tx-5b5fc7);
 }
 
 .bill-kpi-icon--green {
-  background: #ecfdf5;
-  color: #047857;
+  background: var(--sf-ecfdf5);
+  color: var(--tx-047857);
 }
 
 .bill-kpi span,
 .bill-total > span,
 .bill-total dt {
   display: block;
-  color: #64748b;
+  color: var(--tx-616161);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -93,13 +93,13 @@
   display: block;
   margin-top: 4px;
   font-size: 1.45rem;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
 }
 
 .bill-kpi small {
   display: block;
   margin-top: 4px;
-  color: #64748b;
+  color: var(--tx-616161);
   font-size: 11px;
 }
 
@@ -113,24 +113,24 @@
   border-radius: 10px;
   font: inherit;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 
 .bill-btn--ghost {
-  border: 1px solid #e2e8f0;
-  background: #fff;
-  color: #0f172a;
+  border: 1px solid var(--sf-e0e0e0);
+  background: var(--sf-ffffff);
+  color: var(--tx-242424);
 }
 
 .bill-btn--primary {
   border: 0;
-  background: #2563eb;
+  background: #5b5fc7;
   color: #fff;
 }
 
 .bill-btn--primary:hover:not(:disabled) {
-  background: #1d4ed8;
+  background: #4f52b2;
 }
 
 .bill-btn--small {
@@ -149,10 +149,10 @@
 
 .bill-notice {
   padding: 10px 12px;
-  border: 1px solid #bbf7d0;
+  border: 1px solid var(--sf-bbf7d0);
   border-radius: 12px;
-  background: #ecfdf5;
-  color: #047857;
+  background: var(--sf-ecfdf5);
+  color: var(--tx-047857);
   font-size: 12px;
 }
 
@@ -175,7 +175,7 @@
   display: grid;
   gap: 6px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .bill-form input,
@@ -187,9 +187,9 @@
   width: 100%;
   min-height: 38px;
   padding: 0 10px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--sf-e0e0e0);
   border-radius: 10px;
-  background: #fff;
+  background: var(--sf-ffffff);
   font: inherit;
   font-size: 13px;
 }
@@ -208,8 +208,8 @@
 .bill-plan-edit textarea:focus,
 .bill-settings input:focus {
   outline: none;
-  border-color: #93c5fd;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  border-color: var(--sf-aab1fa);
+  box-shadow: 0 0 0 3px rgba(91, 95, 199, 0.12);
 }
 
 .bill-form-row {
@@ -232,16 +232,16 @@
   display: grid;
   gap: 4px;
   padding: 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--sf-e0e0e0);
   border-radius: 12px;
-  background: #fff;
+  background: var(--sf-ffffff);
   text-align: left;
   cursor: pointer;
 }
 
 .bill-plan-picks button.is-active {
-  border-color: #93c5fd;
-  background: #eff6ff;
+  border-color: var(--sf-aab1fa);
+  background: var(--sf-e8ebfa);
 }
 
 .bill-plan-picks strong,
@@ -250,7 +250,7 @@
 }
 
 .bill-plan-picks small {
-  color: #64748b;
+  color: var(--tx-616161);
   font-size: 12px;
 }
 
@@ -260,19 +260,19 @@
   display: grid;
   gap: 8px;
   padding: 16px;
-  border: 1px solid #dbeafe;
+  border: 1px solid var(--sf-dce0fa);
   border-radius: 14px;
-  background: #f8fbff;
+  background: var(--sf-fafafa);
 }
 
 .bill-total > strong {
   font-size: 1.7rem;
-  letter-spacing: -0.04em;
-  color: #1d4ed8;
+  letter-spacing: -0.01em;
+  color: var(--tx-4f52b2);
 }
 
 .bill-total > small {
-  color: #64748b;
+  color: var(--tx-616161);
   font-size: 13px;
 }
 
@@ -291,16 +291,16 @@
 .bill-total dd {
   margin: 0;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .bill-quote-ready {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #047857;
+  color: var(--tx-047857);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .bill-total .bill-btn {
@@ -318,7 +318,7 @@
 
 .bill-section-note {
   margin: 4px 0 0;
-  color: #64748b;
+  color: var(--tx-616161);
   font-size: 13px;
 }
 
@@ -333,20 +333,20 @@
   align-items: center;
   min-height: 36px;
   padding: 0 14px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--sf-e0e0e0);
   border-radius: 10px;
-  background: #fff;
-  color: #475569;
+  background: var(--sf-ffffff);
+  color: var(--tx-525252);
   font: inherit;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 
 .bill-tabs button.is-active {
-  border-color: #bfdbfe;
-  background: #eff6ff;
-  color: #1d4ed8;
+  border-color: var(--sf-c5cbfa);
+  background: var(--sf-e8ebfa);
+  color: var(--tx-4f52b2);
 }
 
 .bill-plan-grid {
@@ -359,19 +359,19 @@
   display: grid;
   gap: 14px;
   padding: 16px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--sf-e0e0e0);
   border-radius: 16px;
-  background: #f8fafc;
+  background: var(--sf-fafafa);
 }
 
 .bill-plan-card--core {
-  border-color: #bfdbfe;
-  background: #f8fbff;
+  border-color: var(--sf-c5cbfa);
+  background: var(--sf-fafafa);
 }
 
 .bill-plan-card--premium {
-  border-color: #ddd6fe;
-  background: #faf8ff;
+  border-color: var(--sf-fbcfe8);
+  background: var(--sf-fdf4fa);
 }
 
 .bill-plan-card header {
@@ -383,22 +383,22 @@
   width: fit-content;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #e2e8f0;
-  color: #334155;
+  background: var(--sf-e0e0e0);
+  color: var(--tx-424242);
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .bill-plan-card--core header span {
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: var(--sf-dce0fa);
+  color: var(--tx-4f52b2);
 }
 
 .bill-plan-card--premium header span {
-  background: #ede9fe;
-  color: #6d28d9;
+  background: var(--sf-fce7f3);
+  color: var(--tx-be2e8a);
 }
 
 .bill-plan-card header input,
@@ -408,19 +408,19 @@
   width: 100%;
   min-height: 36px;
   padding: 0 10px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--sf-e0e0e0);
   border-radius: 10px;
-  background: #fff;
+  background: var(--sf-ffffff);
   font: inherit;
 }
 
 .bill-plan-card header input {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .bill-plan-tagline {
-  font-weight: 500 !important;
-  color: #475569;
+  font-weight: 400 !important;
+  color: var(--tx-525252);
 }
 
 .bill-plan-price {
@@ -428,18 +428,18 @@
   gap: 4px;
   padding: 12px;
   border-radius: 12px;
-  background: #fff;
-  border: 1px solid #eef2f7;
+  background: var(--sf-ffffff);
+  border: 1px solid var(--sf-ebebeb);
 }
 
 .bill-plan-price > strong {
   font-size: 1.7rem;
-  letter-spacing: -0.04em;
-  color: #1d4ed8;
+  letter-spacing: -0.01em;
+  color: var(--tx-4f52b2);
 }
 
 .bill-plan-card--premium .bill-plan-price > strong {
-  color: #6d28d9;
+  color: var(--tx-be2e8a);
 }
 
 .bill-plan-price label,
@@ -447,9 +447,9 @@
 .bill-plan-features > span {
   display: grid;
   gap: 6px;
-  color: #64748b;
+  color: var(--tx-616161);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -461,15 +461,15 @@
 }
 
 .bill-plan-price-row span {
-  color: #64748b;
-  font-weight: 700;
+  color: var(--tx-616161);
+  font-weight: 600;
 }
 
 .bill-plan-price small,
 .bill-plan-min small {
-  color: #475569;
+  color: var(--tx-525252);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
 }
@@ -483,16 +483,16 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  color: #0f172a;
+  color: var(--tx-242424);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
   text-transform: none;
   letter-spacing: 0;
 }
 
 .bill-check input {
   margin-top: 2px;
-  accent-color: #2563eb;
+  accent-color: #5b5fc7;
 }
 
 .bill-plan-add {
@@ -508,9 +508,9 @@
 }
 
 .bill-settings small {
-  color: #64748b;
+  color: var(--tx-616161);
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .bill-rate-row {

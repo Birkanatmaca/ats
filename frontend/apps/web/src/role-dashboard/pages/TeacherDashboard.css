@@ -9,7 +9,7 @@
   gap: 12px;
   padding: 12px;
   border-radius: 12px;
-  background: #eef7fb;
+  background: var(--sf-f0f0f0);
 }
 
 .teacher-dashboard .active-lesson-card span {
@@ -36,13 +36,13 @@
   padding: 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #fbfdff;
+  background: var(--sf-fcfcfc);
 }
 
 .teacher-dashboard .attendance-row strong {
   display: block;
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .teacher-dashboard .attendance-actions {
@@ -58,7 +58,7 @@
   border: 1px solid var(--line);
   border-radius: 8px;
   color: var(--muted);
-  background: #ffffff;
+  background: var(--sf-ffffff);
   font-size: 11px;
 }
 
@@ -78,7 +78,7 @@
   gap: 6px;
   color: var(--muted);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .teacher-dashboard .observation-form select,
@@ -87,7 +87,7 @@
   border: 1px solid var(--line);
   border-radius: 9px;
   padding: 9px 10px;
-  background: #ffffff;
+  background: var(--sf-ffffff);
 }
 
 @media (max-width: 720px) {

@@ -8,6 +8,8 @@ import { queryKeys } from "@/shared/api/queryKeys";
 import { colors } from "@/shared/theme/colors";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
+import { lifeHeroTone, StudentHero, StudentHeroStat } from "@/features/student/StudentHero";
+import { DetailBackBar } from "@/shared/ui/DetailBackBar";
 import { Screen } from "@/shared/ui/Screen";
 
 function todayISODate() {
@@ -148,8 +150,7 @@ export function PrincipalLifeScreen() {
 
   return (
     <Screen
-      title="Okul yaşamı"
-      subtitle="Yemek, etüt ve kulüp"
+      layout="stack"
       refreshing={mealsQ.isRefetching || sessionsQ.isRefetching || clubsQ.isRefetching}
       onRefresh={() => {
         void mealsQ.refetch();
@@ -157,12 +158,13 @@ export function PrincipalLifeScreen() {
         void clubsQ.refetch();
       }}
     >
-      <View style={styles.stats}>
-        <Stat label="Menü" value={meals.length} />
-        <Stat label="Etüt" value={sessions.length} />
-        <Stat label="Katılım" value={attendanceCount} />
-        <Stat label="Üyelik" value={membershipCount} />
-      </View>
+      <DetailBackBar label="Daha Fazla" />
+      <StudentHero subtitle="Yemek menüsü, etütler ve kulüpler" title="Okul yaşamı" tone={lifeHeroTone}>
+        <StudentHeroStat label="menü" value={String(meals.length)} />
+        <StudentHeroStat label="etüt" value={String(sessions.length)} />
+        <StudentHeroStat label="katılım" value={String(attendanceCount)} />
+        <StudentHeroStat label="üyelik" value={String(membershipCount)} />
+      </StudentHero>
 
       {error ? <ErrorState message={error} onRetry={() => setError(null)} /> : null}
       {loading ? <LoadingBlock /> : null}
@@ -318,10 +320,10 @@ const styles = StyleSheet.create({
     padding: 10,
     gap: 2
   },
-  statLabel: { fontSize: 11, color: colors.textMuted, fontWeight: "700" },
-  statValue: { fontSize: 18, color: colors.text, fontWeight: "900" },
+  statLabel: { fontSize: 11, color: colors.textMuted, fontWeight: "600" },
+  statValue: { fontSize: 18, color: colors.text, fontWeight: "700" },
   section: { gap: 10 },
-  sectionTitle: { fontSize: 15, fontWeight: "900", color: colors.text },
+  sectionTitle: { fontSize: 15, fontWeight: "700", color: colors.text },
   listCard: {
     backgroundColor: colors.surface,
     borderRadius: 14,
@@ -332,10 +334,10 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: "row", alignItems: "center", gap: 9 },
   copy: { flex: 1, gap: 2 },
-  title: { fontSize: 14, fontWeight: "800", color: colors.text },
-  meta: { fontSize: 11, color: colors.textMuted, fontWeight: "700" },
-  alertText: { fontSize: 11, fontWeight: "800", color: colors.danger },
-  smallLine: { fontSize: 11, color: colors.textMuted, fontWeight: "700" },
+  title: { fontSize: 14, fontWeight: "600", color: colors.text },
+  meta: { fontSize: 11, color: colors.textMuted, fontWeight: "600" },
+  alertText: { fontSize: 11, fontWeight: "600", color: colors.danger },
+  smallLine: { fontSize: 11, color: colors.textMuted, fontWeight: "600" },
   formCard: {
     backgroundColor: colors.surface,
     borderRadius: 14,
@@ -345,7 +347,7 @@ const styles = StyleSheet.create({
     gap: 10
   },
   field: { gap: 6 },
-  fieldLabel: { fontSize: 11, fontWeight: "800", color: colors.textMuted },
+  fieldLabel: { fontSize: 11, fontWeight: "600", color: colors.textMuted },
   input: {
     minHeight: 42,
     borderRadius: 10,
@@ -354,7 +356,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     paddingHorizontal: 12,
     color: colors.text,
-    fontWeight: "700"
+    fontWeight: "600"
   },
   inlineFields: { flexDirection: "row", gap: 8 },
   inlineField: { flex: 1 },
@@ -369,6 +371,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12
   },
   actionBtnDisabled: { opacity: 0.72 },
-  actionBtnText: { color: "#fff", fontSize: 13, fontWeight: "900" },
-  assignText: { fontSize: 11, color: colors.textMuted, fontWeight: "800" }
+  actionBtnText: { color: "#fff", fontSize: 13, fontWeight: "700" },
+  assignText: { fontSize: 11, color: colors.textMuted, fontWeight: "600" }
 });

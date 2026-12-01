@@ -26,6 +26,8 @@ type Config struct {
 	AIDailyMessageLimit   int
 	AIRetentionDays       int
 	AIUseLLM              bool
+	// SuspendedModules platform genelinde askıya alınan modüller; "none" hepsini açar.
+	SuspendedModules []string
 }
 
 func Load() Config {
@@ -48,6 +50,7 @@ func Load() Config {
 		AIDailyMessageLimit:   parseInt(getEnv("OGTA_AI_DAILY_MESSAGE_LIMIT", "200"), 200),
 		AIRetentionDays:       parseInt(getEnv("OGTA_AI_RETENTION_DAYS", "90"), 90),
 		AIUseLLM:              getEnv("OGTA_AI_USE_LLM", "true") == "true",
+		SuspendedModules:      splitCSV(getEnv("SUSPENDED_MODULES", "guidance,transport")),
 	}
 }
 

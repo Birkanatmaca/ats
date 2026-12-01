@@ -20,6 +20,7 @@ import {
   TextInput,
   View
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import type { AttendanceRecord, AttendanceSession, Lesson } from "@/shared/api/types";
@@ -29,13 +30,14 @@ import { useAuth } from "@/shared/auth/AuthContext";
 import { OfflineStatusBanner } from "@/features/teacher/offline/OfflineStatusBanner";
 import { PendingAttendanceQueue } from "@/features/teacher/offline/PendingAttendanceQueue";
 import { SyncConflictSheet } from "@/features/teacher/offline/SyncConflictSheet";
-import { colors } from "@/shared/theme/colors";
+import { tabBarClearance } from "@/shared/navigation/tabBarMetrics";
+import { accentFor, colors } from "@/shared/theme/colors";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
+import { PageSheet } from "@/shared/ui/PageSheet";
 import { platformShadow } from "@/shared/ui/platformShadow";
-import { attendanceLabel } from "@/shared/utils/labels";
+import { useIsTablet } from "@/shared/ui/useResponsiveLayout";
 import {
   attendanceWindowLabel,
   currentWeekday,
@@ -45,17 +47,18 @@ import {
   sortLessons,
   weekdayLabel
 } from "@/shared/utils/lessonSchedule";
+import { themed } from "@/shared/theme/dynamic";
 
 type Status = AttendanceRecord["status"];
 
 const statuses: Array<{ value: Status; label: string; color: string; bg: string }> = [
-  { value: "present", label: "Geldi", color: "#16a34a", bg: "#ecfdf5" },
-  { value: "absent", label: "Gelmedi", color: "#dc2626", bg: "#fef2f2" },
-  { value: "late", label: "Geç", color: "#d97706", bg: "#fffbeb" },
-  { value: "excused", label: "İzinli", color: colors.accent, bg: "#eff6ff" }
+  { value: "present", label: "Geldi", color: "#12a67c", bg: "#ecfdf5" },
+  { value: "absent", label: "Gelmedi", color: "#e5484d", bg: "#fef2f2" },
+  { value: "late", label: "Geç", color: "#e8930c", bg: "#fffbeb" },
+  { value: "excused", label: "İzinli", color: "#0284c7", bg: "#f0f9ff" }
 ];
 
-const HERO = "#059669";
+const HERO = "#1d4ed8";
 const ATTENDANCE_WINDOW_MS = 10 * 60 * 1000;
 
 type WindowAccessInfo = {
@@ -117,13 +120,13 @@ function statusIcon(value: Status, active = false, size = 14) {
     case "present":
       return <CheckCircle2 color={tone ?? "#16a34a"} size={size} strokeWidth={2.2} />;
     case "absent":
-      return <XCircle color={tone ?? "#dc2626"} size={size} strokeWidth={2.2} />;
+      return <XCircle color={tone ?? themed("#dc2626", "#fca5a5")} size={size} strokeWidth={2.2} />;
     case "late":
-      return <Clock3 color={tone ?? "#d97706"} size={size} strokeWidth={2.2} />;
+      return <Clock3 color={tone ?? themed("#d97706", "#fbbf24")} size={size} strokeWidth={2.2} />;
     case "excused":
       return <AlertCircle color={tone ?? colors.accent} size={size} strokeWidth={2.2} />;
     default:
-      return <Clock3 color="#94a3b8" size={size} strokeWidth={2.2} />;
+      return <Clock3 color={themed("#8791a8", "#7e89a3")} size={size} strokeWidth={2.2} />;
   }
 }
 
@@ -148,6 +151,8 @@ function sessionStatusTone(params: {
 
 export function TeacherAttendanceScreen() {
   const queryClient = useQueryClient();
+  const insets = useSafeAreaInsets();
+  const isTablet = useIsTablet();
   const { session: authSession } = useAuth();
   const {
     online,
@@ -411,706 +416,462 @@ export function TeacherAttendanceScreen() {
   const refreshing = calendarQ.isRefetching;
   const onRefresh = () => void calendarQ.refetch();
 
+  // Tek durum kartı: pencere, liste ve tamamlanma durumunu sırayla anlatır.
+  const state: { tone: Tone; title: string; detail: string } = !selectedLesson
+    ? { tone: "idle", title: "Bugün dersiniz yok", detail: "Yoklama alınacak ders bulunmuyor." }
+    : finalizePending
+      ? { tone: "info", title: "Tamamlandı, gönderilmeyi bekliyor", detail: "Bağlantı gelince kendiliğinden kaydedilecek." }
+      : sessionMatches && isFinalized
+        ? { tone: "done", title: "Yoklama alındı", detail: `${completedCount}/${totalRecords} öğrenci işaretlendi.` }
+        : sessionMatches
+          ? {
+              tone: "open",
+              title: pendingCount > 0 ? `${pendingCount} öğrenci bekliyor` : "Tüm öğrenciler işaretlendi",
+              detail: pendingCount > 0 ? "Her öğrenci için bir durum seçin." : "Kaydetmek için Tamamla'ya dokunun."
+            }
+          : windowAccess?.open
+            ? { tone: "ready", title: "Yoklama alınabilir", detail: `Pencere ${windowAccess.windowLabel} arasında açık.` }
+            : {
+                tone: "closed",
+                title: windowAccess?.title ?? "Yoklama kapalı",
+                detail: windowAccess ? `Yoklama ${windowAccess.windowLabel} arasında alınır.` : ""
+              };
+  const tone = TONES[state.tone];
+  const StateIcon = tone.icon;
+  const countOf = (value: Status) => session?.records.filter((r) => r.status === value).length ?? 0;
+
+  // Mavi alandaki ders seçici: bugünün dersleri.
+  const lessonStrip =
+    todayLessons.length === 0 ? null : (
+      <ScrollView horizontal contentContainerStyle={styles.lessons} showsHorizontalScrollIndicator={false}>
+        {todayLessons.map((lesson) => {
+          const selected = lesson.id === selectedLesson?.id;
+          const open = isLessonInAttendanceWindow(lesson, now);
+          const live = activeLesson?.id === lesson.id;
+          return (
+            <Pressable
+              key={lesson.id}
+              accessibilityLabel={`${lesson.className} ${lesson.subjectName}, ${formatLessonRange(lesson)}, ${open ? "yoklama açık" : "yoklama kapalı"}`}
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
+              onPress={() => {
+                setSelectedClassId(lesson.classId);
+                handleLessonSelect(lesson);
+              }}
+              style={[styles.lesson, selected && styles.lessonSelected]}
+            >
+              <View style={styles.lessonTop}>
+                <Text style={[styles.lessonTime, selected && styles.lessonTimeSelected]}>{lesson.startTime.slice(0, 5)}</Text>
+                <View style={[styles.lessonDot, { backgroundColor: live ? "#fc3e1e" : open ? "#34d399" : selected ? colors.border : "rgba(255,255,255,0.45)" }]} />
+              </View>
+              <Text numberOfLines={1} style={[styles.lessonClass, selected && styles.lessonClassSelected]}>
+                {lesson.className}
+              </Text>
+              <Text numberOfLines={1} style={[styles.lessonSubject, selected && styles.lessonSubjectSelected]}>
+                {lesson.subjectName}
+              </Text>
+              <Text style={[styles.lessonState, selected && styles.lessonStateSelected]}>
+                {live ? "Şimdi" : open ? "Açık" : "Kapalı"}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    );
+
   if (calendarQ.isLoading) {
     return (
-      <Screen layout="tab" topInsetExtra={6}>
+      <PageSheet subtitle="Bugünkü dersleriniz" title="Yoklama">
         <LoadingBlock />
-      </Screen>
+      </PageSheet>
     );
   }
 
   return (
-    <Screen layout="tab" refreshing={refreshing} topInsetExtra={6} onRefresh={onRefresh}>
-      <View style={styles.heroShell}>
-        <View
-          style={[
-            styles.hero,
-            platformShadow("0 14px 32px rgba(5,150,105,0.22)", {
-              shadowColor: HERO,
-              shadowOffset: { width: 0, height: 10 },
-              shadowOpacity: 0.18,
-              shadowRadius: 18,
-              elevation: 8
-            })
-          ]}
-        >
-          <View style={styles.heroTop}>
-            <View style={styles.heroIconWrap}>
-              <ClipboardCheck color="#a7f3d0" size={22} strokeWidth={2.4} />
-            </View>
-            <View style={styles.heroCopy}>
-              <Text style={styles.heroTitle}>Yoklama</Text>
-              <Text style={styles.heroSubtitle}>
-                {selectedLesson
-                  ? `${selectedLesson.className} · ${selectedLesson.subjectName}`
-                  : "Bugünkü dersleriniz için devam takibi"}
-              </Text>
-            </View>
-          </View>
-          <View style={styles.heroMetaRow}>
-            <View style={styles.heroMetaPill}>
-              <Text style={styles.heroMetaValue}>{sessionMatches ? completedCount : "—"}</Text>
-              <Text style={styles.heroMetaLabel}>işaretli</Text>
-            </View>
-            <View style={styles.heroMetaDivider} />
-            <View style={styles.heroMetaPill}>
-              <Text style={styles.heroMetaValue}>{sessionMatches ? absentCount : "—"}</Text>
-              <Text style={styles.heroMetaLabel}>gelmedi</Text>
-            </View>
-            <View style={styles.heroMetaDivider} />
-            <View style={styles.heroMetaPill}>
-              <Text style={styles.heroMetaValue}>{sessionMatches ? pendingCount : "—"}</Text>
-              <Text style={styles.heroMetaLabel}>bekleyen</Text>
-            </View>
-            <View style={styles.heroMetaDivider} />
-            <View style={styles.heroMetaPill}>
-              <Text style={styles.heroMetaValue}>{todayLessons.length}</Text>
-              <Text style={styles.heroMetaLabel}>bugün</Text>
-            </View>
-          </View>
-        </View>
-      </View>
+    <View style={styles.root}>
+      <PageSheet
+        header={lessonStrip}
+        refreshing={refreshing}
+        subtitle={
+          selectedLesson
+            ? `${selectedLesson.className} · ${selectedLesson.subjectName} · ${formatLessonRange(selectedLesson)}`
+            : "Bugünkü dersleriniz"
+        }
+        title="Yoklama"
+        onRefresh={onRefresh}
+      >
+        {calendarQ.isError ? <ErrorState message={calendarQ.error.message} onRetry={onRefresh} /> : null}
 
-      {calendarQ.isError ? <ErrorState message={calendarQ.error.message} onRetry={onRefresh} /> : null}
+        <OfflineStatusBanner />
+        {offlinePendingCount > 0 ? <PendingAttendanceQueue /> : null}
+        <SyncConflictSheet />
 
-      <OfflineStatusBanner />
-      {offlinePendingCount > 0 ? <PendingAttendanceQueue /> : null}
-      <SyncConflictSheet />
-
-      {!calendarQ.isError && selectedLesson && windowAccess && !windowAccess.open ? (
-        <View style={styles.windowWarningCard}>
-          <View style={styles.windowWarningTop}>
-            <View style={styles.windowWarningIconWrap}>
-              <TriangleAlert color="#b45309" size={22} strokeWidth={2.4} />
-            </View>
-            <View style={styles.windowWarningHeadCopy}>
-              <Text style={styles.windowWarningTitle}>{windowAccess.title}</Text>
-              <View style={styles.windowWarningBadge}>
-                <Clock3 color="#92400e" size={12} strokeWidth={2.4} />
-                <Text style={styles.windowWarningBadgeText}>ERİŞİLEMEZ</Text>
-              </View>
-            </View>
-          </View>
-          <Text style={styles.windowWarningBody}>{windowAccess.message}</Text>
-          <View style={styles.windowWarningTimeRow}>
-            <CalendarDays color="#b45309" size={15} strokeWidth={2.2} />
-            <Text style={styles.windowWarningTimeText}>
-              Yoklama penceresi: <Text style={styles.windowWarningTimeStrong}>{windowAccess.windowLabel}</Text>
-            </Text>
-          </View>
-          <Text style={styles.windowWarningHint}>
-            Yoklama, ders başlangıcından 10 dk önce ile ders bitişinden 10 dk sonra arasında alınabilir.
-          </Text>
-        </View>
-      ) : null}
-
-      {!calendarQ.isError ? (
-        <>
-          <View style={[styles.statusCard, !windowOpen && selectedLesson ? styles.statusCardClosed : null]}>
-            <View style={[styles.statusBadge, styles[`statusBadge_${statusInfo.tone}`]]}>
-              <Text style={[styles.statusBadgeText, styles[`statusBadgeText_${statusInfo.tone}`]]}>
-                {statusInfo.text}
-              </Text>
-            </View>
-            <Text style={styles.statusDetail}>{statusInfo.detail}</Text>
-            {sessionMatches && totalRecords > 0 ? (
-              <View style={styles.progressBlock}>
-                <View style={styles.progressTrack}>
-                  <View style={[styles.progressFill, { width: `${progressPct}%` }]} />
+        {!calendarQ.isError ? (
+          <>
+            <View style={styles.card}>
+              <View style={styles.stateRow}>
+                <View style={[styles.stateIcon, { backgroundColor: tone.bg }]}>
+                  <StateIcon color={tone.fg} size={22} strokeWidth={2.2} />
                 </View>
-                <Text style={styles.progressLabel}>
-                  {completedCount}/{totalRecords} öğrenci · %{progressPct}
-                </Text>
+                <View style={styles.stateCopy}>
+                  <Text style={styles.stateTitle}>{state.title}</Text>
+                  {state.detail ? <Text style={styles.stateDetail}>{state.detail}</Text> : null}
+                </View>
               </View>
-            ) : null}
-          </View>
 
-          {message ? (
-            <View style={styles.bannerOk}>
-              <CheckCircle2 color="#16a34a" size={16} strokeWidth={2.2} />
-              <Text style={styles.bannerOkText}>{message}</Text>
-            </View>
-          ) : null}
-          {error ? (
-            <View style={styles.bannerWarn}>
-              <TriangleAlert color="#b45309" size={16} strokeWidth={2.2} />
-              <Text style={styles.bannerWarnText}>{error}</Text>
-            </View>
-          ) : null}
+              {sessionMatches && totalRecords > 0 ? (
+                <>
+                  <View style={styles.progressTrack}>
+                    <View style={[styles.progressFill, { width: `${progressPct}%` }, isFinalized && styles.progressDone]} />
+                  </View>
+                  <View style={styles.counts}>
+                    {statuses.map((item) => (
+                      <View key={item.value} style={styles.count}>
+                        <Text style={[styles.countValue, { color: item.color }]}>{countOf(item.value)}</Text>
+                        <Text numberOfLines={1} style={styles.countLabel}>
+                          {item.label}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                </>
+              ) : null}
 
-          <View style={styles.filtersCard}>
-            <Text style={styles.sectionLabel}>Sınıf</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-              <Pressable
-                onPress={() => setSelectedClassId("")}
-                style={[styles.filterChip, !selectedClassId && styles.filterChipActive]}
-              >
-                <Text style={[styles.filterChipText, !selectedClassId && styles.filterChipTextActive]}>Tümü</Text>
-              </Pressable>
-              {classOptions.map((option) => (
+              {!sessionMatches && selectedLesson ? (
                 <Pressable
-                  key={option.id}
-                  onPress={() => handleClassChange(option.id)}
-                  style={[styles.filterChip, selectedClassId === option.id && styles.filterChipActive]}
-                >
-                  <Text
-                    style={[styles.filterChipText, selectedClassId === option.id && styles.filterChipTextActive]}
-                  >
-                    {option.name}
-                  </Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-
-            <Text style={styles.sectionLabel}>Ders seçimi</Text>
-            {todayLessons.length === 0 ? (
-              <Text style={styles.emptyHint}>Bugün planlanmış ders bulunmuyor.</Text>
-            ) : (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-                {lessonOptions.map((lesson) => {
-                  const active = lesson.id === selectedLessonId;
-                  const open = isLessonInAttendanceWindow(lesson, now);
-                  const isActiveNow = activeLesson?.id === lesson.id;
-                  return (
-                    <Pressable
-                      key={lesson.id}
-                      onPress={() => handleLessonSelect(lesson)}
-                      style={[
-                        styles.lessonChip,
-                        active && styles.lessonChipActive,
-                        !open && !active && styles.lessonChipClosed,
-                        !open && styles.lessonChipDisabled,
-                        isActiveNow && styles.lessonChipLive
-                      ]}
-                    >
-                      {!open ? (
-                        <View style={styles.closedDot}>
-                          <Text style={styles.closedDotText}>KAPALI</Text>
-                        </View>
-                      ) : null}
-                      {isActiveNow ? (
-                        <View style={styles.liveDot}>
-                          <Text style={styles.liveDotText}>CANLI</Text>
-                        </View>
-                      ) : null}
-                      <Text style={[styles.lessonChipTitle, active && styles.lessonChipTextActive]}>
-                        {lesson.className}
-                      </Text>
-                      <Text style={[styles.lessonChipSub, active && styles.lessonChipTextActive]}>
-                        {lesson.subjectName}
-                      </Text>
-                      <Text style={[styles.lessonChipTime, active && styles.lessonChipTextActive, !open && !active && styles.lessonChipTimeClosed]}>
-                        {formatLessonRange(lesson)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            )}
-
-            {selectedLesson && windowAccess?.open ? (
-              <View style={styles.windowNoteOpen}>
-                <CalendarDays color={HERO} size={15} strokeWidth={2.2} />
-                <Text style={styles.windowNoteOpenText}>
-                  <Text style={styles.windowNoteStrong}>
-                    {selectedLesson.className} · {selectedLesson.subjectName}
-                  </Text>
-                  {" · "}
-                  Ders {windowAccess.lessonRange} · Pencere {windowAccess.windowLabel}
-                </Text>
-              </View>
-            ) : null}
-
-            <View style={styles.toolbarActions}>
-              {!sessionMatches ? (
-                <Pressable
-                  disabled={!selectedLesson || !windowOpen || loading}
-                  onPress={() => selectedLesson && handleOpenLesson(selectedLesson)}
-                  style={[styles.primaryAction, (!selectedLesson || !windowOpen || loading) && styles.actionDisabled]}
+                  accessibilityRole="button"
+                  disabled={!windowOpen || loading}
+                  onPress={() => handleOpenLesson(selectedLesson)}
+                  style={({ pressed }) => [styles.primary, (!windowOpen || loading) && styles.disabled, pressed && styles.pressed]}
                 >
                   {openMutation.isPending ? (
                     <ActivityIndicator color="#fff" size="small" />
                   ) : (
                     <>
-                      <ClipboardCheck color="#fff" size={16} strokeWidth={2.2} />
-                      <Text style={styles.primaryActionText}>Listeyi aç</Text>
+                      <ClipboardCheck color="#fff" size={17} strokeWidth={2.2} />
+                      <Text style={styles.primaryText}>{windowOpen ? "Listeyi aç" : "Yoklama şu an kapalı"}</Text>
                     </>
                   )}
                 </Pressable>
-              ) : canReopen ? (
+              ) : null}
+
+              {canReopen ? (
                 <Pressable
+                  accessibilityRole="button"
                   disabled={loading}
                   onPress={() => reopenMutation.mutate()}
-                  style={[styles.primaryAction, loading && styles.actionDisabled]}
+                  style={({ pressed }) => [styles.secondary, loading && styles.disabled, pressed && styles.pressed]}
                 >
                   {reopenMutation.isPending ? (
-                    <ActivityIndicator color="#fff" size="small" />
+                    <ActivityIndicator color={colors.primary} size="small" />
                   ) : (
                     <>
-                      <PencilLine color="#fff" size={16} strokeWidth={2.2} />
-                      <Text style={styles.primaryActionText}>Yoklamayı düzenle</Text>
+                      <PencilLine color={colors.primaryText} size={16} strokeWidth={2.2} />
+                      <Text style={styles.secondaryText}>Yoklamayı düzenle</Text>
                     </>
                   )}
                 </Pressable>
-              ) : canEdit ? (
-                <View style={styles.editActions}>
-                  <Pressable disabled={loading} onPress={markAllPresent} style={styles.secondaryAction}>
-                    <Text style={styles.secondaryActionText}>Hepsi geldi</Text>
-                  </Pressable>
-                  <Pressable
-                    disabled={loading}
-                    onPress={() => saveMutation.mutate()}
-                    style={[styles.primaryAction, styles.primaryActionFlex, loading && styles.actionDisabled]}
-                  >
-                    {saveMutation.isPending ? (
-                      <ActivityIndicator color="#fff" size="small" />
-                    ) : (
-                      <>
-                        <CheckCircle2 color="#fff" size={16} strokeWidth={2.2} />
-                        <Text style={styles.primaryActionText}>{online ? "Tamamla" : "Tamamla (beklemede)"}</Text>
-                      </>
-                    )}
-                  </Pressable>
-                </View>
-              ) : finalizePending ? (
-                <View style={styles.finalizePendingBanner}>
-                  <Clock3 color="#1d4ed8" size={16} strokeWidth={2.2} />
-                  <Text style={styles.finalizePendingText}>Tamamlama senkron bekliyor</Text>
-                </View>
+              ) : null}
+
+              {!windowOpen && selectedLesson && !sessionMatches ? (
+                <Text style={styles.rule}>Yoklama, dersten 10 dk önce açılır ve ders bittikten 10 dk sonra kapanır.</Text>
               ) : null}
             </View>
-          </View>
 
-          {openMutation.isPending ? <LoadingBlock /> : null}
-
-          {sessionMatches && !openMutation.isPending ? (
-            <>
-              <View style={styles.searchCard}>
-                <Search color={HERO} size={18} strokeWidth={2.2} />
-                <TextInput
-                  editable={Boolean(session)}
-                  onChangeText={setSearch}
-                  placeholder="Öğrenci ara…"
-                  placeholderTextColor={colors.textMuted}
-                  style={styles.searchInput}
-                  value={search}
-                />
+            {message ? (
+              <View style={[styles.note, { backgroundColor: colors.successSoft }]}>
+                <CheckCircle2 color={colors.success} size={16} strokeWidth={2.3} />
+                <Text style={[styles.noteText, { color: colors.success }]}>{message}</Text>
               </View>
+            ) : null}
+            {error ? (
+              <View style={[styles.note, { backgroundColor: colors.dangerSoft }]}>
+                <TriangleAlert color={colors.danger} size={16} strokeWidth={2.3} />
+                <Text style={[styles.noteText, { color: colors.danger }]}>{error}</Text>
+              </View>
+            ) : null}
 
-              {filteredRecords.length === 0 ? (
-                <EmptyState
-                  message={search ? "Aramanızla eşleşen öğrenci yok." : "Bu derste öğrenci kaydı bulunamadı."}
-                  title="Kayıt yok"
-                />
-              ) : (
-                filteredRecords.map((record) => (
-                  <View key={record.studentId} style={styles.studentCard}>
-                    <View style={styles.studentHead}>
-                      <View>
-                        <Text style={styles.studentName}>{record.studentName}</Text>
-                        <Text style={styles.studentNo}>No {record.number}</Text>
-                      </View>
-                      <View style={styles.currentStatus}>
-                        {statusIcon(record.status)}
-                        <Text style={styles.currentStatusText}>{attendanceLabel(record.status)}</Text>
-                      </View>
-                    </View>
-                    <View style={styles.statusGrid}>
-                      {statuses.map((item) => {
-                        const selected = record.status === item.value;
-                        return (
-                          <Pressable
-                            key={item.value}
-                            disabled={!canEdit}
-                            onPress={() => updateStatus(record.studentId, item.value)}
-                            style={[
-                              styles.statusOption,
-                              selected && { backgroundColor: item.color, borderColor: item.color },
-                              !canEdit && styles.statusOptionDisabled
-                            ]}
-                          >
-                            {statusIcon(item.value, selected, 13)}
-                            <Text style={[styles.statusOptionText, selected && styles.statusOptionTextActive]}>
-                              {item.label}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  </View>
-                ))
-              )}
+            {openMutation.isPending ? <LoadingBlock /> : null}
 
-              {isFinalized ? (
-                <View style={styles.finalizedBanner}>
-                  <CheckCircle2 color="#16a34a" size={18} strokeWidth={2.2} />
-                  <Text style={styles.finalizedText}>Bu yoklama kesinleştirildi · {weekdayLabel(today)}</Text>
+            {sessionMatches && !openMutation.isPending ? (
+              <>
+                <View style={styles.listHead}>
+                  <Text style={styles.listTitle}>Öğrenciler</Text>
+                  {canEdit ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={loading}
+                      hitSlop={6}
+                      onPress={markAllPresent}
+                      style={({ pressed }) => [styles.allPresent, pressed && styles.pressed]}
+                    >
+                      <CheckCircle2 color={colors.success} size={15} strokeWidth={2.3} />
+                      <Text style={styles.allPresentText}>Hepsi geldi</Text>
+                    </Pressable>
+                  ) : (
+                    <Text style={styles.listCount}>{totalRecords} öğrenci</Text>
+                  )}
                 </View>
-              ) : null}
-            </>
-          ) : !openMutation.isPending && todayLessons.length > 0 && windowOpen ? (
-            <EmptyState
-              message="Yukarıdan ders seçip listeyi açarak yoklama alabilirsiniz."
-              title="Liste bekleniyor"
-            />
-          ) : null}
-        </>
+
+                {totalRecords > 6 ? (
+                  <View style={styles.search}>
+                    <Search color={colors.textMuted} size={18} strokeWidth={2.2} />
+                    <TextInput
+                      onChangeText={setSearch}
+                      placeholder="Öğrenci ara"
+                      placeholderTextColor={colors.textMuted}
+                      style={styles.searchInput}
+                      value={search}
+                    />
+                  </View>
+                ) : null}
+
+                {filteredRecords.length === 0 ? (
+                  <EmptyState
+                    message={search ? "Aramanızla eşleşen öğrenci yok." : "Bu derste öğrenci kaydı bulunamadı."}
+                    title="Kayıt yok"
+                  />
+                ) : (
+                  <View style={styles.students}>
+                    {filteredRecords.map((record, index) => {
+                      const person = accentFor(record.studentName);
+                      return (
+                        <View key={record.studentId} style={[styles.student, index > 0 && styles.studentDivider]}>
+                          <View style={styles.studentHead}>
+                            <View style={[styles.avatar, { backgroundColor: person.bg }]}>
+                              <Text style={[styles.avatarText, { color: person.fg }]}>{initials(record.studentName)}</Text>
+                            </View>
+                            <View style={styles.studentCopy}>
+                              <Text numberOfLines={1} style={styles.studentName}>
+                                {record.studentName}
+                              </Text>
+                              <Text style={styles.studentNo}>No {record.number}</Text>
+                            </View>
+                            {record.status === "unknown" ? <Text style={styles.waiting}>Bekliyor</Text> : null}
+                          </View>
+                          <View style={styles.options}>
+                            {statuses.map((item) => {
+                              const selected = record.status === item.value;
+                              return (
+                                <Pressable
+                                  key={item.value}
+                                  accessibilityLabel={`${record.studentName}: ${item.label}`}
+                                  accessibilityRole="radio"
+                                  accessibilityState={{ selected, disabled: !canEdit }}
+                                  disabled={!canEdit}
+                                  onPress={() => updateStatus(record.studentId, item.value)}
+                                  style={[
+                                    styles.option,
+                                    selected && { backgroundColor: item.color, borderColor: item.color },
+                                    !canEdit && !selected && styles.optionLocked
+                                  ]}
+                                >
+                                  <Text style={[styles.optionText, selected && styles.optionTextSelected]}>{item.label}</Text>
+                                </Pressable>
+                              );
+                            })}
+                          </View>
+                        </View>
+                      );
+                    })}
+                  </View>
+                )}
+              </>
+            ) : null}
+          </>
+        ) : null}
+      </PageSheet>
+
+      {canEdit ? (
+        <View style={[styles.footer, { bottom: isTablet ? insets.bottom + 20 : tabBarClearance(insets.bottom) + 6 }]}>
+          <Pressable
+            accessibilityRole="button"
+            disabled={loading}
+            onPress={() => saveMutation.mutate()}
+            style={({ pressed }) => [
+              styles.finish,
+              platformShadow("0 10px 24px rgba(29,78,216,0.34)", {
+                shadowColor: "#1d4ed8",
+                shadowOffset: { width: 0, height: 8 },
+                shadowOpacity: 0.3,
+                shadowRadius: 14,
+                elevation: 8
+              }),
+              loading && styles.disabled,
+              pressed && styles.pressed
+            ]}
+          >
+            {saveMutation.isPending ? (
+              <ActivityIndicator color="#fff" size="small" />
+            ) : (
+              <>
+                <CheckCircle2 color="#fff" size={18} strokeWidth={2.3} />
+                <Text style={styles.finishText}>
+                  {online ? "Yoklamayı tamamla" : "Tamamla (bağlantı bekleniyor)"}
+                  {pendingCount > 0 ? ` · ${pendingCount} bekliyor` : ""}
+                </Text>
+              </>
+            )}
+          </Pressable>
+        </View>
       ) : null}
-    </Screen>
+    </View>
   );
 }
 
+type Tone = "idle" | "closed" | "ready" | "open" | "done" | "info";
+
+const TONES: Record<Tone, { fg: string; bg: string; icon: typeof Clock3 }> = {
+  idle: { fg: colors.textMuted, bg: colors.background, icon: CalendarDays },
+  closed: { fg: colors.warning, bg: colors.warningSoft, icon: Clock3 },
+  ready: { fg: colors.primaryText, bg: colors.primarySoft, icon: ClipboardCheck },
+  open: { fg: colors.primaryText, bg: colors.primarySoft, icon: PencilLine },
+  done: { fg: colors.success, bg: colors.successSoft, icon: CheckCircle2 },
+  info: { fg: colors.info, bg: colors.infoSoft, icon: Clock3 }
+};
+
+function initials(name: string | undefined) {
+  return (name ?? "")
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toLocaleUpperCase("tr-TR") ?? "")
+    .join("");
+}
+
 const styles = StyleSheet.create({
-  heroShell: { marginBottom: 2 },
-  hero: {
-    backgroundColor: HERO,
-    borderRadius: 20,
+  root: { flex: 1 },
+  lessons: { gap: 8 },
+  lesson: {
+    width: 112,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.16)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.22)",
+    gap: 1
+  },
+  lessonSelected: { backgroundColor: "#ffffff", borderColor: "#ffffff" },
+  lessonTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  lessonTime: { fontSize: 12, fontWeight: "600", color: "rgba(255,255,255,0.88)" },
+  lessonTimeSelected: { color: colors.textMuted },
+  lessonDot: { width: 7, height: 7, borderRadius: 4 },
+  lessonClass: { fontSize: 20, fontWeight: "700", color: "#ffffff", letterSpacing: -0.4 },
+  lessonClassSelected: { color: "#003cb8" },
+  lessonSubject: { fontSize: 12.5, fontWeight: "500", color: "rgba(255,255,255,0.9)" },
+  lessonSubjectSelected: { color: colors.textSecondary },
+  lessonState: { fontSize: 11, fontWeight: "600", color: "rgba(255,255,255,0.8)", marginTop: 3 },
+  lessonStateSelected: { color: colors.textMuted },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.border,
     padding: 18,
     gap: 16
   },
-  heroTop: { flexDirection: "row", alignItems: "center", gap: 12 },
-  heroIconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: "rgba(255,255,255,0.14)",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  heroCopy: { flex: 1, gap: 2 },
-  heroTitle: { fontSize: 20, fontWeight: "800", color: "#fff" },
-  heroSubtitle: { fontSize: 13, color: "rgba(255,255,255,0.86)", lineHeight: 18 },
-  heroMetaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.12)",
-    borderRadius: 14,
-    paddingVertical: 10,
-    paddingHorizontal: 8
-  },
-  heroMetaPill: { flex: 1, alignItems: "center", gap: 2 },
-  heroMetaValue: { fontSize: 18, fontWeight: "800", color: "#fff" },
-  heroMetaLabel: { fontSize: 11, color: "rgba(255,255,255,0.78)", fontWeight: "600" },
-  heroMetaDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.18)" },
-  statusCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 14,
-    gap: 8
-  },
-  statusCardClosed: {
-    backgroundColor: "#fffbeb",
-    borderColor: "#fcd34d"
-  },
-  statusBadge: {
-    alignSelf: "flex-start",
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4
-  },
-  statusBadge_closed: { backgroundColor: "#fef3c7" },
-  statusBadge_done: { backgroundColor: "#ecfdf5" },
-  statusBadge_pending: { backgroundColor: "#fffbeb" },
-  statusBadgeText: { fontSize: 12, fontWeight: "700" },
-  statusBadgeText_closed: { color: "#b45309" },
-  statusBadgeText_done: { color: "#047857" },
-  statusBadgeText_pending: { color: "#b45309" },
-  statusDetail: { fontSize: 13, color: colors.textMuted },
-  windowWarningCard: {
-    backgroundColor: "#fffbeb",
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: "#fbbf24",
-    padding: 14,
-    gap: 10
-  },
-  windowWarningTop: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12
-  },
-  windowWarningIconWrap: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    backgroundColor: "#fef3c7",
-    borderWidth: 1,
-    borderColor: "#fcd34d",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  windowWarningHeadCopy: {
-    flex: 1,
-    gap: 6
-  },
-  windowWarningTitle: {
-    fontSize: 16,
-    fontWeight: "800",
-    color: "#92400e",
-    letterSpacing: -0.2
-  },
-  windowWarningBadge: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: "#fde68a",
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderWidth: 1,
-    borderColor: "#fbbf24"
-  },
-  windowWarningBadgeText: {
-    fontSize: 11,
-    fontWeight: "800",
-    color: "#92400e",
-    letterSpacing: 0.4
-  },
-  windowWarningBody: {
-    fontSize: 14,
-    lineHeight: 21,
-    color: "#78350f",
-    fontWeight: "600"
-  },
-  windowWarningTimeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: "#fef3c7",
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderWidth: 1,
-    borderColor: "#fde68a"
-  },
-  windowWarningTimeText: {
-    flex: 1,
-    fontSize: 13,
-    color: "#92400e",
-    fontWeight: "600"
-  },
-  windowWarningTimeStrong: {
-    fontWeight: "800",
-    color: "#b45309"
-  },
-  windowWarningHint: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: "#a16207",
-    fontWeight: "500"
-  },
-  bannerWarn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: "#fffbeb",
-    borderRadius: 12,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: "#fcd34d"
-  },
-  bannerWarnText: { flex: 1, color: "#b45309", fontSize: 13, fontWeight: "700" },
-  progressBlock: { gap: 6, marginTop: 2 },
-  progressTrack: {
-    height: 8,
-    borderRadius: 999,
-    backgroundColor: "#ecfdf5",
-    overflow: "hidden"
-  },
-  progressFill: {
-    height: "100%",
-    borderRadius: 999,
-    backgroundColor: HERO
-  },
-  progressLabel: { fontSize: 12, color: colors.textMuted, fontWeight: "600" },
-  bannerOk: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: "#ecfdf5",
-    borderRadius: 12,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: "#a7f3d0"
-  },
-  bannerOkText: { flex: 1, color: "#047857", fontSize: 13, fontWeight: "600" },
-  bannerErr: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: "#fef2f2",
-    borderRadius: 12,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: "#fecaca"
-  },
-  bannerErrText: { flex: 1, color: "#b91c1c", fontSize: 13, fontWeight: "600" },
-  filtersCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 14,
-    gap: 10
-  },
-  sectionLabel: { fontSize: 12, fontWeight: "700", color: colors.textMuted, textTransform: "uppercase", letterSpacing: 0.4 },
-  chipRow: { gap: 8, paddingVertical: 2 },
-  filterChip: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    backgroundColor: "#f8fafc"
-  },
-  filterChipActive: { backgroundColor: HERO, borderColor: HERO },
-  filterChipText: { fontSize: 13, fontWeight: "600", color: colors.text },
-  filterChipTextActive: { color: "#fff" },
-  lessonChip: {
-    backgroundColor: "#f8fafc",
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 14,
-    padding: 12,
-    minWidth: 120,
-    gap: 2
-  },
-  lessonChipActive: { backgroundColor: HERO, borderColor: HERO },
-  lessonChipDisabled: { opacity: 0.88 },
-  lessonChipClosed: {
-    backgroundColor: "#fffbeb",
-    borderColor: "#fcd34d"
-  },
-  lessonChipLive: { borderColor: "#fde68a" },
-  closedDot: {
-    alignSelf: "flex-start",
-    backgroundColor: "#fde68a",
-    borderRadius: 999,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    marginBottom: 2,
-    borderWidth: 1,
-    borderColor: "#fbbf24"
-  },
-  closedDotText: { fontSize: 9, fontWeight: "800", color: "#92400e", letterSpacing: 0.3 },
-  liveDot: {
-    alignSelf: "flex-start",
-    backgroundColor: "#fef3c7",
-    borderRadius: 999,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    marginBottom: 2
-  },
-  liveDotText: { fontSize: 9, fontWeight: "800", color: "#b45309", letterSpacing: 0.3 },
-  lessonChipTitle: { fontWeight: "700", fontSize: 13, color: colors.text },
-  lessonChipSub: { fontSize: 11, color: colors.textMuted },
-  lessonChipTime: { fontSize: 10, color: colors.textMuted, marginTop: 2 },
-  lessonChipTimeClosed: { color: "#b45309", fontWeight: "700" },
-  lessonChipTextActive: { color: "#fff" },
-  windowNoteOpen: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-    backgroundColor: "#f0fdf4",
-    borderRadius: 12,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: "#bbf7d0"
-  },
-  windowNoteOpenText: { flex: 1, fontSize: 12, color: colors.text, lineHeight: 18 },
-  windowNoteStrong: { fontWeight: "700" },
-  toolbarActions: { marginTop: 4 },
-  primaryAction: {
+  stateRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  stateIcon: { width: 48, height: 48, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  stateCopy: { flex: 1, minWidth: 0, gap: 2 },
+  stateTitle: { fontSize: 18, fontWeight: "700", color: colors.text, letterSpacing: -0.3 },
+  stateDetail: { fontSize: 13.5, lineHeight: 19, color: colors.textMuted },
+  progressTrack: { height: 6, borderRadius: 999, backgroundColor: themed("#eef1f6", "#222c40"), overflow: "hidden" },
+  progressFill: { height: "100%", borderRadius: 999, backgroundColor: colors.primary },
+  progressDone: { backgroundColor: colors.success },
+  counts: { flexDirection: "row", gap: 6 },
+  count: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 14, backgroundColor: colors.background, gap: 1 },
+  countValue: { fontSize: 19, fontWeight: "700", letterSpacing: -0.3 },
+  countLabel: { fontSize: 11.5, fontWeight: "500", color: colors.textMuted },
+  primary: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: HERO,
-    borderRadius: 12,
-    paddingVertical: 13,
-    paddingHorizontal: 16
+    minHeight: 50,
+    borderRadius: 16,
+    backgroundColor: colors.primary
   },
-  primaryActionFlex: { flex: 1.2 },
-  primaryActionText: { color: "#fff", fontWeight: "700", fontSize: 14 },
-  secondaryAction: {
-    flex: 1,
+  primaryText: { fontSize: 15, fontWeight: "600", color: "#ffffff" },
+  secondary: {
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingVertical: 13,
-    backgroundColor: "#f8fafc"
+    gap: 8,
+    minHeight: 48,
+    borderRadius: 16,
+    backgroundColor: colors.primarySoft
   },
-  secondaryActionText: { fontWeight: "700", color: colors.text, fontSize: 14 },
-  editActions: { flexDirection: "row", gap: 8 },
-  actionDisabled: { opacity: 0.55 },
-  emptyHint: { fontSize: 13, color: colors.textMuted },
-  searchCard: {
+  secondaryText: { fontSize: 15, fontWeight: "600", color: colors.primaryText },
+  disabled: { opacity: 0.45 },
+  pressed: { opacity: 0.7 },
+  rule: { fontSize: 12.5, lineHeight: 18, color: colors.textMuted, textAlign: "center" },
+  note: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16 },
+  noteText: { flex: 1, fontSize: 13.5, fontWeight: "500", lineHeight: 19 },
+  listHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 2, marginTop: 4 },
+  listTitle: { fontSize: 16, fontWeight: "600", color: colors.text, letterSpacing: -0.2 },
+  listCount: { fontSize: 13, fontWeight: "500", color: colors.textMuted },
+  allPresent: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 34,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    backgroundColor: colors.successSoft
+  },
+  allPresentText: { fontSize: 13, fontWeight: "600", color: colors.success },
+  search: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: colors.surface,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
+    minHeight: 48,
     paddingHorizontal: 14,
-    paddingVertical: 10
-  },
-  searchInput: { flex: 1, fontSize: 15, color: colors.text, paddingVertical: 2 },
-  studentCard: {
-    backgroundColor: colors.surface,
     borderRadius: 16,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border
+  },
+  searchInput: { flex: 1, fontSize: 15, color: colors.text, paddingVertical: 10 },
+  students: {
+    backgroundColor: colors.surface,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 14,
-    gap: 12
+    paddingHorizontal: 14
   },
-  studentHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 12 },
-  studentName: { fontWeight: "700", fontSize: 15, color: colors.text },
-  studentNo: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
-  currentStatus: { flexDirection: "row", alignItems: "center", gap: 4 },
-  currentStatusText: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
-  statusGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  statusOption: {
-    flexGrow: 1,
-    flexBasis: "47%",
+  student: { paddingVertical: 14, gap: 12 },
+  studentDivider: { borderTopWidth: 1, borderTopColor: colors.border },
+  studentHead: { flexDirection: "row", alignItems: "center", gap: 12 },
+  avatar: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  avatarText: { fontSize: 13.5, fontWeight: "700" },
+  studentCopy: { flex: 1, minWidth: 0 },
+  studentName: { fontSize: 15.5, fontWeight: "600", color: colors.text },
+  studentNo: { fontSize: 12.5, color: colors.textMuted },
+  waiting: { fontSize: 12, fontWeight: "600", color: colors.warning },
+  options: { flexDirection: "row", gap: 6 },
+  option: {
+    flex: 1,
+    minHeight: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border
+  },
+  optionLocked: { opacity: 0.55 },
+  optionText: { fontSize: 13, fontWeight: "600", color: colors.textSecondary },
+  optionTextSelected: { color: "#ffffff" },
+  footer: { position: "absolute", left: 16, right: 16 },
+  finish: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: "#f8fafc"
-  },
-  statusOptionDisabled: { opacity: 0.55 },
-  statusOptionText: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
-  statusOptionTextActive: { color: "#fff" },
-  finalizedBanner: {
-    flexDirection: "row",
-    alignItems: "center",
     gap: 8,
-    backgroundColor: "#ecfdf5",
-    borderRadius: 12,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: "#a7f3d0"
+    minHeight: 54,
+    borderRadius: 18,
+    backgroundColor: colors.primary
   },
-  finalizedText: { color: "#047857", fontWeight: "600", fontSize: 13 },
-  finalizePendingBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: "#eff6ff",
-    borderRadius: 12,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: "#bfdbfe"
-  },
-  finalizePendingText: { color: "#1d4ed8", fontWeight: "700", fontSize: 13 }
+  finishText: { fontSize: 15, fontWeight: "600", color: "#ffffff" }
 });

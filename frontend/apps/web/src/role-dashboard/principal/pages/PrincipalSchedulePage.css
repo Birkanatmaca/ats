@@ -24,8 +24,8 @@
   padding: 9px 11px;
   border-radius: 12px;
   border: 1px solid var(--sa-border);
-  background: #fff;
-  box-shadow: 0 4px 14px rgba(22, 34, 53, 0.045);
+  background: var(--sf-ffffff);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.045);
 }
 
 .principal-schedule-stat svg {
@@ -38,30 +38,30 @@
 }
 
 .principal-schedule-stat--sky svg {
-  color: #1d4ed8;
+  color: var(--tx-4f52b2);
   background: rgba(56, 189, 248, 0.18);
 }
 
 .principal-schedule-stat--emerald svg {
-  color: #047857;
+  color: var(--tx-047857);
   background: rgba(16, 185, 129, 0.16);
 }
 
 .principal-schedule-stat--amber svg {
-  color: #b45309;
+  color: var(--tx-b45309);
   background: rgba(251, 191, 36, 0.2);
 }
 
 .principal-schedule-stat--violet svg {
-  color: #6d28d9;
-  background: rgba(167, 139, 250, 0.18);
+  color: var(--tx-be2e8a);
+  background: rgba(236, 140, 198, 0.18);
 }
 
 .principal-schedule-stat span,
 .principal-schedule-card-head span,
 .principal-schedule-builder-head span {
   font-size: 9px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.04em;
   color: var(--sa-muted);
   text-transform: uppercase;
@@ -70,7 +70,7 @@
 .principal-schedule-stat strong {
   margin-top: 1px;
   font-size: 1.1rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .principal-schedule-stat small {
@@ -82,7 +82,7 @@
 .principal-schedule-panel {
   padding: 11px;
   border-radius: 13px;
-  box-shadow: 0 4px 14px rgba(22, 34, 53, 0.045);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.045);
 }
 
 .principal-schedule-card-head,
@@ -98,12 +98,12 @@
 .principal-schedule-builder-head h1 {
   margin: 2px 0 0;
   font-size: 14px;
-  font-weight: 700;
-  color: var(--ink, #162235);
+  font-weight: 600;
+  color: var(--ink, var(--tx-242424));
 }
 
 .principal-schedule-card-head > svg {
-  color: var(--sky, #2d7fc7);
+  color: var(--sky, var(--tx-5b5fc7));
   flex-shrink: 0;
 }
 
@@ -137,7 +137,7 @@
   padding: 0 9px;
   border-radius: 9px;
   border: 1px solid var(--sa-border);
-  background: #fff;
+  background: var(--sf-ffffff);
   font: inherit;
   font-size: 12px;
 }
@@ -165,18 +165,18 @@
   padding: 5px 6px;
   border-radius: 8px;
   color: var(--sa-muted);
-  background: #f8fafc;
+  background: var(--sf-fafafa);
   font-size: 8.5px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
 .principal-schedule-board-row--head > span small {
   margin-top: 1px;
-  color: #64748b;
+  color: var(--tx-616161);
   font-size: 8px;
-  font-weight: 500;
+  font-weight: 400;
   text-transform: none;
   letter-spacing: 0;
 }
@@ -187,21 +187,21 @@
   min-height: 50px;
   padding: 6px;
   border-radius: 8px;
-  border: 1px dashed #dbe3ee;
-  background: #fff;
+  border: 1px dashed var(--sf-dbdbdb);
+  background: var(--sf-ffffff);
 }
 
 .principal-schedule-slot.is-filled {
   border-style: solid;
-  border-color: rgba(45, 127, 199, 0.18);
-  background: linear-gradient(160deg, rgba(239, 246, 255, 0.8), #fff);
+  border-color: rgba(91, 95, 199, 0.18);
+  background: linear-gradient(160deg, rgba(232, 235, 250, 0.8), var(--sf-ffffff));
 }
 
 .principal-schedule-slot b {
   overflow: hidden;
   font-size: 10px;
-  font-weight: 700;
-  color: var(--ink, #162235);
+  font-weight: 600;
+  color: var(--ink, var(--tx-242424));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -254,15 +254,15 @@
 }
 
 .principal-schedule-view-toggle button.is-active {
-  background: #fff;
+  background: var(--sf-ffffff);
   color: var(--sa-text);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
 .principal-schedule-drag-hint {
   margin: 0 0 8px;
   font-size: 11px;
-  color: #475569;
+  color: var(--tx-525252);
 }
 
 .principal-schedule-drag-handle {
@@ -282,9 +282,9 @@
 }
 
 .principal-schedule-slot.is-drop-target {
-  border-color: #2563eb;
-  background: rgba(37, 99, 235, 0.08);
-  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.25);
+  border-color: #5b5fc7;
+  background: rgba(91, 95, 199, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(91, 95, 199, 0.25);
 }
 
 .principal-schedule-slot.is-dragging {
@@ -322,7 +322,7 @@
   padding: 0 11px;
   border-radius: 9px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .principal-schedule-refresh.primary-action,
@@ -346,15 +346,15 @@
   padding: 8px;
   border: 1px solid var(--sa-border);
   border-radius: 10px;
-  background: #fff;
+  background: var(--sf-ffffff);
 }
 
 .principal-schedule-saved-row strong {
   display: block;
   overflow: hidden;
-  color: var(--ink, #162235);
+  color: var(--ink, var(--tx-242424));
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -372,18 +372,18 @@
   border-radius: 999px;
   font-size: 9px;
   font-style: normal;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
 }
 
 .principal-schedule-state--active {
-  color: #047857;
+  color: var(--tx-047857);
   background: rgba(16, 185, 129, 0.16);
 }
 
 .principal-schedule-state--passive {
-  color: #64748b;
-  background: #f1f5f9;
+  color: var(--tx-616161);
+  background: var(--sf-f0f0f0);
 }
 
 .principal-schedule-saved-actions {
@@ -439,14 +439,14 @@
   padding: 7px 8px;
   border-radius: 9px;
   border: 1px solid var(--sa-border);
-  background: #fff;
+  background: var(--sf-ffffff);
 }
 
 .principal-schedule-teacher-row strong {
   display: block;
   overflow: hidden;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -462,7 +462,7 @@
   height: 6px;
   overflow: hidden;
   border-radius: 999px;
-  background: #e2e8f0;
+  background: var(--sf-e0e0e0);
 }
 
 .principal-schedule-load-meter span {
@@ -470,7 +470,7 @@
   height: 100%;
   min-width: 3px;
   border-radius: inherit;
-  background: #2d7fc7;
+  background: #5b5fc7;
 }
 
 .principal-schedule-load-status,
@@ -483,23 +483,23 @@
   border-radius: 999px;
   font-size: 9.5px;
   font-style: normal;
-  font-weight: 700;
-  color: #334155;
-  background: #f1f5f9;
+  font-weight: 600;
+  color: var(--tx-424242);
+  background: var(--sf-f0f0f0);
 }
 
 .principal-schedule-load-status--exact {
-  color: #047857;
+  color: var(--tx-047857);
   background: rgba(16, 185, 129, 0.16);
 }
 
 .principal-schedule-load-status--under {
-  color: #92400e;
+  color: var(--tx-92400e);
   background: rgba(245, 158, 11, 0.16);
 }
 
 .principal-schedule-load-status--over {
-  color: #b91c1c;
+  color: var(--tx-b91c1c);
   background: rgba(244, 63, 94, 0.14);
 }
 
@@ -519,16 +519,16 @@
   padding: 6px 8px;
   border-radius: 9px;
   font-size: 10.5px;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .principal-schedule-warning-row {
-  color: #92400e;
+  color: var(--tx-92400e);
   background: rgba(245, 158, 11, 0.12);
 }
 
 .principal-schedule-warning-empty {
-  color: #047857;
+  color: var(--tx-047857);
   background: rgba(16, 185, 129, 0.12);
 }
 
@@ -581,9 +581,9 @@
   border-radius: 999px;
   border: 1px solid var(--sa-border);
   color: var(--sa-muted);
-  background: #fff;
+  background: var(--sf-ffffff);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -592,9 +592,9 @@
 }
 
 .principal-schedule-day.is-active {
-  color: #1d4ed8;
-  border-color: rgba(37, 99, 235, 0.25);
-  background: rgba(37, 99, 235, 0.08);
+  color: var(--tx-4f52b2);
+  border-color: rgba(91, 95, 199, 0.25);
+  background: rgba(91, 95, 199, 0.08);
 }
 
 .principal-schedule-settings-grid {
@@ -612,7 +612,7 @@
 .principal-schedule-settings-grid .principal-field span,
 .principal-schedule-name-row .principal-field span {
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .principal-schedule-settings-grid input,
@@ -642,14 +642,14 @@
   min-height: 30px;
   padding: 7px 9px;
   border-radius: 9px;
-  color: #92400e;
+  color: var(--tx-92400e);
   background: rgba(245, 158, 11, 0.12);
   font-size: 11.5px;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .principal-schedule-ready.is-ok {
-  color: #047857;
+  color: var(--tx-047857);
   background: rgba(16, 185, 129, 0.13);
 }
 
@@ -657,8 +657,8 @@
   margin: 0;
   padding: 8px 9px;
   border-radius: 9px;
-  color: #1d4ed8;
-  background: rgba(37, 99, 235, 0.08);
+  color: var(--tx-4f52b2);
+  background: rgba(91, 95, 199, 0.08);
   font-size: 11.5px;
 }
 
@@ -685,7 +685,7 @@
 
 .principal-schedule-load-table th {
   font-size: 9px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.045em;
 }
 
@@ -695,7 +695,7 @@
   min-height: 30px;
   border-radius: 8px;
   border: 1px solid var(--sa-border);
-  background: #fff;
+  background: var(--sf-ffffff);
   padding: 0 8px;
   font: inherit;
   font-size: 11px;

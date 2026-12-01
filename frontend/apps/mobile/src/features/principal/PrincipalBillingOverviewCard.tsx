@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import { colors } from "@/shared/theme/colors";
+import { themed } from "@/shared/theme/dynamic";
 
 function money(value?: number) {
   return `${Math.round(value ?? 0).toLocaleString("tr-TR")} TL`;
@@ -70,12 +71,12 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#ecfdf5"
+    backgroundColor: themed("#ecfdf5", "rgba(16, 185, 129, 0.14)")
   },
   copy: { flex: 1, gap: 2 },
-  title: { fontSize: 15, fontWeight: "800", color: colors.text },
+  title: { fontSize: 15, fontWeight: "600", color: colors.text },
   subtitle: { fontSize: 12, color: colors.textMuted },
-  overdue: { fontSize: 15, fontWeight: "900", color: colors.danger },
+  overdue: { fontSize: 15, fontWeight: "700", color: colors.danger },
   metricRow: { flexDirection: "row", gap: 8 },
   metric: {
     flex: 1,
@@ -84,11 +85,11 @@ const styles = StyleSheet.create({
     padding: 10,
     gap: 2
   },
-  metricValue: { fontSize: 15, fontWeight: "900", color: colors.text },
-  metricLabel: { fontSize: 11, fontWeight: "700", color: colors.textMuted },
+  metricValue: { fontSize: 15, fontWeight: "700", color: colors.text },
+  metricLabel: { fontSize: 11, fontWeight: "600", color: colors.textMuted },
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
   rowCopy: { flex: 1, gap: 2 },
-  rowTitle: { fontSize: 12, fontWeight: "800", color: colors.text },
+  rowTitle: { fontSize: 12, fontWeight: "600", color: colors.text },
   rowMeta: { fontSize: 11, color: colors.textMuted },
-  rowAmount: { fontSize: 12, fontWeight: "900", color: colors.danger }
+  rowAmount: { fontSize: 12, fontWeight: "700", color: colors.danger }
 });

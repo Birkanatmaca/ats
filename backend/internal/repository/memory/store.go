@@ -71,6 +71,7 @@ type Store struct {
 	studentImportJobs         map[string]memoryImportJob
 	notifications             []memoryNotification
 	studentGuardians          []memoryStudentGuardian
+	studentAccounts           map[string]string // userID -> studentID
 	guardianProfiles          []memoryGuardianProfile
 	resetTokens               map[string]memoryResetToken
 	aiConversations           []memoryAIConversation
@@ -327,6 +328,19 @@ func NewStore(clock func() time.Time) *Store {
 		},
 	}
 
+	users = append(users, systemUser{
+		ID:           demoStudentUserID,
+		TenantID:     tenant.ID,
+		Tenant:       tenant.Name,
+		FullName:     "Efe Demir",
+		Email:        "ogrenci@atlas.k12.tr",
+		Role:         identity.RoleStudent,
+		Status:       "active",
+		PasswordSalt: "ots-default-student",
+		PasswordHash: hashPassword("ots-default-student", "OtsOgrenci!2026"),
+		CreatedAt:    now.AddDate(0, 0, -3),
+	})
+
 	institutions := []superadmindomain.Institution{
 		{ID: tenant.ID, Name: tenant.Name, Plan: tenant.Plan, Timezone: tenant.Timezone, Students: len(students), Users: 5, Status: "active", LastActivityAt: now.Add(-18 * time.Minute)},
 		{ID: "tenant-02", Name: "Bilge Çocuk Kreşi", Plan: "Starter", Timezone: "Europe/Istanbul", Students: 84, Users: 19, Status: "trial", LastActivityAt: now.Add(-2 * time.Hour)},
@@ -568,6 +582,7 @@ func NewStore(clock func() time.Time) *Store {
 		studentGuardians: []memoryStudentGuardian{
 			{GuardianUserID: "00000000-0000-0000-0000-000000010113", StudentID: "student-2", Relation: "Anne", IsPrimary: true},
 		},
+		studentAccounts: map[string]string{demoStudentUserID: demoStudentID},
 		guardianProfiles: []memoryGuardianProfile{
 			{
 				ID:        "00000000-0000-0000-0000-000000010413",
@@ -975,7 +990,7 @@ func (s *Store) GetInstitution(_ context.Context, tenantID string) (superadmindo
 			}
 			return superadmindomain.InstitutionDetail{
 				Institution:    institution,
-				EnabledModules: modules,
+				EnabledModules: school.ActiveModules(modules),
 				CreatedAt:      institution.LastActivityAt,
 				UpdatedAt:      institution.LastActivityAt,
 			}, true, nil
@@ -1237,19 +1252,18 @@ func (s *Store) CurrentTenant(_ context.Context, tenantID string) (school.Tenant
 	if tenantID != s.tenant.ID {
 		return school.Tenant{}, false
 	}
-	return s.tenant, true
+	tenant := s.tenant
+	tenant.EnabledModules = school.ActiveModules(tenant.EnabledModules)
+	return tenant, true
 }
 
 func (s *Store) TenantEnabledModules(_ context.Context, tenantID string) ([]string, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	if tenantID != s.tenant.ID {
-		return school.DefaultEnabledModules(), nil
+	if tenantID != s.tenant.ID || len(s.tenant.EnabledModules) == 0 {
+		return school.ActiveModules(school.DefaultEnabledModules()), nil
 	}
-	if len(s.tenant.EnabledModules) == 0 {
-		return school.DefaultEnabledModules(), nil
-	}
-	return append([]string(nil), s.tenant.EnabledModules...), nil
+	return school.ActiveModules(s.tenant.EnabledModules), nil
 }
 
 func (s *Store) TenantHasModule(ctx context.Context, tenantID, module string) bool {
@@ -1389,17 +1403,7 @@ func (s *Store) StudentScheduleForGuardian(_ context.Context, tenantID string, g
 	if tenantID != s.tenant.ID || !s.guardianHasStudentLocked(guardianUserID, studentID) {
 		return guardiandomain.StudentSchedule{}, false
 	}
-	student, ok := s.studentByIDLocked(studentID)
-	if !ok {
-		return guardiandomain.StudentSchedule{}, false
-	}
-	lessons := make([]scheduling.Lesson, 0)
-	for _, lesson := range s.schedule.Lessons {
-		if lesson.ClassID == student.ClassID {
-			lessons = append(lessons, lesson)
-		}
-	}
-	return guardiandomain.StudentSchedule{StudentID: studentID, Lessons: lessons}, true
+	return s.studentScheduleLocked(studentID)
 }
 
 func (s *Store) StudentAttendanceForGuardian(_ context.Context, tenantID string, guardianUserID string, studentID string) (guardiandomain.StudentAttendance, bool) {
@@ -1408,34 +1412,7 @@ func (s *Store) StudentAttendanceForGuardian(_ context.Context, tenantID string,
 	if tenantID != s.tenant.ID || !s.guardianHasStudentLocked(guardianUserID, studentID) {
 		return guardiandomain.StudentAttendance{}, false
 	}
-
-	records := make([]guardiandomain.AttendanceRecord, 0)
-	for _, session := range s.sessions {
-		if session.FinalizedAt == nil {
-			continue
-		}
-		lesson, hasLesson := s.lessonByID(session.LessonID)
-		for _, record := range session.Records {
-			if record.StudentID != studentID {
-				continue
-			}
-			item := guardiandomain.AttendanceRecord{
-				ID:     fmt.Sprintf("%s-%s", session.ID, record.StudentID),
-				Date:   session.StartedAt.Format("2006-01-02"),
-				Lesson: session.SubjectName,
-				Status: record.Status,
-				Note:   record.Note,
-			}
-			if hasLesson {
-				item.StartTime = lesson.StartTime
-				item.EndTime = lesson.EndTime
-				item.DayOfWeek = lesson.DayOfWeek
-			}
-			records = append(records, item)
-		}
-	}
-	sort.Slice(records, func(i, j int) bool { return records[i].Date > records[j].Date })
-	return guardiandomain.StudentAttendance{StudentID: studentID, Records: records}, true
+	return s.studentAttendanceLocked(studentID), true
 }
 
 func (s *Store) ListGuardianAnnouncements(_ context.Context, tenantID string) []school.Announcement {

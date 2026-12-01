@@ -14,12 +14,12 @@ type EcosystemStats = {
 type View = { kind: "school" } | { kind: "class"; classId: string };
 
 const GRADE_TONES: Record<number, { label: string; color: string; bg: string; badge: string }> = {
-  9:  { label: "9",  color: "#7c3aed", bg: "#faf5ff", badge: "#ede9fe" },
-  10: { label: "10", color: "#2563eb", bg: "#eff6ff", badge: "#dbeafe" },
+  9:  { label: "9",  color: "#d6409f", bg: "#fdf4fa", badge: "#fce7f3" },
+  10: { label: "10", color: "#5b5fc7", bg: "#e8ebfa", badge: "#dce0fa" },
   11: { label: "11", color: "#0d9488", bg: "#f0fdfa", badge: "#ccfbf1" },
   12: { label: "12", color: "#d97706", bg: "#fffbeb", badge: "#fef3c7" },
 };
-const DEFAULT_TONE = { color: "#475569", bg: "#f8fafc", badge: "#e2e8f0" };
+const DEFAULT_TONE = { color: "#525252", bg: "#fafafa", badge: "#e0e0e0" };
 
 function getTone(name: string) {
   const match = name.match(/\d+/);

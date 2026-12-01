@@ -5,6 +5,7 @@ export type Role =
   | "guidance"
   | "teacher"
   | "guardian"
+  | "student"
   | "driver";
 
 export type NotificationPreferences = {
@@ -100,6 +101,22 @@ export type AttendanceSession = {
   startedAt: string;
   finalizedAt?: string;
   records: AttendanceRecord[];
+};
+
+export type TeacherSchoolStudent = {
+  id: string;
+  fullName: string;
+  schoolNumber: string;
+  className: string;
+};
+
+export type AttendanceLessonStatus = {
+  lessonId: string;
+  /** none: alınmadı · open: başlandı, bitirilmedi · finalized: tamamlandı */
+  status: "none" | "open" | "finalized";
+  marked: number;
+  total: number;
+  windowOpen: boolean;
 };
 
 export type AttendanceDayRecord = {
@@ -1160,6 +1177,14 @@ export type AiConversation = {
   id: string;
   title: string;
   status: string;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+export type AiUsageSummary = {
+  messagesToday: number;
+  dailyLimit: number;
+  remainingToday: number;
 };
 
 export type AiCapabilitiesResult = {
@@ -1255,4 +1280,104 @@ export type StudentImportCommitResult = {
   createdGuardians: number;
   skippedRows: number;
   failedRows: number;
+};
+
+export type HomeworkStatus = "pending" | "overdue" | "submitted" | "graded";
+
+export type HomeworkAssignment = {
+  id: string;
+  classId: string;
+  className?: string;
+  course: string;
+  title: string;
+  description: string;
+  /** YYYY-MM-DD */
+  dueDate: string;
+  createdBy: string;
+  createdByName?: string;
+  createdAt: string;
+  updatedAt: string;
+  submissionCount: number;
+  gradedCount: number;
+  studentCount: number;
+};
+
+export type HomeworkSubmission = {
+  id: string;
+  assignmentId: string;
+  studentId: string;
+  content: string;
+  submittedAt: string;
+  late: boolean;
+  feedback?: string;
+  score?: number;
+  gradedAt?: string;
+  gradedBy?: string;
+};
+
+export type StudentHomeworkItem = {
+  assignment: HomeworkAssignment;
+  status: HomeworkStatus;
+  submission?: HomeworkSubmission;
+  /** Öğretmen ödevi sınıfta kontrol ettiyse sonucu. */
+  check?: HomeworkCheck;
+};
+
+/** Öğretmenin sınıfta yaptığı ödev kontrolünün sonucu. */
+export type HomeworkCheckStatus = "done" | "partial" | "missing";
+
+export type HomeworkCheck = {
+  assignmentId: string;
+  studentId: string;
+  status: HomeworkCheckStatus;
+  note?: string;
+  checkedAt: string;
+};
+
+export type HomeworkCheckInput = { studentId: string; status: HomeworkCheckStatus; note: string };
+
+export type HomeworkRosterEntry = {
+  studentId: string;
+  studentName: string;
+  studentNumber: string;
+  status: HomeworkStatus;
+  submission?: HomeworkSubmission;
+  check?: HomeworkCheck;
+};
+
+export type HomeworkRoster = {
+  assignment: HomeworkAssignment;
+  summary: {
+    total: number;
+    submitted: number;
+    graded: number;
+    missing: number;
+    checked: number;
+    checkedDone: number;
+    checkedPartial: number;
+    checkedMissing: number;
+  };
+  entries: HomeworkRosterEntry[];
+};
+
+export type CreateHomeworkInput = {
+  classId: string;
+  course: string;
+  title: string;
+  description: string;
+  /** YYYY-MM-DD */
+  dueDate: string;
+};
+
+export type GradeHomeworkInput = {
+  score?: number | null;
+  feedback?: string;
+};
+
+export type StudentProfile = {
+  studentId: string;
+  fullName: string;
+  classId: string;
+  className: string;
+  schoolNumber: string;
 };

@@ -1,3 +1,4 @@
+import { useSuspendedModules } from "../../lib/modules";
 import {
   ArrowLeft,
   Building2,
@@ -33,6 +34,7 @@ export function InstitutionDetailPage({
   institutions: Institution[];
   onRefresh: () => Promise<void>;
 }) {
+  const suspended = useSuspendedModules();
   const params = useParams<{ id: string }>();
   const institutionId = params.id ?? "";
   const navigate = useNavigate();
@@ -184,7 +186,7 @@ export function InstitutionDetailPage({
   return (
     <section className="sa-page-stack">
       <div className="sa-detail-back">
-        <button type="button" className="sa-back-link" onClick={() => navigate("/admin/institutions")}>
+        <button type="button" className="sa-back-link" onClick={() => navigate("/securityadmin/institutions")}>
           <ArrowLeft size={16} />
           Kurumlar
         </button>
@@ -245,7 +247,7 @@ export function InstitutionDetailPage({
           </div>
           <div className="sa-detail-modules">
             <div>
-              <span className="sa-kicker">Premium modüller</span>
+              <span className="sa-kicker">Ek modül</span>
               <strong>Tahsilat</strong>
               <p>Öğrenci ödeme planı, taksit ve tahsilat ekranları.</p>
             </div>
@@ -358,7 +360,7 @@ export function InstitutionDetailPage({
               <ShieldCheck size={17} />
               <select value={createForm.role} onChange={(event) => setCreateForm((form) => ({ ...form, role: event.target.value }))}>
                 <option value="principal">Müdür</option>
-                <option value="guidance">Rehberlik</option>
+                {suspended.guidance ? null : <option value="guidance">Rehberlik</option>}
                 <option value="teacher">Öğretmen</option>
                 <option value="guardian">Veli</option>
               </select>
@@ -412,7 +414,7 @@ export function InstitutionDetailPage({
               <ShieldCheck size={17} />
               <select value={editForm.role} onChange={(event) => setEditForm((form) => ({ ...form, role: event.target.value }))}>
                 <option value="principal">Müdür</option>
-                <option value="guidance">Rehberlik</option>
+                {suspended.guidance ? null : <option value="guidance">Rehberlik</option>}
                 <option value="teacher">Öğretmen</option>
                 <option value="guardian">Veli</option>
               </select>

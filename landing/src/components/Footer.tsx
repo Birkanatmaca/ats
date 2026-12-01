@@ -12,11 +12,11 @@ export function Footer() {
         <div className="footer-top">
           <div className="footer-brand-block">
             <Link aria-label="OGTA anasayfa" className="footer-logo" to="/">
-              <img alt="OGTA" height={30} src="/ogta-wordmark.png" width={108} />
+              <img alt="OGTA" height={30} src="/ogta-logo-light.png" width={108} />
             </Link>
             <p className="footer-brand-text">
               Özel okul ve kolejler için bulut tabanlı okul yönetim yazılımı. Yoklama, ders programı,
-              rehberlik ve ogta.ai — tek platformda.
+              ödev ve ogta.ai — tek platformda.
             </p>
           </div>
 
@@ -43,6 +43,17 @@ export function Footer() {
           </div>
 
           <div className="footer-block">
+            <h3 className="footer-block__title">Yasal ve destek</h3>
+            <nav aria-label="Yasal sayfalar" className="footer-nav">
+              <Link to="/destek">Destek</Link>
+              <Link to="/gizlilik-politikasi">Gizlilik Politikası</Link>
+              <Link to="/kvkk-aydinlatma-metni">KVKK Aydınlatma Metni</Link>
+              <Link to="/kullanim-kosullari">Kullanım Koşulları</Link>
+              <Link to="/hesap-silme">Hesap Silme</Link>
+            </nav>
+          </div>
+
+          <div className="footer-block">
             <h3 className="footer-block__title">Erişim</h3>
             <div className="footer-actions">
               <a className="footer-action footer-action--panel" href={APP_URL}>
@@ -60,9 +71,10 @@ export function Footer() {
         <div className="footer-bottom">
           <p className="footer-copy">© {year} OGTA Platform. Tüm hakları saklıdır.</p>
           <div className="footer-bottom-links">
-            <Link to="/iletisim">İletişim</Link>
-            <Link to="/sss">SSS</Link>
-            <Link to="/lisanslama">Lisanslama</Link>
+            <Link to="/gizlilik-politikasi">Gizlilik</Link>
+            <Link to="/kullanim-kosullari">Koşullar</Link>
+            <Link to="/cerez-politikasi">Çerezler</Link>
+            <Link to="/cocuklarin-gizliligi">Çocukların gizliliği</Link>
           </div>
         </div>
       </div>

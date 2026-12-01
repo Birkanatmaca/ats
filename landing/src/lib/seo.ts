@@ -19,7 +19,7 @@ export const SEO = {
     "OGTA okul yazılımı: okul yönetim sistemi, öğrenci takip, okul takip, yoklama, ders programı, rehberlik ve veli paneli. Özel okul, kolej ve eğitim kurumları için bulut tabanlı okul yönetim yazılımı.",
   keywords: globalKeywordsMeta(),
   locale: "tr_TR",
-  themeColor: "#0891b2",
+  themeColor: "#5b5fc7",
   twitterHandle: "@ogtaiplatform"
 } as const;
 
@@ -85,7 +85,14 @@ export const STATIC_SITEMAP_PATHS: SitemapEntry[] = [
   { path: "/hakkimizda", priority: 0.8, changefreq: "monthly" },
   { path: "/lisanslama", priority: 0.85, changefreq: "monthly" },
   { path: "/sss", priority: 0.8, changefreq: "monthly" },
-  { path: "/iletisim", priority: 0.85, changefreq: "monthly" }
+  { path: "/iletisim", priority: 0.85, changefreq: "monthly" },
+  { path: "/destek", priority: 0.5, changefreq: "monthly" },
+  { path: "/gizlilik-politikasi", priority: 0.4, changefreq: "yearly" },
+  { path: "/kvkk-aydinlatma-metni", priority: 0.4, changefreq: "yearly" },
+  { path: "/kullanim-kosullari", priority: 0.4, changefreq: "yearly" },
+  { path: "/cerez-politikasi", priority: 0.3, changefreq: "yearly" },
+  { path: "/cocuklarin-gizliligi", priority: 0.3, changefreq: "yearly" },
+  { path: "/hesap-silme", priority: 0.3, changefreq: "yearly" }
 ];
 
 type JsonLdNode = Record<string, unknown>;

@@ -43,7 +43,7 @@
   border-radius: 14px;
   padding: 13px 14px;
   background: var(--sa-surface);
-  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.06);
 }
 
 .principal-life-stat::before {
@@ -75,8 +75,8 @@
 }
 
 .principal-life-stat--blue {
-  --life-accent: #2563eb;
-  --life-soft: rgba(37, 99, 235, 0.12);
+  --life-accent: #5b5fc7;
+  --life-soft: rgba(91, 95, 199, 0.12);
 }
 
 .principal-life-stat--rose {
@@ -89,7 +89,7 @@
   margin-top: 11px;
   color: var(--sa-muted);
   font-size: 10.5px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -142,10 +142,10 @@
   justify-content: space-between;
   gap: 12px;
   min-width: 0;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--sf-e0e0e0);
   border-radius: 12px;
   padding: 11px 12px;
-  background: #fff;
+  background: var(--sf-ffffff);
 }
 
 .principal-life-row-main {
@@ -161,28 +161,28 @@
 }
 
 .principal-life-row-main strong {
-  color: #0f172a;
+  color: var(--tx-242424);
   font-size: 13px;
   line-height: 1.25;
 }
 
 .principal-life-row-main span {
   margin-top: 4px;
-  color: #64748b;
+  color: var(--tx-616161);
   font-size: 12px;
   line-height: 1.35;
 }
 
 .principal-life-row-main p {
   margin: 7px 0 0;
-  color: #334155;
+  color: var(--tx-424242);
   font-size: 12px;
   line-height: 1.4;
 }
 
 .principal-life-row-main em {
   margin-top: 7px;
-  color: #b45309;
+  color: var(--tx-b45309);
   font-size: 12px;
   font-style: normal;
   line-height: 1.35;
@@ -194,10 +194,10 @@
   width: 34px;
   height: 34px;
   place-items: center;
-  border: 1px solid #fecdd3;
+  border: 1px solid var(--sf-fecdd3);
   border-radius: 10px;
-  color: #be123c;
-  background: #fff1f2;
+  color: var(--tx-be123c);
+  background: var(--sf-fff1f2);
   cursor: pointer;
 }
 
@@ -222,9 +222,9 @@
 }
 
 .principal-life-form .guidance-data-field span {
-  color: #64748b;
+  color: var(--tx-616161);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -233,11 +233,11 @@
 .principal-life-form select,
 .principal-life-form textarea {
   width: 100%;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--sf-e0e0e0);
   border-radius: 10px;
   padding: 9px 10px;
-  color: #0f172a;
-  background: #fff;
+  color: var(--tx-242424);
+  background: var(--sf-ffffff);
   font: inherit;
   font-size: 13px;
 }

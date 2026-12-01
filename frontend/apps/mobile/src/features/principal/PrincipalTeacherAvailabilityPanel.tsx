@@ -6,6 +6,7 @@ import { queryKeys } from "@/shared/api/queryKeys";
 import type { UserAccount } from "@/shared/api/types";
 import { colors } from "@/shared/theme/colors";
 import { SCHEDULE_TIME_SLOTS, SCHOOL_WEEK_DAYS, weekdayLabel } from "@/shared/utils/lessonSchedule";
+import { themed } from "@/shared/theme/dynamic";
 
 function slotKey(day: number, start: string) {
   return `${day}-${start}`;
@@ -184,7 +185,7 @@ export function PrincipalTeacherAvailabilityPanel({ teachers }: { teachers: User
 
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
-  title: { fontSize: 16, fontWeight: "800", color: colors.text },
+  title: { fontSize: 16, fontWeight: "600", color: colors.text },
   hint: { fontSize: 13, color: colors.textMuted, lineHeight: 18 },
   teacherRow: { gap: 8 },
   teacherChip: {
@@ -197,8 +198,8 @@ const styles = StyleSheet.create({
     maxWidth: 140
   },
   teacherChipActive: { backgroundColor: colors.accentLight, borderColor: colors.accent },
-  teacherChipText: { fontSize: 13, fontWeight: "600", color: colors.text },
-  teacherChipTextActive: { color: colors.accent, fontWeight: "800" },
+  teacherChipText: { fontSize: 13, fontWeight: "500", color: colors.text },
+  teacherChipTextActive: { color: colors.accent, fontWeight: "600" },
   toolbar: { flexDirection: "row", gap: 8 },
   toolBtn: {
     paddingHorizontal: 12,
@@ -208,8 +209,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border
   },
-  toolBtnText: { fontSize: 12, fontWeight: "700", color: colors.accent },
-  gridTitle: { fontSize: 14, fontWeight: "700", color: colors.primaryLight },
+  toolBtnText: { fontSize: 12, fontWeight: "600", color: colors.accent },
+  gridTitle: { fontSize: 14, fontWeight: "600", color: colors.primaryLight },
   grid: { gap: 6 },
   gridRow: { flexDirection: "row", gap: 6 },
   corner: { width: 64, height: 40 },
@@ -218,23 +219,23 @@ const styles = StyleSheet.create({
     height: 40,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#f8fafc",
+    backgroundColor: themed("#f9fafc", "#1c2536"),
     borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.border
   },
-  timeHeadText: { fontSize: 10, fontWeight: "800", color: colors.text },
+  timeHeadText: { fontSize: 10, fontWeight: "600", color: colors.text },
   dayHead: {
     width: 64,
     minHeight: 44,
     justifyContent: "center",
     paddingHorizontal: 6,
-    backgroundColor: "#f8fafc",
+    backgroundColor: themed("#f9fafc", "#1c2536"),
     borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.border
   },
-  dayHeadText: { fontSize: 11, fontWeight: "700", color: colors.text },
+  dayHeadText: { fontSize: 11, fontWeight: "600", color: colors.text },
   cell: {
     width: 52,
     minHeight: 44,
@@ -246,9 +247,9 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   cellActive: { backgroundColor: colors.accentLight, borderColor: colors.accent },
-  cellText: { fontSize: 14, fontWeight: "800", color: colors.textMuted },
+  cellText: { fontSize: 14, fontWeight: "600", color: colors.textMuted },
   cellTextActive: { color: colors.accent },
-  message: { fontSize: 13, fontWeight: "600", color: colors.accent },
+  message: { fontSize: 13, fontWeight: "500", color: colors.accent },
   saveBtn: {
     backgroundColor: colors.primary,
     borderRadius: 12,
@@ -256,5 +257,5 @@ const styles = StyleSheet.create({
     alignItems: "center"
   },
   saveBtnDisabled: { opacity: 0.6 },
-  saveBtnText: { color: "#fff", fontWeight: "800", fontSize: 15 }
+  saveBtnText: { color: "#fff", fontWeight: "600", fontSize: 15 }
 });

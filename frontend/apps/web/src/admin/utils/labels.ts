@@ -1,3 +1,4 @@
+import { isRoleSuspended } from "../../lib/modules";
 export function roleLabel(value: string) {
   const labels: Record<string, string> = {
     super_admin: "Süper Admin",
@@ -6,9 +7,11 @@ export function roleLabel(value: string) {
     guidance: "Rehberlik",
     teacher: "Öğretmen",
     guardian: "Veli",
-    driver: "Şoför"
+    driver: "Şoför",
+    student: "Öğrenci"
   };
-  return labels[value] ?? value;
+  const label = labels[value] ?? value;
+  return isRoleSuspended(value) ? `${label} (askıda)` : label;
 }
 
 export function statusLabel(value: string) {
@@ -22,6 +25,7 @@ export function statusLabel(value: string) {
     configured: "Tanımlı",
     missing: "Eksik",
     operational: "Çalışıyor",
+    suspended: "Askıda",
     limited: "Sınırlı",
     planned: "Planlandı",
     healthy: "Sağlıklı",

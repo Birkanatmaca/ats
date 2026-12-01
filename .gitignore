@@ -16,6 +16,7 @@ dist/
 # Env
 .env
 .env.local
+.deploy.env
 
 # Logs
 *.log

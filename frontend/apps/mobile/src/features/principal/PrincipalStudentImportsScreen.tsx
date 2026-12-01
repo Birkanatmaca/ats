@@ -12,6 +12,7 @@ import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
 import { Screen } from "@/shared/ui/Screen";
 import { formatDate } from "@/shared/utils/labels";
+import { themed } from "@/shared/theme/dynamic";
 
 const STATUS_LABELS: Record<StudentImportJob["status"], string> = {
   draft: "Taslak",
@@ -24,13 +25,13 @@ const STATUS_LABELS: Record<StudentImportJob["status"], string> = {
 };
 
 const STATUS_TONES: Record<StudentImportJob["status"], { bg: string; text: string }> = {
-  draft: { bg: "#f1f5f9", text: "#475569" },
-  validating: { bg: "#eff6ff", text: "#2563eb" },
-  ready: { bg: "#fff7ed", text: "#c2410c" },
-  importing: { bg: "#eff6ff", text: "#2563eb" },
-  completed: { bg: "#ecfdf5", text: "#047857" },
-  failed: { bg: "#fef2f2", text: "#dc2626" },
-  cancelled: { bg: "#f1f5f9", text: "#64748b" }
+  draft: { bg: themed("#eef1f6", "#222c40"), text: themed("#46506a", "#b9c2d6") },
+  validating: { bg: themed("#f0f9ff", "rgba(14, 165, 233, 0.14)"), text: themed("#0284c7", "#38bdf8") },
+  ready: { bg: themed("#fff7ed", "rgba(245, 158, 11, 0.14)"), text: themed("#c2410c", "#fdba74") },
+  importing: { bg: themed("#f0f9ff", "rgba(14, 165, 233, 0.14)"), text: themed("#0284c7", "#38bdf8") },
+  completed: { bg: themed("#ecfdf5", "rgba(16, 185, 129, 0.14)"), text: themed("#047857", "#6ee7b7") },
+  failed: { bg: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"), text: themed("#dc2626", "#fca5a5") },
+  cancelled: { bg: themed("#eef1f6", "#222c40"), text: themed("#5b6480", "#9aa5bd") }
 };
 
 export function PrincipalStudentImportsScreen() {
@@ -107,7 +108,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     color: colors.primaryLight,
-    fontWeight: "500"
+    fontWeight: "400"
   },
   list: {
     gap: 8
@@ -133,18 +134,18 @@ const styles = StyleSheet.create({
   },
   fileName: {
     fontSize: 15,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.text
   },
   meta: {
     fontSize: 12,
     color: colors.textMuted,
-    fontWeight: "500"
+    fontWeight: "400"
   },
   errorMeta: {
     fontSize: 12,
     color: colors.danger,
-    fontWeight: "600"
+    fontWeight: "500"
   },
   statusBadge: {
     borderRadius: 999,
@@ -153,6 +154,6 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontSize: 11,
-    fontWeight: "800"
+    fontWeight: "600"
   }
 });

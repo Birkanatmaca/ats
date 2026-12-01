@@ -15,7 +15,32 @@ export type PushRouteData = {
 
 export function resolvePushRoute(shell: MobileRoleShell, data: PushRouteData): Href | null {
   const category = data.category ?? "";
+  if (shell === "student") {
+    // Öğrenci kabuğunda destek/servis/tahsilat ekranları yoktur; bilinmeyenler bildirimlere düşer.
+    switch (category) {
+      case "homework":
+        return "/(app)/student/homework" as Href;
+      case "attendance":
+        return "/(app)/student/attendance" as Href;
+      case "schedule":
+        return "/(app)/student/schedule" as Href;
+      case "academic":
+        return "/(app)/student/academic" as Href;
+      case "announcements":
+        return "/(app)/student/announcements" as Href;
+      default:
+        return "/(app)/student/notifications" as Href;
+    }
+  }
   switch (category) {
+    case "homework":
+      if (shell === "guardian") {
+        return "/(app)/guardian/homework" as Href;
+      }
+      if (shell === "teacher") {
+        return "/(app)/teacher/(tabs)/homework" as Href;
+      }
+      return `/(app)/${shell}/notifications` as Href;
     case "attendance":
       if (shell === "guardian") {
         return "/(app)/guardian/attendance" as Href;

@@ -1,14 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
-import { Text } from "react-native";
-import { ChildSelector } from "@/features/guardian/ChildSelector";
+import { useMemo } from "react";
 import { useGuardian } from "@/features/guardian/GuardianContext";
+import { GuardianHero } from "@/features/guardian/GuardianHero";
+import { WeekSchedule } from "@/features/shared/WeekSchedule";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
+import { roleColors } from "@/shared/theme/colors";
+import { EmptyState } from "@/shared/ui/EmptyState";
 import { ErrorState } from "@/shared/ui/ErrorState";
-import { ListCard } from "@/shared/ui/ListCard";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
 import { Screen } from "@/shared/ui/Screen";
-import { formatLessonRange, sortLessons, weekdayLabel } from "@/shared/utils/lessonSchedule";
 
 export function GuardianScheduleScreen() {
   const { selectedChildId, selectedChild } = useGuardian();
@@ -18,39 +19,22 @@ export function GuardianScheduleScreen() {
     queryFn: () => api.guardianStudentSchedule(selectedChildId),
     enabled: Boolean(selectedChildId)
   });
-
-  const lessons = sortLessons(query.data?.lessons ?? []);
-
-  if (!selectedChildId) {
-    return (
-      <Screen title="Program">
-        <Text>Öğrenci seçin.</Text>
-      </Screen>
-    );
-  }
+  const lessons = useMemo(() => query.data?.lessons ?? [], [query.data]);
 
   return (
-    <Screen
-      title="Program"
-      subtitle={selectedChild?.fullName}
-      refreshing={query.isRefetching}
-      onRefresh={() => void query.refetch()}
-    >
-      <ChildSelector />
+    <Screen refreshing={query.isRefetching} topInsetExtra={6} onRefresh={() => void query.refetch()}>
+      <GuardianHero
+        subtitle={
+          selectedChild ? `${selectedChild.fullName} · ${selectedChild.className} · ${lessons.length} ders saati` : undefined
+        }
+        title="Ders programı"
+      />
+      {!selectedChildId ? <EmptyState message="Bu hesaba bağlı öğrenci bulunamadı." title="Öğrenci yok" /> : null}
       {query.isLoading ? <LoadingBlock /> : null}
       {query.isError ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} /> : null}
-      {lessons.length === 0 && !query.isLoading ? (
-        <Text>Program kaydı bulunamadı.</Text>
-      ) : (
-        lessons.map((l) => (
-          <ListCard
-            key={l.id}
-            meta={formatLessonRange(l)}
-            subtitle={l.room || "—"}
-            title={`${weekdayLabel(l.dayOfWeek)} · ${l.subjectName}`}
-          />
-        ))
-      )}
+      {selectedChildId ? (
+        <WeekSchedule accent={roleColors.guardian.main} lessons={lessons} ready={!query.isLoading && !query.isError} />
+      ) : null}
     </Screen>
   );
 }

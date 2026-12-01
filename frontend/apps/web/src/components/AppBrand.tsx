@@ -3,7 +3,7 @@ export function AppBrand({ compact }: { compact?: boolean }) {
     <div className={`app-brand${compact ? " app-brand--compact" : ""}`}>
       <img
         className="app-brand-logo"
-        src="/ogta-wordmark.png"
+        src="/ogta-logo-light.png"
         alt="OGTA"
         width={compact ? 120 : 140}
         height={compact ? 38 : 44}

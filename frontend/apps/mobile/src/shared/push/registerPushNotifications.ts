@@ -50,7 +50,7 @@ export async function getExpoPushToken() {
   }
   if (Platform.OS === "android") {
     await Notifications.setNotificationChannelAsync("default", {
-      name: "OGTAŞIS",
+      name: "OGTA",
       importance: Notifications.AndroidImportance.DEFAULT,
       vibrationPattern: [0, 250, 250, 250]
     });

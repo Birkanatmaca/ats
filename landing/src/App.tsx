@@ -5,8 +5,11 @@ import { AboutPage } from "./pages/AboutPage";
 import { ContactPage } from "./pages/ContactPage";
 import { FaqPage } from "./pages/FaqPage";
 import { HomePage } from "./pages/HomePage";
+import { LegalPage } from "./pages/LegalPage";
 import { LicensingPage } from "./pages/LicensingPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
 import { SolutionsHubPage } from "./pages/SolutionsHubPage";
+import { legalPages } from "./lib/legal";
 import { solutionPages } from "./lib/solution-pages";
 
 const router = createBrowserRouter([
@@ -22,7 +25,12 @@ const router = createBrowserRouter([
       ...solutionPages.map((page) => ({
         path: page.path.replace(/^\//, ""),
         element: <SolutionPageLayout config={page} />
-      }))
+      })),
+      ...legalPages.map((page) => ({
+        path: page.path.replace(/^\//, ""),
+        element: <LegalPage page={page} />
+      })),
+      { path: "*", element: <NotFoundPage /> }
     ]
   }
 ]);

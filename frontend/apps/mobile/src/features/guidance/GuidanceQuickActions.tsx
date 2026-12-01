@@ -22,10 +22,10 @@ type QuickAction = {
 const actions: QuickAction[] = [
   { key: "students", label: "Öğrenciler", route: "/(app)/guidance/(tabs)/students", icon: Users, accent: colors.accent },
   { key: "risks", label: "Risk takibi", route: "/(app)/guidance/(tabs)/risks", icon: AlertTriangle, accent: colors.danger },
-  { key: "notes", label: "Rehberlik notları", route: "/(app)/guidance/(tabs)/notes", icon: FileText, accent: "#7c3aed" },
-  { key: "observations", label: "Gözlemler", route: "/(app)/guidance/(tabs)/observations", icon: BookOpen, accent: "#2563eb" },
+  { key: "notes", label: "Rehberlik notları", route: "/(app)/guidance/(tabs)/notes", icon: FileText, accent: "#1d4ed8" },
+  { key: "observations", label: "Gözlemler", route: "/(app)/guidance/(tabs)/observations", icon: BookOpen, accent: "#0284c7" },
   { key: "plans", label: "Takip planları", route: "/(app)/guidance/(tabs)/plans", icon: HeartHandshake, accent: "#0d9488" },
-  { key: "cases", label: "Vaka dosyaları", route: "/(app)/guidance/cases", icon: FolderOpen, accent: "#7c3aed" },
+  { key: "cases", label: "Vaka dosyaları", route: "/(app)/guidance/cases", icon: FolderOpen, accent: "#1d4ed8" },
   { key: "announcements", label: "Duyurular", route: "/(app)/guidance/announcements", icon: Megaphone, accent: "#d97706" },
   { key: "notifications", label: "Bildirimler", route: "/(app)/guidance/notifications", icon: Bell, accent: "#db2777" }
 ];
@@ -77,14 +77,14 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "600",
     color: colors.text,
     letterSpacing: -0.2
   },
   subtitle: {
     fontSize: 12,
     color: colors.textMuted,
-    fontWeight: "500",
+    fontWeight: "400",
     marginTop: -4
   },
   grid: {
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   tileLabel: {
     flex: 1,
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: "500",
     color: colors.text,
     lineHeight: 16
   }

@@ -10,10 +10,10 @@ import "./PrincipalTeacherDetailPage.css";
 
 const CHART_TOOLTIP = {
   borderRadius: 10,
-  border: "1px solid #e2e8f0",
+  border: "1px solid #e0e0e0",
   background: "#fff",
-  color: "#0f172a",
-  boxShadow: "0 8px 24px rgba(15, 23, 42, 0.08)"
+  color: "#242424",
+  boxShadow: "0 8px 24px rgba(0, 0, 0, 0.08)"
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -306,7 +306,7 @@ export function PrincipalTeacherDetailPage({
                   : "Son 30 gün"}
               </small>
             </div>
-            <Clock3 size={18} color="#94a3b8" />
+            <Clock3 size={18} color="#8a8a8a" />
           </div>
           {!loading && chartData.length === 0 ? <p className="ptd-empty">Bu aralıkta yoklama oturumu yok.</p> : null}
           {chartData.length > 0 ? (
@@ -323,9 +323,9 @@ export function PrincipalTeacherDetailPage({
                       <stop offset="100%" stopColor="#38bdf8" stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} allowDecimals={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" vertical={false} />
+                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#616161" }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: "#616161" }} axisLine={false} tickLine={false} allowDecimals={false} />
                   <Tooltip
                     contentStyle={CHART_TOOLTIP}
                     formatter={(value: number, name: string) => [

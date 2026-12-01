@@ -1,7 +1,7 @@
 import type { Href } from "expo-router";
 import type { Role } from "@/shared/api/types";
 
-export type MobileRoleShell = "principal" | "teacher" | "guardian" | "guidance" | "driver" | "super_admin_blocked";
+export type MobileRoleShell = "principal" | "teacher" | "guardian" | "student" | "guidance" | "driver" | "super_admin_blocked";
 
 export function resolveMobileShell(role: Role): MobileRoleShell {
   switch (role) {
@@ -12,6 +12,8 @@ export function resolveMobileShell(role: Role): MobileRoleShell {
       return "teacher";
     case "guardian":
       return "guardian";
+    case "student":
+      return "student";
     case "guidance":
       return "guidance";
     case "driver":
@@ -30,6 +32,8 @@ export function shellHref(shell: MobileRoleShell): Href {
       return "/(app)/teacher" as Href;
     case "guardian":
       return "/(app)/guardian" as Href;
+    case "student":
+      return "/(app)/student" as Href;
     case "guidance":
       return "/(app)/guidance" as Href;
     case "driver":
@@ -46,5 +50,6 @@ export const roleLabels: Record<Role, string> = {
   guidance: "Rehberlik",
   teacher: "Öğretmen",
   guardian: "Veli",
+  student: "Öğrenci",
   driver: "Şoför"
 };
