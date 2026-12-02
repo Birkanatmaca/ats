@@ -68,6 +68,8 @@ func main() {
 	var auditWriter middleware.AuditWriter = memoryStore.RecordOperationalAudit
 	var homeworkRepo homeworkapp.Repository = memory.NewSeededHomeworkStore(memoryStore, time.Now)
 	var studentRepo studentapp.Repository = memoryStore
+	var delegationStore httphandlers.DelegationStore = memoryStore
+	var staffStore httphandlers.StaffStore = memoryStore
 
 	postgresStore, err := postgres.NewStore(context.Background(), cfg.DatabaseURL, time.Now)
 	if err != nil {
@@ -101,6 +103,8 @@ func main() {
 		studentImportRepo = postgresStore
 		homeworkRepo = postgresStore
 		studentRepo = postgresStore
+		delegationStore = postgresStore
+		staffStore = postgresStore
 		auditWriter = postgresStore.RecordOperationalAudit
 		logger.Info("postgres repository connected")
 		applied, migrateErr := migrate.Apply(context.Background(), cfg.DatabaseURL, logger)
@@ -189,6 +193,8 @@ func main() {
 		Announcements: announcementService,
 		StudentImport: studentImportService,
 		FileStorage:   fileStorage,
+		Delegation:    delegationStore,
+		Staff:         staffStore,
 		Clock:         time.Now,
 	})
 
@@ -274,8 +280,11 @@ func main() {
 		middleware.Logger(logger),
 		middleware.CORS(cfg.CORSAllowedOrigins),
 		middleware.JWTAuth(jwtIssuer),
+		// Rol denetimlerinden önce: müdürün sayfa yetkisi verdiği öğretmen o sayfada müdür gibi çalışır.
+		middleware.DelegatedAccess(delegationStore),
 		middleware.SuspendedModules(),
 		middleware.StudentAccess(),
+		middleware.StaffAccess(),
 		middleware.AIRateLimit(cfg.AIMessagesPerMinute),
 	}
 	if postgresStore != nil {

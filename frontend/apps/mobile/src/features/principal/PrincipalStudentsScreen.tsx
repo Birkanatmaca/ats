@@ -18,18 +18,22 @@ import { PrincipalStudentModal } from "@/features/principal/PrincipalStudentModa
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import type { PrincipalRosterStudent, StudentFormPayload } from "@/shared/api/types";
-import { colors } from "@/shared/theme/colors";
+import { colors, radius } from "@/shared/theme/colors";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
-import { platformShadow } from "@/shared/ui/platformShadow";
+import { PageSheet } from "@/shared/ui/PageSheet";
+import { SheetStats } from "@/shared/ui/SheetStats";
 import { themed } from "@/shared/theme/dynamic";
 
 const PAGE_SIZE = 12;
 
 type StatusFilter = "" | "active" | "passive";
 
-export function PrincipalStudentsScreen() {
+/**
+ * `embedded`: yetki verilmiş öğretmenin kendi kabuğunda açılır; geri düğmesi çıkar ve
+ * yalnızca müdür ekranlarına giden "Import geçmişi" satırı gizlenir.
+ */
+export function PrincipalStudentsScreen({ embedded = false }: { embedded?: boolean }) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const [search, setSearch] = useState("");
@@ -165,184 +169,193 @@ export function PrincipalStudentsScreen() {
   }
 
   return (
-    <Screen refreshing={query.isRefetching} topInsetExtra={6} onRefresh={() => void query.refetch()}>
-      <View style={styles.heroShell}>
-        <View
-          style={[
-            styles.hero,
-            platformShadow("0 14px 32px rgba(29, 78, 216,0.18)", {
-              shadowColor: colors.primary,
-              shadowOffset: { width: 0, height: 10 },
-              shadowOpacity: 0.16,
-              shadowRadius: 18,
-              elevation: 8
-            })
-          ]}
-        >
-          <View style={styles.heroTop}>
-            <View style={styles.heroIconWrap}>
-              <Users color="#fff" size={22} strokeWidth={2.2} />
-            </View>
-            <View style={styles.heroCopy}>
-              <Text style={styles.heroTitle}>Öğrenciler</Text>
-              <Text style={styles.heroSubtitle}>Kayıt, sınıf ve devamsızlık yönetimi</Text>
-            </View>
-          </View>
-
-          <View style={styles.heroMetaRow}>
-            <View style={styles.heroMetaPill}>
-              <Text style={styles.heroMetaValue}>{stats.total}</Text>
-              <Text style={styles.heroMetaLabel}>toplam kayıt</Text>
-            </View>
-            <View style={styles.heroMetaDivider} />
-            <View style={styles.heroMetaPill}>
-              <Text style={styles.heroMetaValue}>%{activeRate}</Text>
-              <Text style={styles.heroMetaLabel}>aktif oran</Text>
-            </View>
-          </View>
-
-          <Pressable onPress={openCreate} style={({ pressed }) => [styles.heroAddBtn, pressed && styles.heroAddBtnPressed]}>
-            <Plus color="#fff" size={18} strokeWidth={2.4} />
-            <Text style={styles.heroAddBtnText}>Öğrenci ekle</Text>
-          </Pressable>
+    <>
+      <PageSheet
+        header={
+          <SheetStats
+            items={[
+              { label: "Toplam kayıt", value: stats.total },
+              { label: "Aktif oran", value: `%${activeRate}` }
+            ]}
+          />
+        }
+        layout={embedded ? "stack" : "tab"}
+        refreshing={query.isRefetching}
+        subtitle="Kayıt, sınıf ve devamsızlık yönetimi"
+        title="Öğrenciler"
+        trailing={
           <Pressable
-            onPress={() => router.push("/(app)/principal/student-imports" as never)}
-            style={({ pressed }) => [styles.heroSecondaryBtn, pressed && styles.heroAddBtnPressed]}
+            accessibilityLabel="Öğrenci ekle"
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={openCreate}
+            style={({ pressed }) => [styles.barBtn, pressed && styles.pressed]}
           >
-            <FileSpreadsheet color="#fff" size={17} strokeWidth={2.2} />
-            <Text style={styles.heroSecondaryBtnText}>Import geçmişi</Text>
+            <Plus color="#ffffff" size={22} strokeWidth={2.3} />
           </Pressable>
-        </View>
-      </View>
-
-      {query.isLoading ? <LoadingBlock /> : null}
-      {query.isError ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} /> : null}
-
-      {!query.isLoading && !query.isError ? (
-        <>
-          <View style={styles.filtersCard}>
-            <View style={styles.searchFilterRow}>
-              <View style={styles.searchWrap}>
-                <Search color={colors.textMuted} size={18} strokeWidth={2} />
-                <TextInput
-                  onChangeText={setSearch}
-                  placeholder="Ad, numara veya sınıf ara..."
-                  placeholderTextColor={colors.textMuted}
-                  style={styles.searchInput}
-                  value={search}
-                />
-              </View>
-
-              <Pressable
-                onPress={toggleFilters}
-                style={({ pressed }) => [
-                  styles.filterBtn,
-                  filtersOpen && styles.filterBtnActive,
-                  pressed && styles.filterBtnPressed
-                ]}
-              >
-                <SlidersHorizontal color={filtersOpen || activeFilterCount > 0 ? colors.accent : colors.textMuted} size={18} strokeWidth={2.2} />
-                {activeFilterCount > 0 ? (
-                  <View style={styles.filterBadge}>
-                    <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
-                  </View>
-                ) : null}
-              </Pressable>
+        }
+        onRefresh={() => void query.refetch()}
+      >
+        {embedded ? null : (
+          <Pressable
+            accessibilityLabel="Import geçmişi"
+            accessibilityRole="button"
+            onPress={() => router.push("/(app)/principal/student-imports" as never)}
+            style={({ pressed }) => [styles.linkRow, pressed && styles.pressed]}
+          >
+            <View style={styles.linkIcon}>
+              <FileSpreadsheet color={colors.accent} size={19} strokeWidth={2.1} />
             </View>
+            <View style={styles.linkCopy}>
+              <Text style={styles.linkTitle}>Import geçmişi</Text>
+              <Text numberOfLines={1} style={styles.linkHint}>
+                Toplu öğrenci aktarımlarını inceleyin
+              </Text>
+            </View>
+            <ChevronRight color={colors.textMuted} size={18} strokeWidth={2.1} />
+          </Pressable>
+        )}
 
-            {filtersOpen ? (
-              <View style={styles.filtersPanel}>
-                <Text style={styles.filterLabel}>Sınıf</Text>
-                <View style={styles.dropdownWrap}>
-                  <Pressable
-                    onPress={() => setClassDropdownOpen((current) => !current)}
-                    style={({ pressed }) => [styles.dropdownTrigger, pressed && styles.dropdownTriggerPressed]}
-                  >
-                    <Text numberOfLines={1} style={styles.dropdownTriggerText}>
-                      {selectedClassLabel}
-                    </Text>
-                    <ChevronDown
-                      color={colors.textMuted}
-                      size={18}
-                      strokeWidth={2.2}
-                      style={classDropdownOpen ? { transform: [{ rotate: "180deg" }] } : undefined}
-                    />
-                  </Pressable>
+        {query.isLoading ? <LoadingBlock /> : null}
+        {query.isError ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} /> : null}
 
-                  {classDropdownOpen ? (
-                    <View style={styles.dropdownMenu}>
-                      <DropdownOption active={!filterClassId} isLast={!(query.data?.classes ?? []).length} label="Tüm sınıflar" onPress={() => selectClass("")} />
-                      {(query.data?.classes ?? []).map((item, index, items) => (
-                        <DropdownOption
-                          key={item.id}
-                          active={filterClassId === item.id}
-                          isLast={index === items.length - 1}
-                          label={item.name}
-                          onPress={() => selectClass(item.id)}
-                        />
-                      ))}
+        {!query.isLoading && !query.isError ? (
+          <>
+            <View style={styles.filtersCard}>
+              <View style={styles.searchFilterRow}>
+                <View style={styles.searchWrap}>
+                  <Search color={colors.textMuted} size={18} strokeWidth={2} />
+                  <TextInput
+                    accessibilityLabel="Öğrenci ara"
+                    onChangeText={setSearch}
+                    placeholder="Ad, numara veya sınıf ara..."
+                    placeholderTextColor={colors.textMuted}
+                    style={styles.searchInput}
+                    value={search}
+                  />
+                </View>
+
+                <Pressable
+                  accessibilityLabel={activeFilterCount > 0 ? `Filtreler, ${activeFilterCount} etkin` : "Filtreler"}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: filtersOpen }}
+                  onPress={toggleFilters}
+                  style={({ pressed }) => [styles.filterBtn, filtersOpen && styles.filterBtnActive, pressed && styles.pressed]}
+                >
+                  <SlidersHorizontal
+                    color={filtersOpen || activeFilterCount > 0 ? colors.accent : colors.textMuted}
+                    size={18}
+                    strokeWidth={2.2}
+                  />
+                  {activeFilterCount > 0 ? (
+                    <View style={styles.filterBadge}>
+                      <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
                     </View>
                   ) : null}
+                </Pressable>
+              </View>
+
+              {filtersOpen ? (
+                <View style={styles.filtersPanel}>
+                  <Text style={styles.filterLabel}>Sınıf</Text>
+                  <View style={styles.dropdownWrap}>
+                    <Pressable
+                      accessibilityLabel={`Sınıf filtresi: ${selectedClassLabel}`}
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: classDropdownOpen }}
+                      onPress={() => setClassDropdownOpen((current) => !current)}
+                      style={({ pressed }) => [styles.dropdownTrigger, pressed && styles.dropdownTriggerPressed]}
+                    >
+                      <Text numberOfLines={1} style={styles.dropdownTriggerText}>
+                        {selectedClassLabel}
+                      </Text>
+                      <ChevronDown
+                        color={colors.textMuted}
+                        size={18}
+                        strokeWidth={2.2}
+                        style={classDropdownOpen ? { transform: [{ rotate: "180deg" }] } : undefined}
+                      />
+                    </Pressable>
+
+                    {classDropdownOpen ? (
+                      <View style={styles.dropdownMenu}>
+                        <DropdownOption
+                          active={!filterClassId}
+                          isLast={!(query.data?.classes ?? []).length}
+                          label="Tüm sınıflar"
+                          onPress={() => selectClass("")}
+                        />
+                        {(query.data?.classes ?? []).map((item, index, items) => (
+                          <DropdownOption
+                            key={item.id}
+                            active={filterClassId === item.id}
+                            isLast={index === items.length - 1}
+                            label={item.name}
+                            onPress={() => selectClass(item.id)}
+                          />
+                        ))}
+                      </View>
+                    ) : null}
+                  </View>
+
+                  <Text style={styles.filterLabel}>Durum</Text>
+                  <View style={styles.statusRow}>
+                    <FilterChip active={!filterStatus} label="Tümü" onPress={() => setFilterStatus("")} />
+                    <FilterChip active={filterStatus === "active"} label="Aktif" onPress={() => setFilterStatus("active")} />
+                    <FilterChip active={filterStatus === "passive"} label="Pasif" onPress={() => setFilterStatus("passive")} />
+                  </View>
+
+                  {hasActiveFilters ? (
+                    <Pressable accessibilityRole="button" onPress={clearFilters} style={({ pressed }) => [styles.clearBtn, pressed && styles.pressed]}>
+                      <Text style={styles.clearBtnText}>Filtreleri temizle</Text>
+                    </Pressable>
+                  ) : null}
                 </View>
+              ) : null}
+            </View>
 
-                <Text style={styles.filterLabel}>Durum</Text>
-                <View style={styles.statusRow}>
-                  <FilterChip active={!filterStatus} label="Tümü" onPress={() => setFilterStatus("")} />
-                  <FilterChip active={filterStatus === "active"} label="Aktif" onPress={() => setFilterStatus("active")} />
-                  <FilterChip active={filterStatus === "passive"} label="Pasif" onPress={() => setFilterStatus("passive")} />
-                </View>
-
-                {hasActiveFilters ? (
-                  <Pressable onPress={clearFilters} style={styles.clearBtn}>
-                    <Text style={styles.clearBtnText}>Filtreleri temizle</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            ) : null}
-          </View>
-
-          <View style={styles.listCard}>
-            <View style={styles.listHeader}>
-              <View style={styles.listHeaderCopy}>
-                <Text style={styles.listTitle}>Öğrenci listesi</Text>
-                <Text style={styles.listSubtitle}>
-                  {filtered.length} sonuç · sayfa {page}/{totalPages}
-                </Text>
-              </View>
-              <View style={styles.listCountBadge}>
-                <Text style={styles.listCountText}>{paginated.length}</Text>
-              </View>
+            <View style={styles.sectionHead}>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>
+                Öğrenci listesi
+              </Text>
+              <Text style={styles.sectionMeta}>
+                {filtered.length} sonuç · sayfa {page}/{totalPages}
+              </Text>
             </View>
 
             {paginated.length === 0 ? (
-              <View style={styles.emptyWrap}>
+              <View style={styles.emptyCard}>
                 <View style={styles.emptyIcon}>
                   <Users color={colors.accent} size={22} strokeWidth={2} />
                 </View>
                 <Text style={styles.emptyTitle}>{stats.total === 0 ? "Henüz öğrenci yok" : "Öğrenci bulunamadı"}</Text>
                 <Text style={styles.emptyHint}>
                   {stats.total === 0
-                    ? "İlk öğrenciyi eklemek için yukarıdaki butonu kullanın."
+                    ? "İlk öğrenciyi eklemek için sağ üstteki artı düğmesini kullanın."
                     : "Arama veya filtre kriterlerini değiştirin."}
                 </Text>
               </View>
             ) : (
-              <View style={styles.rows}>
-                <TabletColumns>{paginated.map((student) => (
+              <TabletColumns>
+                {paginated.map((student) => (
                   <StudentRow
                     key={student.id}
                     className={classNameById.get(student.classId) ?? "—"}
                     onOpen={() => openManage(student)}
                     student={student}
                   />
-                ))}</TabletColumns>
-              </View>
+                ))}
+              </TabletColumns>
             )}
 
             {filtered.length > 0 ? (
               <View style={styles.pagination}>
                 <Pressable
+                  accessibilityLabel="Önceki sayfa"
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: page <= 1 }}
                   disabled={page <= 1}
+                  hitSlop={6}
                   onPress={() => setPage((current) => Math.max(1, current - 1))}
                   style={[styles.pageBtn, page <= 1 && styles.pageBtnDisabled]}
                 >
@@ -355,7 +368,11 @@ export function PrincipalStudentsScreen() {
                   <Text style={styles.pageMeta}>Her sayfada {PAGE_SIZE} öğrenci</Text>
                 </View>
                 <Pressable
+                  accessibilityLabel="Sonraki sayfa"
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: page >= totalPages }}
                   disabled={page >= totalPages}
+                  hitSlop={6}
                   onPress={() => setPage((current) => Math.min(totalPages, current + 1))}
                   style={[styles.pageBtn, page >= totalPages && styles.pageBtnDisabled]}
                 >
@@ -363,9 +380,9 @@ export function PrincipalStudentsScreen() {
                 </Pressable>
               </View>
             ) : null}
-          </View>
-        </>
-      ) : null}
+          </>
+        ) : null}
+      </PageSheet>
 
       <PrincipalStudentModal
         classes={query.data?.classes ?? []}
@@ -385,13 +402,18 @@ export function PrincipalStudentsScreen() {
         student={selectedStudent}
         visible={modalOpen}
       />
-    </Screen>
+    </>
   );
 }
 
 function FilterChip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={[styles.chip, active && styles.chipActive]}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      style={[styles.chip, active && styles.chipActive]}
+    >
       <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
     </Pressable>
   );
@@ -410,6 +432,8 @@ function DropdownOption({
 }) {
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
       onPress={onPress}
       style={[styles.dropdownOption, !isLast && styles.dropdownOptionDivider, active && styles.dropdownOptionActive]}
     >
@@ -458,7 +482,13 @@ function StudentRow({
         </View>
       </View>
 
-      <Pressable onPress={onOpen} style={({ pressed }) => [styles.openBtn, pressed && styles.openBtnPressed]}>
+      <Pressable
+        accessibilityLabel={`${student.firstName} ${student.lastName} kaydını aç`}
+        accessibilityRole="button"
+        hitSlop={6}
+        onPress={onOpen}
+        style={({ pressed }) => [styles.openBtn, pressed && styles.openBtnPressed]}
+      >
         <Text style={styles.openBtnText}>Aç</Text>
         <ChevronRight color={colors.accent} size={14} strokeWidth={2.5} />
       </Pressable>
@@ -467,146 +497,63 @@ function StudentRow({
 }
 
 const styles = StyleSheet.create({
-  heroShell: {
-    marginHorizontal: -4
-  },
-  hero: {
-    backgroundColor: colors.primary,
-    borderRadius: 22,
-    paddingHorizontal: 18,
-    paddingTop: 18,
-    paddingBottom: 16,
-    gap: 14
-  },
-  heroTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14
-  },
-  heroIconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.14)",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  heroCopy: {
-    flex: 1,
-    gap: 4
-  },
-  heroTitle: {
-    color: "#fff",
-    fontSize: 24,
-    fontWeight: "600",
-    letterSpacing: -0.4
-  },
-  heroSubtitle: {
-    color: "rgba(255,255,255,0.72)",
-    fontSize: 13,
-    fontWeight: "400",
-    lineHeight: 18
-  },
-  heroMetaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.1)",
-    borderRadius: 14,
-    paddingVertical: 10,
-    paddingHorizontal: 12
-  },
-  heroMetaPill: {
-    flex: 1,
-    alignItems: "center",
-    gap: 2
-  },
-  heroMetaDivider: {
-    width: 1,
-    height: 28,
-    backgroundColor: "rgba(255,255,255,0.16)"
-  },
-  heroMetaValue: {
-    color: "#fff",
-    fontSize: 18,
-    fontWeight: "600"
-  },
-  heroMetaLabel: {
-    color: "rgba(255,255,255,0.62)",
-    fontSize: 11,
-    fontWeight: "500"
-  },
-  heroAddBtn: {
-    flexDirection: "row",
+  pressed: { opacity: 0.8 },
+  barBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
-    backgroundColor: "rgba(255,255,255,0.14)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.22)",
-    borderRadius: 14,
-    paddingVertical: 13
+    backgroundColor: "rgba(255,255,255,0.18)"
   },
-  heroAddBtnPressed: {
-    opacity: 0.9,
-    backgroundColor: "rgba(255,255,255,0.2)"
-  },
-  heroAddBtnText: {
-    color: "#fff",
-    fontWeight: "600",
-    fontSize: 15
-  },
-  heroSecondaryBtn: {
+  linkRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderRadius: 14,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.18)",
-    backgroundColor: "rgba(255,255,255,0.06)"
-  },
-  heroSecondaryBtnText: {
-    color: "rgba(255,255,255,0.92)",
-    fontWeight: "600",
-    fontSize: 14
-  },
-  filtersCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 18,
+    gap: 12,
+    minHeight: 64,
+    padding: 12,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 14,
+    backgroundColor: colors.surface
+  },
+  linkIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.accentLight
+  },
+  linkCopy: { flex: 1, minWidth: 0, gap: 2 },
+  linkTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
+  linkHint: { fontSize: 12.5, color: colors.textMuted },
+  filtersCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 12,
     gap: 12
   },
-  searchFilterRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10
-  },
+  searchFilterRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   filtersPanel: {
     gap: 10,
-    paddingTop: 2,
+    paddingTop: 12,
     borderTopWidth: 1,
     borderTopColor: colors.border
   },
   filterBtn: {
     width: 48,
     height: 48,
-    borderRadius: 14,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.background,
+    backgroundColor: colors.surfaceAlt,
     alignItems: "center",
     justifyContent: "center"
   },
-  filterBtnActive: {
-    backgroundColor: colors.accentLight,
-    borderColor: colors.accent
-  },
-  filterBtnPressed: {
-    opacity: 0.88
-  },
+  filterBtnActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
   filterBadge: {
     position: "absolute",
     top: -4,
@@ -614,357 +561,204 @@ const styles = StyleSheet.create({
     minWidth: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 4,
     borderWidth: 2,
     borderColor: colors.surface
   },
-  filterBadgeText: {
-    color: "#fff",
-    fontSize: 10,
-    fontWeight: "600"
-  },
+  filterBadgeText: { color: "#ffffff", fontSize: 10, fontWeight: "600" },
   clearBtn: {
     alignSelf: "flex-start",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: colors.background,
+    minHeight: 40,
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceAlt,
     borderWidth: 1,
     borderColor: colors.border
   },
-  clearBtnText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.accent
-  },
+  clearBtnText: { fontSize: 13, fontWeight: "600", color: colors.accent },
   searchWrap: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: colors.background,
-    borderRadius: 14,
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     paddingHorizontal: 12,
     minHeight: 48
   },
-  searchInput: {
-    flex: 1,
-    fontSize: 15,
-    color: colors.text,
-    paddingVertical: 10
-  },
+  searchInput: { flex: 1, fontSize: 15, color: colors.text, paddingVertical: 10 },
   filterLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "600",
     color: colors.textMuted,
-    letterSpacing: 0.3,
+    letterSpacing: 0.5,
     textTransform: "uppercase"
   },
-  dropdownWrap: {
-    position: "relative",
-    zIndex: 20
-  },
+  dropdownWrap: { position: "relative", zIndex: 20 },
   dropdownTrigger: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 10,
-    backgroundColor: colors.background,
-    borderRadius: 14,
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     paddingHorizontal: 14,
     minHeight: 48
   },
-  dropdownTriggerPressed: {
-    backgroundColor: colors.accentLight
-  },
-  dropdownTriggerText: {
-    flex: 1,
-    fontSize: 15,
-    fontWeight: "500",
-    color: colors.text
-  },
+  dropdownTriggerPressed: { backgroundColor: colors.primarySoft },
+  dropdownTriggerText: { flex: 1, fontSize: 15, fontWeight: "500", color: colors.text },
   dropdownMenu: {
     marginTop: 6,
-    backgroundColor: colors.background,
-    borderRadius: 14,
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     overflow: "hidden"
   },
-  dropdownOption: {
-    paddingHorizontal: 14,
-    paddingVertical: 12
-  },
-  dropdownOptionDivider: {
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border
-  },
-  dropdownOptionActive: {
-    backgroundColor: colors.accentLight
-  },
-  dropdownOptionText: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: colors.text
-  },
-  dropdownOptionTextActive: {
-    color: colors.accent,
-    fontWeight: "600"
-  },
-  statusRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8
-  },
+  dropdownOption: { minHeight: 44, justifyContent: "center", paddingHorizontal: 14, paddingVertical: 10 },
+  dropdownOptionDivider: { borderBottomWidth: 1, borderBottomColor: colors.border },
+  dropdownOptionActive: { backgroundColor: colors.primarySoft },
+  dropdownOptionText: { fontSize: 14, fontWeight: "500", color: colors.text },
+  dropdownOptionTextActive: { color: colors.primaryText, fontWeight: "600" },
+  statusRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
+    minHeight: 40,
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: colors.background
+    backgroundColor: colors.surface
   },
-  chipActive: {
-    backgroundColor: colors.accentLight,
-    borderColor: colors.accent
-  },
-  chipText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.textMuted
-  },
-  chipTextActive: {
-    color: colors.accent
-  },
-  listCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: "hidden"
-  },
-  listHeader: {
+  chipActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+  chipText: { fontSize: 13, fontWeight: "600", color: colors.textSecondary },
+  chipTextActive: { color: colors.primaryText },
+  sectionHead: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    backgroundColor: colors.background
+    gap: 12,
+    paddingHorizontal: 4,
+    marginTop: 8
   },
-  listHeaderCopy: {
-    flex: 1,
-    gap: 3,
-    paddingRight: 12
-  },
-  listTitle: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: colors.text
-  },
-  listSubtitle: {
+  sectionTitle: {
     fontSize: 12,
+    fontWeight: "600",
     color: colors.textMuted,
-    fontWeight: "400"
+    textTransform: "uppercase",
+    letterSpacing: 0.5
   },
-  listCountBadge: {
-    minWidth: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: colors.accentLight,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 8
-  },
-  listCountText: {
-    color: colors.accent,
-    fontSize: 13,
-    fontWeight: "600"
-  },
-  rows: {
-    padding: 10,
-    gap: 8
-  },
+  sectionMeta: { fontSize: 12.5, color: colors.textMuted },
   studentRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    backgroundColor: colors.background,
-    borderRadius: 14,
+    gap: 12,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: 10,
-    paddingVertical: 10
+    padding: 12
   },
   avatar: {
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: colors.accentLight,
+    backgroundColor: colors.primarySoft,
     alignItems: "center",
     justifyContent: "center"
   },
-  avatarPassive: {
-    backgroundColor: themed("#eef1f6", "#222c40")
-  },
-  avatarText: {
-    color: colors.accent,
-    fontSize: 15,
-    fontWeight: "600"
-  },
-  studentMain: {
-    flex: 1,
-    gap: 3,
-    minWidth: 0
-  },
-  studentName: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.text
-  },
-  studentMeta: {
-    fontSize: 11,
-    color: colors.textMuted,
-    fontWeight: "500"
-  },
-  rowBadges: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-    marginTop: 2
-  },
+  avatarPassive: { backgroundColor: themed("#eef1f6", "#222c40") },
+  avatarText: { color: colors.primaryText, fontSize: 15, fontWeight: "600" },
+  studentMain: { flex: 1, gap: 3, minWidth: 0 },
+  studentName: { fontSize: 15, fontWeight: "600", color: colors.text },
+  studentMeta: { fontSize: 12.5, color: colors.textMuted },
+  rowBadges: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 },
   classBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
     maxWidth: "100%",
-    backgroundColor: colors.surface,
-    borderRadius: 999,
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radius.pill,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderWidth: 1,
     borderColor: colors.border
   },
-  classBadgeText: {
-    fontSize: 10,
-    fontWeight: "600",
-    color: colors.primaryLight,
-    flexShrink: 1
-  },
-  statusBadge: {
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 4
-  },
-  statusBadgeActive: {
-    backgroundColor: colors.accentLight
-  },
-  statusBadgePassive: {
-    backgroundColor: "#fdecec"
-  },
-  statusBadgeText: {
-    fontSize: 10,
-    fontWeight: "600"
-  },
-  statusBadgeTextActive: {
-    color: colors.accent
-  },
-  statusBadgeTextPassive: {
-    color: colors.danger
-  },
+  classBadgeText: { fontSize: 11, fontWeight: "600", color: colors.primaryText, flexShrink: 1 },
+  statusBadge: { borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 4 },
+  statusBadgeActive: { backgroundColor: colors.successSoft },
+  statusBadgePassive: { backgroundColor: colors.dangerSoft },
+  statusBadgeText: { fontSize: 11, fontWeight: "600" },
+  statusBadgeTextActive: { color: colors.success },
+  statusBadgeTextPassive: { color: colors.danger },
   openBtn: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: 2,
-    backgroundColor: colors.surface,
-    borderRadius: 999,
-    paddingLeft: 12,
-    paddingRight: 8,
-    paddingVertical: 8,
+    minHeight: 40,
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radius.pill,
+    paddingLeft: 14,
+    paddingRight: 10,
     borderWidth: 1,
     borderColor: colors.border
   },
-  openBtnPressed: {
-    opacity: 0.85,
-    backgroundColor: colors.accentLight
-  },
-  openBtnText: {
-    color: colors.accent,
-    fontSize: 12,
-    fontWeight: "600"
-  },
-  emptyWrap: {
+  openBtnPressed: { opacity: 0.85, backgroundColor: colors.primarySoft },
+  openBtnText: { color: colors.accent, fontSize: 13, fontWeight: "600" },
+  emptyCard: {
     alignItems: "center",
-    paddingHorizontal: 24,
+    gap: 8,
     paddingVertical: 28,
-    gap: 8
+    paddingHorizontal: 24,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface
   },
   emptyIcon: {
     width: 52,
     height: 52,
     borderRadius: 18,
-    backgroundColor: colors.accentLight,
+    backgroundColor: colors.primarySoft,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 4
   },
-  emptyTitle: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: colors.text
-  },
-  emptyHint: {
-    fontSize: 13,
-    color: colors.textMuted,
-    textAlign: "center",
-    lineHeight: 18
-  },
+  emptyTitle: { fontSize: 16, fontWeight: "600", color: colors.text, textAlign: "center" },
+  emptyHint: { fontSize: 13.5, color: colors.textMuted, textAlign: "center", lineHeight: 19 },
   pagination: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    backgroundColor: colors.background
+    padding: 10,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface
   },
   pageBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceAlt,
     borderWidth: 1,
     borderColor: colors.border
   },
-  pageBtnDisabled: {
-    opacity: 0.45
-  },
-  pageCenter: {
-    flex: 1,
-    alignItems: "center",
-    gap: 2
-  },
-  pageLabel: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.text
-  },
-  pageMeta: {
-    fontSize: 11,
-    color: colors.textMuted,
-    fontWeight: "400"
-  }
+  pageBtnDisabled: { opacity: 0.45 },
+  pageCenter: { flex: 1, alignItems: "center", gap: 2 },
+  pageLabel: { fontSize: 13.5, fontWeight: "600", color: colors.text },
+  pageMeta: { fontSize: 12, color: colors.textMuted }
 });

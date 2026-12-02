@@ -1,6 +1,6 @@
 import { OgtaAiGlyph } from "@/features/ai/OgtaAiGlyph";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, CalendarDays, History, Minus, Plus, Zap } from "lucide-react-native";
+import { BookOpen, History, Minus, Plus, Zap } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { sortClasses, sortSections } from "@/features/principal/classUtils";
@@ -24,17 +24,17 @@ import type {
   ScheduleValidationResult,
   SchedulingRequirement
 } from "@/shared/api/types";
-import { colors } from "@/shared/theme/colors";
-import { DetailBackBar } from "@/shared/ui/DetailBackBar";
+import { colors, radius } from "@/shared/theme/colors";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
-import { platformShadow } from "@/shared/ui/platformShadow";
+import { PageSheet } from "@/shared/ui/PageSheet";
+import { SheetStats } from "@/shared/ui/SheetStats";
 import { sortLessons } from "@/shared/utils/lessonSchedule";
-import { themed } from "@/shared/theme/dynamic";
 
 type TabMode = "program" | "planlama" | "musaitlik";
 type ViewMode = "class" | "teacher";
+
+const PAGE_TITLE = "Ders programı";
 
 function computeStats(lessons: Lesson[]) {
   const classIds = new Set(lessons.map((l) => l.classId));
@@ -329,19 +329,17 @@ export function PrincipalScheduleScreen() {
 
   if (loading) {
     return (
-      <Screen layout="stack">
-        <DetailBackBar label="Daha Fazla" />
+      <PageSheet layout="stack" title={PAGE_TITLE}>
         <LoadingBlock />
-      </Screen>
+      </PageSheet>
     );
   }
 
   if (fatalError) {
     return (
-      <Screen layout="stack">
-        <DetailBackBar label="Daha Fazla" />
+      <PageSheet layout="stack" title={PAGE_TITLE}>
         <ErrorState message={publishedQ.error.message} onRetry={() => void publishedQ.refetch()} />
-      </Screen>
+      </PageSheet>
     );
   }
 
@@ -355,97 +353,88 @@ export function PrincipalScheduleScreen() {
 
   return (
     <>
-      <Screen layout="stack" refreshing={refreshing} topInsetExtra={6} onRefresh={onRefresh}>
-        <DetailBackBar label="Daha Fazla" />
-
-        <View style={styles.heroShell}>
-          <View
-            style={[
-              styles.hero,
-              platformShadow("0 14px 32px rgba(29, 78, 216,0.18)", {
-                shadowColor: "#3b82f6",
-                shadowOffset: { width: 0, height: 10 },
-                shadowOpacity: 0.16,
-                shadowRadius: 18,
-                elevation: 8
-              })
+      <PageSheet
+        header={
+          <SheetStats
+            items={[
+              { label: "Ders", value: stats.lessonCount },
+              { label: "Sınıf", value: stats.classCount },
+              { label: "Puan", value: workingSchedule?.score ?? 0 }
             ]}
+          />
+        }
+        layout="stack"
+        refreshing={refreshing}
+        subtitle="Oluştur, düzenle ve yayınla"
+        title={PAGE_TITLE}
+        trailing={
+          <View
+            accessibilityLabel={`Program durumu: ${statusLabel}`}
+            accessible
+            style={[styles.statusPill, isDraft ? styles.statusPillDraft : styles.statusPillLive]}
           >
-            <View pointerEvents="none" style={[styles.heroBlob, styles.heroBlobSky]} />
-            <View pointerEvents="none" style={[styles.heroBlob, styles.heroBlobIndigo]} />
-
-            <View style={styles.heroTop}>
-              <View style={styles.heroIconWrap}>
-                <CalendarDays color="#fff" size={22} strokeWidth={2.2} />
-              </View>
-              <View style={styles.heroCopy}>
-                <Text style={styles.heroTitle}>Ders programı</Text>
-                <Text style={styles.heroSubtitle}>Oluştur, düzenle ve yayınla</Text>
-              </View>
-              <View style={[styles.statusPill, isDraft ? styles.statusPillDraft : styles.statusPillLive]}>
-                <Text style={[styles.statusPillText, isDraft ? styles.statusPillTextDraft : styles.statusPillTextLive]}>
-                  {statusLabel}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.heroStats}>
-              <View style={styles.heroStat}>
-                <Text style={styles.heroStatValue}>{stats.lessonCount}</Text>
-                <Text style={styles.heroStatLabel}>ders</Text>
-              </View>
-              <View style={styles.heroStatDivider} />
-              <View style={styles.heroStat}>
-                <Text style={styles.heroStatValue}>{stats.classCount}</Text>
-                <Text style={styles.heroStatLabel}>sınıf</Text>
-              </View>
-              <View style={styles.heroStatDivider} />
-              <View style={styles.heroStat}>
-                <Text style={styles.heroStatValue}>{workingSchedule?.score ?? 0}</Text>
-                <Text style={styles.heroStatLabel}>puan</Text>
-              </View>
-            </View>
-
-            <View style={styles.heroActions}>
-              <Pressable
-                disabled={generateMut.isPending}
-                onPress={() => generateMut.mutate()}
-                style={({ pressed }) => [styles.heroBtn, styles.heroBtnPrimary, pressed && styles.heroBtnPressed]}
-              >
-                {generateMut.isPending ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <>
-                    <Zap color={colors.primary} size={16} strokeWidth={2.2} />
-                    <Text style={styles.heroBtnPrimaryText}>Otomatik oluştur</Text>
-                  </>
-                )}
-              </Pressable>
-              <View style={styles.heroBtnRow}>
-                <Pressable
-                  disabled={!scheduleId || validateMut.isPending}
-                  onPress={() => validateMut.mutate()}
-                  style={({ pressed }) => [styles.heroBtnSmall, pressed && styles.heroBtnPressed]}
-                >
-                  {validateMut.isPending ? (
-                    <ActivityIndicator color={colors.primary} />
-                  ) : (
-                    <Text style={styles.heroBtnSmallText}>Doğrula</Text>
-                  )}
-                </Pressable>
-                <Pressable
-                  disabled={!scheduleId || !isDraft || publishMut.isPending}
-                  onPress={() => publishMut.mutate()}
-                  style={({ pressed }) => [styles.heroBtnSmall, styles.heroBtnPublish, pressed && styles.heroBtnPressed]}
-                >
-                  {publishMut.isPending ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <Text style={styles.heroBtnPublishText}>Yayınla</Text>
-                  )}
-                </Pressable>
-              </View>
-            </View>
+            <Text style={[styles.statusPillText, isDraft ? styles.statusPillTextDraft : styles.statusPillTextLive]}>
+              {statusLabel}
+            </Text>
+          </View>
+        }
+        onRefresh={onRefresh}
+      >
+        <Text accessibilityRole="header" style={styles.sectionLabel}>
+          Program işlemleri
+        </Text>
+        <View style={styles.actionsCard}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Otomatik oluştur"
+            accessibilityState={{ disabled: generateMut.isPending, busy: generateMut.isPending }}
+            disabled={generateMut.isPending}
+            onPress={() => generateMut.mutate()}
+            style={({ pressed }) => [styles.actionPrimary, pressed && styles.pressed]}
+          >
+            {generateMut.isPending ? (
+              <ActivityIndicator color="#ffffff" />
+            ) : (
+              <>
+                <Zap color="#ffffff" size={16} strokeWidth={2.2} />
+                <Text style={styles.actionPrimaryText}>Otomatik oluştur</Text>
+              </>
+            )}
+          </Pressable>
+          <View style={styles.actionRow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Doğrula"
+              accessibilityState={{ disabled: !scheduleId || validateMut.isPending, busy: validateMut.isPending }}
+              disabled={!scheduleId || validateMut.isPending}
+              onPress={() => validateMut.mutate()}
+              style={({ pressed }) => [styles.actionSecondary, !scheduleId && styles.disabled, pressed && styles.pressed]}
+            >
+              {validateMut.isPending ? (
+                <ActivityIndicator color={colors.primary} />
+              ) : (
+                <Text style={styles.actionSecondaryText}>Doğrula</Text>
+              )}
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Yayınla"
+              accessibilityState={{ disabled: !scheduleId || !isDraft || publishMut.isPending, busy: publishMut.isPending }}
+              disabled={!scheduleId || !isDraft || publishMut.isPending}
+              onPress={() => publishMut.mutate()}
+              style={({ pressed }) => [
+                styles.actionSecondary,
+                styles.actionPublish,
+                (!scheduleId || !isDraft) && styles.disabled,
+                pressed && styles.pressed
+              ]}
+            >
+              {publishMut.isPending ? (
+                <ActivityIndicator color="#ffffff" />
+              ) : (
+                <Text style={styles.actionPublishText}>Yayınla</Text>
+              )}
+            </Pressable>
           </View>
         </View>
 
@@ -460,13 +449,13 @@ export function PrincipalScheduleScreen() {
         {scheduleId ? <PrincipalScheduleChangeLogPanel items={changeLogQ.data ?? []} loading={changeLogQ.isLoading} /> : null}
 
         <View style={styles.tabs}>
-          <Pressable onPress={() => setTab("program")} style={[styles.tab, tab === "program" && styles.tabActive]}>
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: tab === "program" }} onPress={() => setTab("program")} style={[styles.tab, tab === "program" && styles.tabActive]}>
             <Text style={[styles.tabText, tab === "program" && styles.tabTextActive]}>Program</Text>
           </Pressable>
-          <Pressable onPress={() => setTab("planlama")} style={[styles.tab, tab === "planlama" && styles.tabActive]}>
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: tab === "planlama" }} onPress={() => setTab("planlama")} style={[styles.tab, tab === "planlama" && styles.tabActive]}>
             <Text style={[styles.tabText, tab === "planlama" && styles.tabTextActive]}>Planlama</Text>
           </Pressable>
-          <Pressable onPress={() => setTab("musaitlik")} style={[styles.tab, tab === "musaitlik" && styles.tabActive]}>
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: tab === "musaitlik" }} onPress={() => setTab("musaitlik")} style={[styles.tab, tab === "musaitlik" && styles.tabActive]}>
             <Text style={[styles.tabText, tab === "musaitlik" && styles.tabTextActive]}>Müsaitlik</Text>
           </Pressable>
         </View>
@@ -483,12 +472,16 @@ export function PrincipalScheduleScreen() {
               <>
                 <View style={styles.viewModeRow}>
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: viewMode === "class" }}
                     onPress={() => setViewMode("class")}
                     style={[styles.viewModeBtn, viewMode === "class" && styles.viewModeBtnActive]}
                   >
                     <Text style={[styles.viewModeBtnText, viewMode === "class" && styles.viewModeBtnTextActive]}>Sınıf</Text>
                   </Pressable>
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: viewMode === "teacher" }}
                     onPress={() => setViewMode("teacher")}
                     style={[styles.viewModeBtn, viewMode === "teacher" && styles.viewModeBtnActive]}
                   >
@@ -496,6 +489,7 @@ export function PrincipalScheduleScreen() {
                   </Pressable>
                   {scheduleId && !isDraft ? (
                     <Pressable
+                      accessibilityRole="button"
                       disabled={cloneMut.isPending}
                       onPress={() => cloneMut.mutate()}
                       style={styles.cloneBtn}
@@ -524,7 +518,7 @@ export function PrincipalScheduleScreen() {
         ) : (
           <>
             <View style={styles.planIntro}>
-              <Text style={styles.planIntroTitle}>Haftalık ders ihtiyaçları</Text>
+              <Text accessibilityRole="header" style={styles.planIntroTitle}>Haftalık ders ihtiyaçları</Text>
               <Text style={styles.planIntroHint}>
                 Her sınıf ve ders için haftalık saatleri ayarlayın. Kaydettikten sonra otomatik program motoru bu kurallara göre
                 yerleştirme yapar.
@@ -556,6 +550,8 @@ export function PrincipalScheduleScreen() {
                         </View>
                         <View style={styles.stepper}>
                           <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`${item.subjectName} haftalık saatini azalt`}
                             onPress={() => updateRequirementHours(item.classId, item.subjectId, -1)}
                             style={({ pressed }) => [styles.stepperBtn, pressed && styles.stepperBtnPressed]}
                           >
@@ -563,6 +559,8 @@ export function PrincipalScheduleScreen() {
                           </Pressable>
                           <Text style={styles.stepperValue}>{hours}</Text>
                           <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`${item.subjectName} haftalık saatini artır`}
                             onPress={() => updateRequirementHours(item.classId, item.subjectId, 1)}
                             style={({ pressed }) => [styles.stepperBtn, pressed && styles.stepperBtnPressed]}
                           >
@@ -580,12 +578,14 @@ export function PrincipalScheduleScreen() {
             ) : null}
 
             <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !requirementsDirty || saveRequirementsMut.isPending, busy: saveRequirementsMut.isPending }}
               disabled={!requirementsDirty || saveRequirementsMut.isPending}
               onPress={() => saveRequirementsMut.mutate()}
               style={({ pressed }) => [
                 styles.saveRequirementsBtn,
                 (!requirementsDirty || saveRequirementsMut.isPending) && styles.saveRequirementsBtnDisabled,
-                pressed && requirementsDirty && styles.heroBtnPressed
+                pressed && requirementsDirty && styles.pressed
               ]}
             >
               {saveRequirementsMut.isPending ? (
@@ -604,7 +604,7 @@ export function PrincipalScheduleScreen() {
             </View>
           </>
         )}
-      </Screen>
+      </PageSheet>
 
       <PrincipalScheduleLessonModal
         editable={editable}
@@ -682,118 +682,94 @@ function formatScheduleChangeDate(value: string) {
 }
 
 const styles = StyleSheet.create({
-  heroShell: { marginBottom: 12 },
-  hero: {
-    borderRadius: 22,
-    padding: 18,
-    backgroundColor: "#1d4ed8",
-    overflow: "hidden",
-    gap: 14
+  pressed: { opacity: 0.8 },
+  disabled: { opacity: 0.5 },
+  sectionLabel: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: colors.textMuted,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    paddingHorizontal: 4
   },
-  heroBlob: { position: "absolute", borderRadius: 999 },
-  heroBlobSky: { width: 120, height: 120, backgroundColor: "rgba(255,255,255,0.12)", top: -30, right: -20 },
-  heroBlobIndigo: { width: 90, height: 90, backgroundColor: "rgba(29, 78, 216,0.35)", bottom: -20, left: -10 },
-  heroTop: { flexDirection: "row", alignItems: "center", gap: 12 },
-  heroIconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: "rgba(255,255,255,0.16)",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  heroCopy: { flex: 1, gap: 2 },
-  heroTitle: { fontSize: 20, fontWeight: "600", color: "#fff", letterSpacing: -0.3 },
-  heroSubtitle: { fontSize: 13, color: "rgba(255,255,255,0.82)" },
-  statusPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  statusPill: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 5 },
   statusPillLive: { backgroundColor: "rgba(34,197,94,0.22)" },
   statusPillDraft: { backgroundColor: "rgba(251,191,36,0.24)" },
   statusPillText: { fontSize: 11, fontWeight: "600" },
   statusPillTextLive: { color: "#dcfce7" },
   statusPillTextDraft: { color: "#fef3c7" },
-  heroStats: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.12)",
-    borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 8
+  actionsCard: {
+    gap: 10,
+    padding: 14,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface
   },
-  heroStat: { flex: 1, alignItems: "center", gap: 2 },
-  heroStatValue: { fontSize: 22, fontWeight: "600", color: "#fff" },
-  heroStatLabel: { fontSize: 11, color: "rgba(255,255,255,0.78)", fontWeight: "500" },
-  heroStatDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.18)" },
-  heroActions: { gap: 8 },
-  heroBtn: {
-    borderRadius: 14,
-    paddingVertical: 13,
+  actionPrimary: {
+    minHeight: 50,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    flexDirection: "row",
-    gap: 8
+    gap: 8,
+    borderRadius: radius.md,
+    backgroundColor: colors.primary
   },
-  heroBtnPrimary: { backgroundColor: "#fff" },
-  heroBtnPrimaryText: { color: colors.primary, fontWeight: "600", fontSize: 15 },
-  heroBtnRow: { flexDirection: "row", gap: 8 },
-  heroBtnSmall: {
+  actionPrimaryText: { color: "#ffffff", fontWeight: "600", fontSize: 15 },
+  actionRow: { flexDirection: "row", gap: 10 },
+  actionSecondary: {
     flex: 1,
-    borderRadius: 12,
-    paddingVertical: 11,
+    minHeight: 44,
     alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.14)",
+    justifyContent: "center",
+    borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.22)"
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceAlt
   },
-  heroBtnSmallText: { color: "#fff", fontWeight: "600", fontSize: 14 },
-  heroBtnPublish: { backgroundColor: "#15803d", borderColor: "#15803d" },
-  heroBtnPublishText: { color: "#fff", fontWeight: "600", fontSize: 14 },
-  heroBtnPressed: { opacity: 0.88 },
+  actionSecondaryText: { color: colors.primaryText, fontWeight: "600", fontSize: 14 },
+  actionPublish: { backgroundColor: colors.success, borderColor: colors.success },
+  actionPublishText: { color: "#ffffff", fontWeight: "600", fontSize: 14 },
   banner: {
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 8,
     backgroundColor: colors.accentLight,
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 10
+    borderRadius: radius.md,
+    padding: 12
   },
   bannerText: { flex: 1, fontSize: 13, color: colors.accent, lineHeight: 18, fontWeight: "500" },
-  validationCard: { borderRadius: 14, padding: 12, gap: 6, marginBottom: 10, borderWidth: 1 },
-  validationOk: { backgroundColor: themed("#ecfdf5", "rgba(16, 185, 129, 0.14)"), borderColor: themed("#bbf7d0", "rgba(16, 185, 129, 0.4)") },
-  validationBad: { backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"), borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)") },
-  validationHead: { flexDirection: "row", alignItems: "center", gap: 8 },
-  validationTitle: { fontSize: 14, fontWeight: "600", color: colors.text },
-  validationItem: { fontSize: 12, color: colors.textMuted, lineHeight: 17 },
-  viewModeRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 10 },
+  viewModeRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   viewModeBtn: {
+    minHeight: 40,
+    justifyContent: "center",
     paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface
   },
-  viewModeBtnActive: { backgroundColor: colors.accentLight, borderColor: colors.accent },
-  viewModeBtnText: { fontSize: 13, fontWeight: "600", color: colors.textMuted },
-  viewModeBtnTextActive: { color: colors.accent },
+  viewModeBtnActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+  viewModeBtnText: { fontSize: 13, fontWeight: "600", color: colors.textSecondary },
+  viewModeBtnTextActive: { color: colors.primaryText },
   cloneBtn: {
     marginLeft: "auto",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: colors.background,
+    minHeight: 40,
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border
   },
-  cloneBtnText: { fontSize: 12, fontWeight: "600", color: colors.primaryLight },
+  cloneBtnText: { fontSize: 13, fontWeight: "600", color: colors.primaryText },
   changeLogCard: {
     backgroundColor: colors.surface,
-    borderRadius: 14,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 12,
-    gap: 9,
-    marginBottom: 10
+    padding: 14,
+    gap: 9
   },
   changeLogHead: { flexDirection: "row", alignItems: "center", gap: 8 },
   changeLogTitle: { flex: 1, fontSize: 14, fontWeight: "600", color: colors.text },
@@ -814,13 +790,12 @@ const styles = StyleSheet.create({
   tabs: {
     flexDirection: "row",
     backgroundColor: colors.surface,
-    borderRadius: 14,
+    borderRadius: radius.md,
     padding: 4,
     borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: 14
+    borderColor: colors.border
   },
-  tab: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: "center" },
+  tab: { flex: 1, minHeight: 40, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   tabActive: { backgroundColor: colors.primary },
   tabText: { fontSize: 14, fontWeight: "600", color: colors.textMuted },
   tabTextActive: { color: "#fff" },
@@ -828,23 +803,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     padding: 24,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border
   },
   emptyTitle: { fontSize: 16, fontWeight: "600", color: colors.text },
   emptyHint: { fontSize: 13, color: colors.textMuted, textAlign: "center", lineHeight: 18 },
-  planIntro: { gap: 6, marginBottom: 12 },
+  planIntro: { gap: 6, paddingHorizontal: 4 },
   planIntroTitle: { fontSize: 16, fontWeight: "600", color: colors.text },
   planIntroHint: { fontSize: 13, color: colors.textMuted, lineHeight: 18 },
   requirementCard: {
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     padding: 14,
-    marginBottom: 10,
     gap: 10
   },
   requirementHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
@@ -856,9 +830,9 @@ const styles = StyleSheet.create({
   requirementHint: { fontSize: 11, color: colors.textMuted },
   stepper: { flexDirection: "row", alignItems: "center", gap: 8 },
   stepperBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.background,
@@ -868,19 +842,18 @@ const styles = StyleSheet.create({
   stepperBtnPressed: { opacity: 0.85, backgroundColor: colors.accentLight },
   stepperValue: { minWidth: 24, textAlign: "center", fontSize: 16, fontWeight: "600", color: colors.text },
   saveRequirementsBtn: {
-    marginTop: 4,
+    minHeight: 50,
     backgroundColor: colors.primary,
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: "center"
+    borderRadius: radius.md,
+    alignItems: "center",
+    justifyContent: "center"
   },
   saveRequirementsBtnDisabled: { opacity: 0.45 },
   saveRequirementsText: { color: "#fff", fontWeight: "600", fontSize: 15 },
   planFooter: {
-    marginTop: 14,
     padding: 14,
-    borderRadius: 14,
-    backgroundColor: themed("#f9fafc", "#1c2536"),
+    borderRadius: radius.lg,
+    backgroundColor: colors.surfaceAlt,
     borderWidth: 1,
     borderColor: colors.border,
     gap: 6

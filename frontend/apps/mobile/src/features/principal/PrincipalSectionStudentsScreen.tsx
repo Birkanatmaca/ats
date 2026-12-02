@@ -4,17 +4,15 @@ import { ChevronRight, Search, UserRound, Users } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { PrincipalStudentModal } from "@/features/principal/PrincipalStudentModal";
-import { getClassTone } from "@/features/principal/classUtils";
 import { usePrincipalRoster } from "@/features/principal/usePrincipalRoster";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import type { PrincipalRosterStudent, StudentFormPayload } from "@/shared/api/types";
-import { colors } from "@/shared/theme/colors";
-import { DetailBackBar } from "@/shared/ui/DetailBackBar";
+import { colors, radius } from "@/shared/theme/colors";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
-import { platformShadow } from "@/shared/ui/platformShadow";
+import { PageSheet } from "@/shared/ui/PageSheet";
+import { SheetStats } from "@/shared/ui/SheetStats";
 import { themed } from "@/shared/theme/dynamic";
 
 type StatusFilter = "" | "active" | "passive";
@@ -38,8 +36,6 @@ export function PrincipalSectionStudentsScreen() {
     () => (query.data?.sections ?? []).find((item) => item.id === sectionId && item.classId === classId) ?? null,
     [query.data?.sections, classId, sectionId]
   );
-
-  const tone = getClassTone(schoolClass?.name ?? "");
 
   const sectionLabelById = useMemo(() => {
     const map = new Map<string, string>();
@@ -79,69 +75,41 @@ export function PrincipalSectionStudentsScreen() {
 
   if (!schoolClass || (!section && !query.isLoading)) {
     return (
-      <Screen layout="stack">
-        <DetailBackBar label="Sınıflar" onPress={() => router.back()} />
+      <PageSheet layout="stack" title="Şube">
         <ErrorState message="Sınıf veya şube bulunamadı." onRetry={() => router.back()} />
-      </Screen>
+      </PageSheet>
     );
   }
 
   return (
     <>
-      <Screen layout="stack" refreshing={query.isRefetching} onRefresh={() => void query.refetch()}>
-        <DetailBackBar label={schoolClass?.name ?? "Sınıf"} />
-
+      <PageSheet
+        header={
+          section ? (
+            <SheetStats
+              items={[
+                { label: "Öğrenci", value: students.length },
+                { label: "Aktif", value: activeCount },
+                { label: "Kontenjan", value: section.capacity || "—" }
+              ]}
+            />
+          ) : undefined
+        }
+        layout="stack"
+        refreshing={query.isRefetching}
+        subtitle={section ? (section.advisor ? `Danışman: ${section.advisor}` : "Danışman atanmadı") : undefined}
+        title={section ? `${schoolClass.name} / ${section.name}` : schoolClass.name}
+        onRefresh={() => void query.refetch()}
+      >
         {query.isLoading ? <LoadingBlock /> : null}
         {query.isError ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} /> : null}
 
         {!query.isLoading && !query.isError && schoolClass && section ? (
           <>
-            <View
-              style={[
-                styles.hero,
-                { backgroundColor: tone.bg, borderColor: tone.badge },
-                platformShadow("0 10px 24px rgba(29, 78, 216,0.08)", {
-                  shadowColor: colors.primary,
-                  shadowOffset: { width: 0, height: 6 },
-                  shadowOpacity: 0.08,
-                  shadowRadius: 14,
-                  elevation: 4
-                })
-              ]}
-            >
-              <View style={styles.heroTop}>
-                <View style={[styles.heroBadge, { backgroundColor: tone.badge }]}>
-                  <Text style={[styles.heroBadgeText, { color: tone.color }]}>{section.name}</Text>
-                </View>
-                <View style={styles.heroCopy}>
-                  <Text style={styles.heroTitle}>
-                    {schoolClass.name} / {section.name}
-                  </Text>
-                  <Text style={styles.heroSubtitle}>{section.advisor ? `Danışman: ${section.advisor}` : "Danışman atanmadı"}</Text>
-                </View>
-              </View>
-
-              <View style={styles.heroStats}>
-                <View style={styles.heroStat}>
-                  <Text style={[styles.heroStatValue, { color: tone.color }]}>{students.length}</Text>
-                  <Text style={styles.heroStatLabel}>öğrenci</Text>
-                </View>
-                <View style={styles.heroStatDivider} />
-                <View style={styles.heroStat}>
-                  <Text style={[styles.heroStatValue, { color: tone.color }]}>{activeCount}</Text>
-                  <Text style={styles.heroStatLabel}>aktif</Text>
-                </View>
-                <View style={styles.heroStatDivider} />
-                <View style={styles.heroStat}>
-                  <Text style={[styles.heroStatValue, { color: tone.color }]}>{section.capacity || "—"}</Text>
-                  <Text style={styles.heroStatLabel}>kontenjan</Text>
-                </View>
-              </View>
-            </View>
-
             <View style={styles.searchWrap}>
               <Search color={colors.textMuted} size={18} strokeWidth={2} />
               <TextInput
+                accessibilityLabel="Öğrenci ara"
                 onChangeText={setSearch}
                 placeholder="Ad, numara veya veli ara..."
                 placeholderTextColor={colors.textMuted}
@@ -156,72 +124,72 @@ export function PrincipalSectionStudentsScreen() {
               <FilterChip active={statusFilter === "passive"} label="Pasif" onPress={() => setStatusFilter("passive")} />
             </View>
 
-            <View style={styles.listCard}>
-              <View style={styles.listHeader}>
-                <Text style={styles.listTitle}>Öğrenciler</Text>
-                <Text style={styles.listSubtitle}>{students.length} kayıt</Text>
-              </View>
-
-              {students.length === 0 ? (
-                <View style={styles.emptyWrap}>
-                  <View style={styles.emptyIcon}>
-                    <Users color={colors.accent} size={22} strokeWidth={2} />
-                  </View>
-                  <Text style={styles.emptyTitle}>Öğrenci bulunamadı</Text>
-                  <Text style={styles.emptyHint}>Bu şubede filtreye uyan öğrenci kaydı yok.</Text>
-                </View>
-              ) : (
-                <View style={styles.rows}>
-                  {students.map((student) => {
-                    const initials = `${student.firstName[0] ?? ""}${student.lastName[0] ?? ""}`.toUpperCase();
-                    const isActive = student.status === "active";
-
-                    return (
-                      <Pressable
-                        key={student.id}
-                        onPress={() => {
-                          setSelectedStudent(student);
-                          setModalOpen(true);
-                        }}
-                        style={({ pressed }) => [styles.studentRow, pressed && styles.studentRowPressed]}
-                      >
-                        <View style={[styles.avatar, !isActive && styles.avatarPassive]}>
-                          <Text style={styles.avatarText}>{initials || "?"}</Text>
-                        </View>
-
-                        <View style={styles.studentMain}>
-                          <Text numberOfLines={1} style={styles.studentName}>
-                            {student.firstName} {student.lastName}
-                          </Text>
-                          <Text numberOfLines={1} style={styles.studentMeta}>
-                            No {student.schoolNumber}
-                          </Text>
-                          {student.guardianName ? (
-                            <View style={styles.guardianRow}>
-                              <UserRound color={colors.textMuted} size={11} strokeWidth={2.2} />
-                              <Text numberOfLines={1} style={styles.guardianText}>
-                                {student.guardianName}
-                              </Text>
-                            </View>
-                          ) : null}
-                        </View>
-
-                        <View style={[styles.statusBadge, isActive ? styles.statusBadgeActive : styles.statusBadgePassive]}>
-                          <Text style={[styles.statusBadgeText, isActive ? styles.statusBadgeTextActive : styles.statusBadgeTextPassive]}>
-                            {isActive ? "Aktif" : "Pasif"}
-                          </Text>
-                        </View>
-
-                        <ChevronRight color={colors.accent} size={16} strokeWidth={2.4} />
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              )}
+            <View style={styles.sectionHead}>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>
+                Öğrenciler
+              </Text>
+              <Text style={styles.sectionMeta}>{students.length} kayıt</Text>
             </View>
+
+            {students.length === 0 ? (
+              <View style={styles.emptyCard}>
+                <View style={styles.emptyIcon}>
+                  <Users color={colors.accent} size={22} strokeWidth={2} />
+                </View>
+                <Text style={styles.emptyTitle}>Öğrenci bulunamadı</Text>
+                <Text style={styles.emptyHint}>Bu şubede filtreye uyan öğrenci kaydı yok.</Text>
+              </View>
+            ) : (
+              students.map((student) => {
+                const initials = `${student.firstName[0] ?? ""}${student.lastName[0] ?? ""}`.toUpperCase();
+                const isActive = student.status === "active";
+
+                return (
+                  <Pressable
+                    key={student.id}
+                    accessibilityLabel={`${student.firstName} ${student.lastName}, No ${student.schoolNumber}, ${isActive ? "Aktif" : "Pasif"}`}
+                    accessibilityRole="button"
+                    onPress={() => {
+                      setSelectedStudent(student);
+                      setModalOpen(true);
+                    }}
+                    style={({ pressed }) => [styles.studentRow, pressed && styles.pressed]}
+                  >
+                    <View style={[styles.avatar, !isActive && styles.avatarPassive]}>
+                      <Text style={styles.avatarText}>{initials || "?"}</Text>
+                    </View>
+
+                    <View style={styles.studentMain}>
+                      <Text numberOfLines={1} style={styles.studentName}>
+                        {student.firstName} {student.lastName}
+                      </Text>
+                      <Text numberOfLines={1} style={styles.studentMeta}>
+                        No {student.schoolNumber}
+                      </Text>
+                      {student.guardianName ? (
+                        <View style={styles.guardianRow}>
+                          <UserRound color={colors.textMuted} size={11} strokeWidth={2.2} />
+                          <Text numberOfLines={1} style={styles.guardianText}>
+                            {student.guardianName}
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
+
+                    <View style={[styles.statusBadge, isActive ? styles.statusBadgeActive : styles.statusBadgePassive]}>
+                      <Text style={[styles.statusBadgeText, isActive ? styles.statusBadgeTextActive : styles.statusBadgeTextPassive]}>
+                        {isActive ? "Aktif" : "Pasif"}
+                      </Text>
+                    </View>
+
+                    <ChevronRight color={colors.textMuted} size={16} strokeWidth={2.1} />
+                  </Pressable>
+                );
+              })
+            )}
           </>
         ) : null}
-      </Screen>
+      </PageSheet>
 
       <PrincipalStudentModal
         classes={query.data?.classes ?? []}
@@ -245,124 +213,110 @@ export function PrincipalSectionStudentsScreen() {
 
 function FilterChip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={[styles.chip, active && styles.chipActive]}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      style={[styles.chip, active && styles.chipActive]}
+    >
       <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 16,
-    gap: 14
-  },
-  heroTop: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
-  heroBadge: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
-  heroBadgeText: { fontSize: 14, fontWeight: "600" },
-  heroCopy: { flex: 1, gap: 4 },
-  heroTitle: { fontSize: 20, fontWeight: "600", color: colors.text, letterSpacing: -0.3 },
-  heroSubtitle: { fontSize: 13, color: colors.textMuted, fontWeight: "400" },
-  heroStats: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.72)",
-    borderRadius: 14,
-    paddingVertical: 10,
-    paddingHorizontal: 12
-  },
-  heroStat: { flex: 1, alignItems: "center", gap: 2 },
-  heroStatDivider: { width: 1, height: 28, backgroundColor: colors.border },
-  heroStatValue: { fontSize: 20, fontWeight: "600" },
-  heroStatLabel: { fontSize: 11, color: colors.textMuted, fontWeight: "500" },
+  pressed: { opacity: 0.8 },
   searchWrap: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
     backgroundColor: colors.surface,
-    borderRadius: 14,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     paddingHorizontal: 12,
     minHeight: 48
   },
   searchInput: { flex: 1, fontSize: 15, color: colors.text, paddingVertical: 10 },
-  statusRow: { flexDirection: "row", gap: 8 },
-  chip: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 999,
-    paddingVertical: 9,
-    alignItems: "center",
-    backgroundColor: colors.surface
-  },
-  chipActive: { backgroundColor: colors.accentLight, borderColor: colors.accent },
-  chipText: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
-  chipTextActive: { color: colors.accent },
-  listCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: "hidden"
-  },
-  listHeader: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    backgroundColor: colors.background,
-    gap: 3
-  },
-  listTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
-  listSubtitle: { fontSize: 12, color: colors.textMuted, fontWeight: "400" },
-  rows: { padding: 10, gap: 8 },
-  studentRow: {
+  sectionHead: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    backgroundColor: colors.background,
-    borderRadius: 14,
+    justifyContent: "space-between",
+    gap: 12,
+    paddingHorizontal: 4,
+    marginTop: 8
+  },
+  sectionTitle: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: colors.textMuted,
+    textTransform: "uppercase",
+    letterSpacing: 0.5
+  },
+  sectionMeta: { fontSize: 12.5, color: colors.textMuted },
+  emptyCard: {
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 28,
+    paddingHorizontal: 24,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: 10,
-    paddingVertical: 10
+    backgroundColor: colors.surface
   },
-  studentRowPressed: { opacity: 0.9, backgroundColor: colors.accentLight },
-  avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: colors.accentLight,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  avatarPassive: { backgroundColor: themed("#eef1f6", "#222c40") },
-  avatarText: { color: colors.accent, fontSize: 14, fontWeight: "600" },
-  studentMain: { flex: 1, gap: 2, minWidth: 0 },
-  studentName: { fontSize: 14, fontWeight: "600", color: colors.text },
-  studentMeta: { fontSize: 11, color: colors.textMuted, fontWeight: "500" },
-  guardianRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 },
-  guardianText: { fontSize: 11, color: colors.textMuted, flexShrink: 1 },
-  statusBadge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4 },
-  statusBadgeActive: { backgroundColor: colors.accentLight },
-  statusBadgePassive: { backgroundColor: "#fdecec" },
-  statusBadgeText: { fontSize: 10, fontWeight: "600" },
-  statusBadgeTextActive: { color: colors.accent },
-  statusBadgeTextPassive: { color: colors.danger },
-  emptyWrap: { alignItems: "center", paddingHorizontal: 24, paddingVertical: 28, gap: 8 },
   emptyIcon: {
     width: 52,
     height: 52,
     borderRadius: 18,
-    backgroundColor: colors.accentLight,
+    backgroundColor: colors.primarySoft,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 4
   },
-  emptyTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
-  emptyHint: { fontSize: 13, color: colors.textMuted, textAlign: "center", lineHeight: 18 }
+  emptyTitle: { fontSize: 16, fontWeight: "600", color: colors.text, textAlign: "center" },
+  emptyHint: { fontSize: 13.5, color: colors.textMuted, textAlign: "center", lineHeight: 19 },
+  statusRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: {
+    minHeight: 40,
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface
+  },
+  chipActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+  chipText: { fontSize: 13, fontWeight: "600", color: colors.textSecondary },
+  chipTextActive: { color: colors.primaryText },
+  studentRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 12
+  },
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: colors.primarySoft,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  avatarPassive: { backgroundColor: themed("#eef1f6", "#222c40") },
+  avatarText: { color: colors.primaryText, fontSize: 15, fontWeight: "600" },
+  studentMain: { flex: 1, gap: 2, minWidth: 0 },
+  studentName: { fontSize: 15, fontWeight: "600", color: colors.text },
+  studentMeta: { fontSize: 12.5, color: colors.textMuted },
+  guardianRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 },
+  guardianText: { fontSize: 12, color: colors.textMuted, flexShrink: 1 },
+  statusBadge: { borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 4 },
+  statusBadgeActive: { backgroundColor: colors.successSoft },
+  statusBadgePassive: { backgroundColor: colors.dangerSoft },
+  statusBadgeText: { fontSize: 11, fontWeight: "600" },
+  statusBadgeTextActive: { color: colors.success },
+  statusBadgeTextPassive: { color: colors.danger }
 });

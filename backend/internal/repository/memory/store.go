@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	staffdomain "ots/backend/internal/domain/staff"
 	"sort"
 	"strings"
 	"sync"
@@ -30,6 +31,10 @@ import (
 
 type Store struct {
 	mu                        sync.RWMutex
+	teacherPages              map[string][]string
+	staffProfiles             map[string]staffdomain.Profile
+	staffTasks                []staffTaskRow
+	staffTaskSeq              int
 	clock                     func() time.Time
 	tenant                    school.Tenant
 	institutions              []superadmindomain.Institution
@@ -1030,17 +1035,7 @@ func (s *Store) ListUserAccounts(_ context.Context) ([]superadmindomain.UserAcco
 	defer s.mu.RUnlock()
 	out := make([]superadmindomain.UserAccount, 0, len(s.users))
 	for _, user := range s.users {
-		out = append(out, superadmindomain.UserAccount{
-			ID:                 user.ID,
-			TenantID:           user.TenantID,
-			Tenant:             user.Tenant,
-			FullName:           user.FullName,
-			Email:              user.Email,
-			Role:               string(user.Role),
-			Status:             userStatus(user),
-			MustChangePassword: user.MustChangePassword,
-			CreatedAt:          user.CreatedAt,
-		})
+		out = append(out, userAccountFromSystem(user))
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
 	return out, nil
@@ -2717,6 +2712,10 @@ func hashPassword(salt string, password string) string {
 }
 
 func userStatus(user systemUser) string {
+	// Pasife alınan hesap, ilk girişini yapmamış olsa da pasif görünür.
+	if user.Status == "passive" {
+		return "passive"
+	}
 	if user.MustChangePassword {
 		return "first_login"
 	}

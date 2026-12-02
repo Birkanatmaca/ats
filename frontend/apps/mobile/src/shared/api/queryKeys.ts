@@ -46,6 +46,7 @@ export const queryKeys = {
   profile: ["profile.me"] as const,
   notificationPreferences: ["profile.notificationPreferences"] as const,
   principalTeachers: ["principal.teachers"] as const,
+  principalGuardians: ["principal.guardians"] as const,
   studentImportJobs: ["principal.studentImportJobs"] as const,
   studentImportJob: (jobId: string) => ["principal.studentImportJob", jobId] as const,
   schedule: ["schedule.current"] as const,

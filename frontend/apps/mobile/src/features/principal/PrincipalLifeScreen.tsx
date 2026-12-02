@@ -5,12 +5,11 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 
 import { usePrincipalRoster } from "@/features/principal/usePrincipalRoster";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
-import { colors } from "@/shared/theme/colors";
+import { accents, colors, radius } from "@/shared/theme/colors";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { lifeHeroTone, StudentHero, StudentHeroStat } from "@/features/student/StudentHero";
-import { DetailBackBar } from "@/shared/ui/DetailBackBar";
-import { Screen } from "@/shared/ui/Screen";
+import { PageSheet } from "@/shared/ui/PageSheet";
+import { SheetStats } from "@/shared/ui/SheetStats";
 
 function todayISODate() {
   return new Date().toISOString().slice(0, 10);
@@ -149,97 +148,116 @@ export function PrincipalLifeScreen() {
   }
 
   return (
-    <Screen
+    <PageSheet
+      header={
+        <SheetStats
+          items={[
+            { label: "Menü", value: meals.length },
+            { label: "Etüt", value: sessions.length },
+            { label: "Katılım", value: attendanceCount },
+            { label: "Üyelik", value: membershipCount }
+          ]}
+        />
+      }
       layout="stack"
       refreshing={mealsQ.isRefetching || sessionsQ.isRefetching || clubsQ.isRefetching}
+      subtitle="Yemek menüsü, etütler ve kulüpler"
+      title="Okul yaşamı"
       onRefresh={() => {
         void mealsQ.refetch();
         void sessionsQ.refetch();
         void clubsQ.refetch();
       }}
     >
-      <DetailBackBar label="Daha Fazla" />
-      <StudentHero subtitle="Yemek menüsü, etütler ve kulüpler" title="Okul yaşamı" tone={lifeHeroTone}>
-        <StudentHeroStat label="menü" value={String(meals.length)} />
-        <StudentHeroStat label="etüt" value={String(sessions.length)} />
-        <StudentHeroStat label="katılım" value={String(attendanceCount)} />
-        <StudentHeroStat label="üyelik" value={String(membershipCount)} />
-      </StudentHero>
-
       {error ? <ErrorState message={error} onRetry={() => setError(null)} /> : null}
       {loading ? <LoadingBlock /> : null}
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Haftalık menü</Text>
-        {meals.slice(0, 5).map((meal) => (
-          <View key={meal.id} style={styles.listCard}>
-            <View style={styles.row}>
-              <Soup color={colors.warning} size={17} strokeWidth={2.4} />
-              <View style={styles.copy}>
-                <Text style={styles.title}>{meal.title}</Text>
-                <Text style={styles.meta}>
-                  {meal.date} · {mealTypeLabel(meal.mealType)}
-                </Text>
-              </View>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>
+        Haftalık menü
+      </Text>
+      {!loading && meals.length === 0 ? <Text style={styles.emptyText}>Henüz menü eklenmemiş.</Text> : null}
+      {meals.slice(0, 5).map((meal) => (
+        <View key={meal.id} style={styles.card}>
+          <View style={styles.row}>
+            <View style={[styles.iconWrap, { backgroundColor: accents.amber.bg }]}>
+              <Soup color={accents.amber.fg} size={19} strokeWidth={2.1} />
             </View>
-            {meal.allergens.length > 0 ? <Text style={styles.alertText}>Alerjen: {meal.allergens.join(", ")}</Text> : null}
-          </View>
-        ))}
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Etütler</Text>
-        {sessions.slice(0, 4).map((session) => (
-          <View key={session.id} style={styles.listCard}>
-            <View style={styles.row}>
-              <BookOpenCheck color={colors.success} size={17} strokeWidth={2.4} />
-              <View style={styles.copy}>
-                <Text style={styles.title}>{session.title}</Text>
-                <Text style={styles.meta}>
-                  {session.className || "Genel"} · {session.teacherName || "Öğretmen yok"} · {session.attendance.length}/{session.capacity}
-                </Text>
-              </View>
-            </View>
-            {session.attendance.slice(0, 2).map((item) => (
-              <Text key={item.id} style={styles.smallLine}>
-                {item.studentName} · {attendanceLabel(item.status)}
+            <View style={styles.copy}>
+              <Text style={styles.title}>{meal.title}</Text>
+              <Text style={styles.meta}>
+                {meal.date} · {mealTypeLabel(meal.mealType)}
               </Text>
-            ))}
-          </View>
-        ))}
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Kulüpler</Text>
-        {clubs.slice(0, 4).map((club) => (
-          <View key={club.id} style={styles.listCard}>
-            <View style={styles.row}>
-              <UsersRound color={colors.accent} size={17} strokeWidth={2.4} />
-              <View style={styles.copy}>
-                <Text style={styles.title}>{club.name}</Text>
-                <Text style={styles.meta}>
-                  {club.advisorName || "Danışman yok"} · {club.memberships.length}/{club.capacity}
-                </Text>
-              </View>
             </View>
-            {club.capacityWarning ? <Text style={styles.alertText}>{club.capacityWarning}</Text> : null}
-            {club.memberships.slice(0, 2).map((item) => (
-              <Text key={item.id} style={styles.smallLine}>
-                {item.studentName} · {membershipLabel(item.status)}
-              </Text>
-            ))}
           </View>
-        ))}
-      </View>
+          {meal.allergens.length > 0 ? <Text style={styles.alertText}>Alerjen: {meal.allergens.join(", ")}</Text> : null}
+        </View>
+      ))}
 
-      <View style={styles.formCard}>
-        <Text style={styles.sectionTitle}>Hızlı okul yaşamı kurulumu</Text>
+      <Text accessibilityRole="header" style={[styles.sectionTitle, styles.sectionGap]}>
+        Etütler
+      </Text>
+      {!loading && sessions.length === 0 ? <Text style={styles.emptyText}>Henüz etüt oluşturulmamış.</Text> : null}
+      {sessions.slice(0, 4).map((session) => (
+        <View key={session.id} style={styles.card}>
+          <View style={styles.row}>
+            <View style={[styles.iconWrap, { backgroundColor: accents.green.bg }]}>
+              <BookOpenCheck color={accents.green.fg} size={19} strokeWidth={2.1} />
+            </View>
+            <View style={styles.copy}>
+              <Text style={styles.title}>{session.title}</Text>
+              <Text style={styles.meta}>
+                {session.className || "Genel"} · {session.teacherName || "Öğretmen yok"} · {session.attendance.length}/{session.capacity}
+              </Text>
+            </View>
+          </View>
+          {session.attendance.slice(0, 2).map((item) => (
+            <Text key={item.id} style={styles.smallLine}>
+              {item.studentName} · {attendanceLabel(item.status)}
+            </Text>
+          ))}
+        </View>
+      ))}
+
+      <Text accessibilityRole="header" style={[styles.sectionTitle, styles.sectionGap]}>
+        Kulüpler
+      </Text>
+      {!loading && clubs.length === 0 ? <Text style={styles.emptyText}>Henüz kulüp oluşturulmamış.</Text> : null}
+      {clubs.slice(0, 4).map((club) => (
+        <View key={club.id} style={styles.card}>
+          <View style={styles.row}>
+            <View style={[styles.iconWrap, { backgroundColor: accents.blue.bg }]}>
+              <UsersRound color={accents.blue.fg} size={19} strokeWidth={2.1} />
+            </View>
+            <View style={styles.copy}>
+              <Text style={styles.title}>{club.name}</Text>
+              <Text style={styles.meta}>
+                {club.advisorName || "Danışman yok"} · {club.memberships.length}/{club.capacity}
+              </Text>
+            </View>
+          </View>
+          {club.capacityWarning ? <Text style={styles.alertText}>{club.capacityWarning}</Text> : null}
+          {club.memberships.slice(0, 2).map((item) => (
+            <Text key={item.id} style={styles.smallLine}>
+              {item.studentName} · {membershipLabel(item.status)}
+            </Text>
+          ))}
+        </View>
+      ))}
+
+      <Text accessibilityRole="header" style={[styles.sectionTitle, styles.sectionGap]}>
+        Hızlı okul yaşamı kurulumu
+      </Text>
+      <View style={styles.card}>
+        <Text style={styles.formTitle}>Yemek menüsü</Text>
         <Field label="Menü tarihi" onChangeText={setMealDate} value={mealDate} />
         <Field label="Menü başlığı" onChangeText={setMealTitle} value={mealTitle} />
         <Field label="Açıklama" onChangeText={setMealDescription} value={mealDescription} />
         <Field label="Alerjenler" onChangeText={setAllergens} value={allergens} />
         <ActionButton loading={createMealMut.isPending} onPress={() => run(() => createMealMut.mutateAsync())} title="Öğle menüsü ekle" />
+      </View>
 
+      <View style={styles.card}>
+        <Text style={styles.formTitle}>Etüt</Text>
         <Field label="Etüt başlığı" onChangeText={setStudyTitle} value={studyTitle} />
         <View style={styles.inlineFields}>
           <View style={styles.inlineField}>
@@ -254,23 +272,17 @@ export function PrincipalLifeScreen() {
         </View>
         <ActionButton loading={createStudyMut.isPending} onPress={() => run(() => createStudyMut.mutateAsync())} title="Etüt oluştur" />
         <ActionButton loading={recordAttendanceMut.isPending} onPress={() => run(() => recordAttendanceMut.mutateAsync())} title="İlk etüde katılım işle" />
+      </View>
 
+      <View style={styles.card}>
+        <Text style={styles.formTitle}>Kulüp</Text>
         <Field label="Kulüp adı" onChangeText={setClubName} value={clubName} />
         <Field keyboardType="numeric" label="Kontenjan" onChangeText={setClubCapacity} value={clubCapacity} />
         <ActionButton loading={createClubMut.isPending} onPress={() => run(() => createClubMut.mutateAsync())} title="Kulüp oluştur" />
         <Text style={styles.assignText}>Üyelik hedefi: {firstStudentName}</Text>
         <ActionButton loading={addMembershipMut.isPending} onPress={() => run(() => addMembershipMut.mutateAsync())} title="İlk öğrenciye kulüp ata" />
       </View>
-    </Screen>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <View style={styles.stat}>
-      <Text style={styles.statLabel}>{label}</Text>
-      <Text style={styles.statValue}>{value}</Text>
-    </View>
+    </PageSheet>
   );
 }
 
@@ -289,6 +301,7 @@ function Field({
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
       <TextInput
+        accessibilityLabel={label}
         keyboardType={keyboardType}
         onChangeText={onChangeText}
         placeholderTextColor={colors.textMuted}
@@ -301,76 +314,73 @@ function Field({
 
 function ActionButton({ title, loading, onPress }: { title: string; loading?: boolean; onPress: () => void }) {
   return (
-    <Pressable disabled={loading} onPress={onPress} style={[styles.actionBtn, loading && styles.actionBtnDisabled]}>
-      {loading ? <ActivityIndicator color="#fff" /> : <Plus color="#fff" size={16} strokeWidth={2.4} />}
+    <Pressable
+      accessibilityLabel={title}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: Boolean(loading), busy: Boolean(loading) }}
+      disabled={loading}
+      onPress={onPress}
+      style={({ pressed }) => [styles.actionBtn, loading && styles.actionBtnDisabled, pressed && styles.pressed]}
+    >
+      {loading ? <ActivityIndicator color="#fff" /> : <Plus color="#fff" size={18} strokeWidth={2.3} />}
       {!loading ? <Text style={styles.actionBtnText}>{title}</Text> : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  stats: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  stat: {
-    flex: 1,
-    minWidth: "22%",
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 10,
-    gap: 2
+  pressed: { opacity: 0.8 },
+  sectionTitle: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: colors.textMuted,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    paddingHorizontal: 4
   },
-  statLabel: { fontSize: 11, color: colors.textMuted, fontWeight: "600" },
-  statValue: { fontSize: 18, color: colors.text, fontWeight: "700" },
-  section: { gap: 10 },
-  sectionTitle: { fontSize: 15, fontWeight: "700", color: colors.text },
-  listCard: {
+  sectionGap: { marginTop: 8 },
+  emptyText: { fontSize: 13.5, lineHeight: 19, color: colors.textMuted, paddingHorizontal: 4 },
+  card: {
     backgroundColor: colors.surface,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 14,
-    gap: 8
-  },
-  row: { flexDirection: "row", alignItems: "center", gap: 9 },
-  copy: { flex: 1, gap: 2 },
-  title: { fontSize: 14, fontWeight: "600", color: colors.text },
-  meta: { fontSize: 11, color: colors.textMuted, fontWeight: "600" },
-  alertText: { fontSize: 11, fontWeight: "600", color: colors.danger },
-  smallLine: { fontSize: 11, color: colors.textMuted, fontWeight: "600" },
-  formCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 14,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     padding: 14,
     gap: 10
   },
+  row: { flexDirection: "row", alignItems: "center", gap: 12 },
+  iconWrap: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  copy: { flex: 1, minWidth: 0, gap: 2 },
+  title: { fontSize: 15, lineHeight: 20, fontWeight: "600", color: colors.text },
+  meta: { fontSize: 12.5, color: colors.textMuted },
+  alertText: { fontSize: 12.5, fontWeight: "600", color: colors.danger },
+  smallLine: { fontSize: 12.5, color: colors.textSecondary },
+  formTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
   field: { gap: 6 },
-  fieldLabel: { fontSize: 11, fontWeight: "600", color: colors.textMuted },
+  fieldLabel: { fontSize: 12.5, fontWeight: "600", color: colors.textMuted },
   input: {
-    minHeight: 42,
-    borderRadius: 10,
+    minHeight: 46,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.background,
+    backgroundColor: colors.surfaceAlt,
     paddingHorizontal: 12,
-    color: colors.text,
-    fontWeight: "600"
+    fontSize: 14.5,
+    color: colors.text
   },
   inlineFields: { flexDirection: "row", gap: 8 },
   inlineField: { flex: 1 },
   actionBtn: {
-    minHeight: 42,
-    borderRadius: 10,
+    minHeight: 46,
+    borderRadius: radius.md,
     backgroundColor: colors.primary,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    paddingHorizontal: 12
+    paddingHorizontal: 14
   },
-  actionBtnDisabled: { opacity: 0.72 },
-  actionBtnText: { color: "#fff", fontSize: 13, fontWeight: "700" },
-  assignText: { fontSize: 11, color: colors.textMuted, fontWeight: "600" }
+  actionBtnDisabled: { opacity: 0.6 },
+  actionBtnText: { color: "#ffffff", fontSize: 14.5, fontWeight: "600" },
+  assignText: { fontSize: 12.5, color: colors.textMuted }
 });

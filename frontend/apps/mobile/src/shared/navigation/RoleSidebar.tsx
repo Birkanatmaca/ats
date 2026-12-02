@@ -5,6 +5,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { OgtaAiGlyph } from "@/features/ai/OgtaAiGlyph";
 import { useOptionalOgtaAi } from "@/features/ai/OgtaAiContext";
+import { useDelegatedPages } from "@/features/delegation/delegatedPages";
 import { useAuth } from "@/shared/auth/AuthContext";
 import { roleLabels } from "@/shared/auth/roleRoutes";
 import { useSuspendedModules } from "@/shared/modules/suspendedModules";
@@ -22,6 +23,7 @@ import {
 import { chooseTextSize, useTextSize, type TextSize } from "@/shared/textScale/textSize";
 import { colors } from "@/shared/theme/colors";
 import { themeSwitchSupported, useThemePreference, type ThemePreference } from "@/shared/theme/themePreference";
+import { useStatusBarIcons } from "@/shared/ui/statusBar";
 import { useTabletShell } from "@/shared/ui/useResponsiveLayout";
 import type { LucideIcon } from "lucide-react-native";
 
@@ -78,9 +80,11 @@ export function RoleSidebar({ shell }: { shell: TabbedRoleShell }) {
   const { session, signOut } = useAuth();
   const assistant = useOptionalOgtaAi();
   const suspended = useSuspendedModules();
+  const delegated = useDelegatedPages();
   const { preference, setPreference } = useThemePreference();
   const textSize = useTextSize();
   const showAssistant = shellHasAssistant(shell) && assistant !== null;
+  const statusIcons = useStatusBarIcons();
 
   const groups = useMemo<SidebarGroup[]>(() => {
     const base = `/(app)/${shell}`;
@@ -116,9 +120,19 @@ export function RoleSidebar({ shell }: { shell: TabbedRoleShell }) {
         });
       }
     }
-    return [{ title: null, items: main }, ...sections];
+    // Müdürün öğretmene açtığı yönetim sayfaları ayrı bir grupta durur.
+    const granted: SidebarItem[] = delegated.pages.map((page) => ({
+      key: `manage-${page.key}`,
+      label: page.label,
+      route: `${base}/manage/${page.key}`,
+      path: `/${shell}/manage/${page.key}`,
+      Icon: page.icon,
+      inTabs: false
+    }));
+    const delegatedGroup: SidebarGroup[] = granted.length > 0 ? [{ title: "Verilen yetkiler", items: granted }] : [];
+    return [{ title: null, items: main }, ...sections.slice(0, -1), ...delegatedGroup, ...sections.slice(-1)];
     // suspended.list: askıdaki modüller değişince menü yeniden kurulsun.
-  }, [shell, suspended.list]);
+  }, [shell, suspended.list, delegated.pages.map((page) => page.key).join(",")]);
 
   const allItems = useMemo(() => groups.flatMap((group) => group.items), [groups]);
   // En uzun eşleşen yol etkin sayılır: /teacher/homework/123 → "Ödevler".
@@ -148,6 +162,11 @@ export function RoleSidebar({ shell }: { shell: TabbedRoleShell }) {
     }
   }
 
+  const themeIndex = Math.max(0, THEME_OPTIONS.findIndex((option) => option.value === preference));
+  const activeTheme = THEME_OPTIONS[themeIndex];
+  const nextTheme = THEME_OPTIONS[(themeIndex + 1) % THEME_OPTIONS.length];
+  const activeTextSize = TEXT_SIZE_OPTIONS.find((option) => option.value === textSize) ?? TEXT_SIZE_OPTIONS[0];
+
   const name = session?.principal.name ?? "";
   const role = session?.principal.role;
 
@@ -158,6 +177,8 @@ export function RoleSidebar({ shell }: { shell: TabbedRoleShell }) {
         { width: sidebarWidth + insets.left, paddingLeft: insets.left, paddingTop: insets.top + (compact ? 14 : 18), paddingBottom: insets.bottom + 12 }
       ]}
     >
+      {/* Saat yan menünün üstüne düşer. Sayfa renkli başlıklıyken simgeler beyazdır; arkası koyulaşır ki okunsun. */}
+      {statusIcons === "light" && !dark ? <View pointerEvents="none" style={[styles.statusBand, { height: insets.top }]} /> : null}
       <View style={[styles.brand, compact && styles.brandCompact]}>
         <Image
           accessibilityLabel="OGTA"
@@ -218,43 +239,71 @@ export function RoleSidebar({ shell }: { shell: TabbedRoleShell }) {
         </Pressable>
       ) : null}
 
-      {themeSwitchSupported ? (
-        <View accessibilityRole="radiogroup" style={[styles.theme, compact && styles.themeCompact]}>
-          {THEME_OPTIONS.map(({ value, label, Icon }) => {
-            const selected = preference === value;
-            return (
-              <Pressable
-                accessibilityLabel={label}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                key={value}
-                onPress={() => setPreference(value)}
-                style={[styles.themeBtn, selected && styles.themeBtnSelected]}
-              >
-                <Icon color={selected ? colors.primaryText : colors.textMuted} size={15} strokeWidth={2} />
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
-
-      <View accessibilityRole="radiogroup" style={[styles.theme, compact && styles.themeCompact]}>
-        {TEXT_SIZE_OPTIONS.map(({ value, label, Icon }) => {
-          const selected = textSize === value;
-          return (
+      {compact ? (
+        // Dar şeritte her ayar tek düğmedir; dokundukça bir sonraki seçeneğe geçer.
+        <View style={styles.railTools}>
+          {themeSwitchSupported ? (
             <Pressable
-              accessibilityLabel={label}
-              accessibilityRole="radio"
-              accessibilityState={{ selected }}
-              key={value}
-              onPress={() => chooseTextSize(value)}
-              style={[styles.themeBtn, selected && styles.themeBtnSelected]}
+              accessibilityHint="Dokununca sıradaki temaya geçer"
+              accessibilityLabel={activeTheme.label}
+              accessibilityRole="button"
+              onPress={() => setPreference(nextTheme.value)}
+              style={({ pressed }) => [styles.railTool, pressed && styles.itemPressed]}
             >
-              <Icon color={selected ? colors.primaryText : colors.textMuted} size={16} strokeWidth={2} />
+              <activeTheme.Icon color={colors.textSecondary} size={19} strokeWidth={2} />
             </Pressable>
-          );
-        })}
-      </View>
+          ) : null}
+          <Pressable
+            accessibilityHint="Dokununca yazı boyutunu değiştirir"
+            accessibilityLabel={activeTextSize.label}
+            accessibilityRole="button"
+            onPress={() => chooseTextSize(textSize === "normal" ? "large" : "normal")}
+            style={({ pressed }) => [styles.railTool, textSize === "large" && styles.railToolOn, pressed && styles.itemPressed]}
+          >
+            <activeTextSize.Icon color={textSize === "large" ? colors.primaryText : colors.textSecondary} size={20} strokeWidth={2} />
+          </Pressable>
+        </View>
+      ) : (
+        <>
+          {themeSwitchSupported ? (
+            <View accessibilityRole="radiogroup" style={styles.theme}>
+              {THEME_OPTIONS.map(({ value, label, Icon }) => {
+                const selected = preference === value;
+                return (
+                  <Pressable
+                    accessibilityLabel={label}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    key={value}
+                    onPress={() => setPreference(value)}
+                    style={[styles.themeBtn, selected && styles.themeBtnSelected]}
+                  >
+                    <Icon color={selected ? colors.primaryText : colors.textMuted} size={15} strokeWidth={2} />
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
+
+          <View accessibilityRole="radiogroup" style={styles.theme}>
+            {TEXT_SIZE_OPTIONS.map(({ value, label, Icon }) => {
+              const selected = textSize === value;
+              return (
+                <Pressable
+                  accessibilityLabel={label}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  key={value}
+                  onPress={() => chooseTextSize(value)}
+                  style={[styles.themeBtn, selected && styles.themeBtnSelected]}
+                >
+                  <Icon color={selected ? colors.primaryText : colors.textMuted} size={16} strokeWidth={2} />
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      )}
 
       <View style={[styles.user, compact && styles.userCompact]}>
         <Pressable
@@ -302,6 +351,10 @@ const styles = StyleSheet.create({
     borderRightWidth: 1,
     borderRightColor: colors.border
   },
+  statusBand: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: "#172554" },
+  railTools: { alignItems: "center", gap: 6, marginTop: 10 },
+  railTool: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
+  railToolOn: { backgroundColor: colors.primarySoft },
   brand: { paddingHorizontal: 18, paddingBottom: 14 },
   brandCompact: { alignItems: "center", paddingHorizontal: 0 },
   brandLogo: { width: 118, height: 38 },
@@ -339,7 +392,7 @@ const styles = StyleSheet.create({
   itemActive: { backgroundColor: colors.accentLight },
   itemPressed: { opacity: 0.7 },
   itemLabel: { flex: 1, color: colors.textSecondary, fontSize: 14.5, fontWeight: "500" },
-  railLabel: { color: colors.textMuted, fontSize: 10, fontWeight: "500", maxWidth: 76, textAlign: "center" },
+  railLabel: { color: colors.textSecondary, fontSize: 10.5, fontWeight: "500", maxWidth: 76, textAlign: "center" },
   itemLabelActive: { color: colors.accent, fontWeight: "600" },
   assistant: {
     flexDirection: "row",
@@ -366,7 +419,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.background
   },
-  themeCompact: { flexDirection: "column", alignSelf: "center", marginHorizontal: 0 },
   themeBtn: { flex: 1, alignItems: "center", justifyContent: "center", minHeight: 32, minWidth: 36, borderRadius: 9 },
   themeBtnSelected: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   user: {

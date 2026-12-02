@@ -5,10 +5,10 @@ import { formatLiveStatus } from "@/features/transport/formatLiveStatus";
 import { ServiceLiveMap } from "@/features/transport/ServiceLiveMap";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
-import { colors } from "@/shared/theme/colors";
+import { accents, colors, radius } from "@/shared/theme/colors";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
+import { PageSheet } from "@/shared/ui/PageSheet";
 
 const LIVE_POLL_MS = 12_000;
 
@@ -28,10 +28,20 @@ export function PrincipalLiveTripsScreen() {
   const trips = tripsQ.data ?? [];
 
   return (
-    <Screen
-      title="Canlı seferler"
-      subtitle="Aktif servis konumları"
+    <PageSheet
+      header={
+        <View accessibilityLabel={`${trips.length} aktif sefer`} accessible style={styles.liveBar}>
+          <Radio color="#ffffff" size={18} strokeWidth={2.2} />
+          <View style={styles.liveCopy}>
+            <Text style={styles.liveTitle}>{trips.length} aktif sefer</Text>
+            <Text style={styles.liveHint}>Konumlar yaklaşık 15 saniyede bir güncellenir.</Text>
+          </View>
+        </View>
+      }
+      layout="stack"
       refreshing={tripsQ.isRefetching}
+      subtitle="Aktif servis konumları"
+      title="Canlı seferler"
       onRefresh={() => {
         void tripsQ.refetch();
       }}
@@ -39,15 +49,11 @@ export function PrincipalLiveTripsScreen() {
       {tripsQ.isError ? <ErrorState message="Canlı seferler alınamadı." onRetry={() => void tripsQ.refetch()} /> : null}
       {tripsQ.isLoading ? <LoadingBlock /> : null}
 
-      <View style={styles.hero}>
-        <Radio color={colors.accent} size={18} strokeWidth={2.4} />
-        <Text style={styles.heroTitle}>{trips.length} aktif sefer</Text>
-        <Text style={styles.heroCopy}>Konumlar yaklaşık 15 saniyede bir güncellenir.</Text>
-      </View>
-
       {trips.length === 0 && !tripsQ.isLoading ? (
         <View style={styles.empty}>
-          <Bus color={colors.textMuted} size={28} strokeWidth={2} />
+          <View style={styles.emptyIcon}>
+            <Bus color={accents.blue.fg} size={22} strokeWidth={2.1} />
+          </View>
           <Text style={styles.emptyTitle}>Şu an canlı sefer yok</Text>
           <Text style={styles.emptyCopy}>Şoför konum paylaşımını başlattığında burada görünür.</Text>
         </View>
@@ -69,42 +75,53 @@ export function PrincipalLiveTripsScreen() {
           />
         </View>
       ))}
-    </Screen>
+    </PageSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: {
-    gap: 4,
-    padding: 16,
-    borderRadius: 16,
-    backgroundColor: colors.accentLight,
-    borderWidth: 1,
-    borderColor: colors.border
+  liveBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: radius.lg,
+    backgroundColor: "rgba(255,255,255,0.14)"
   },
-  heroTitle: { fontSize: 18, fontWeight: "700", color: colors.text },
-  heroCopy: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
+  liveCopy: { flex: 1, minWidth: 0, gap: 2 },
+  liveTitle: { fontSize: 17, fontWeight: "700", color: "#ffffff" },
+  liveHint: { fontSize: 12.5, color: "rgba(255,255,255,0.88)" },
   empty: {
     alignItems: "center",
     gap: 8,
-    padding: 28,
-    borderRadius: 16,
+    paddingVertical: 28,
+    paddingHorizontal: 24,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface
   },
-  emptyTitle: { fontSize: 15, fontWeight: "700", color: colors.text },
-  emptyCopy: { fontSize: 12, fontWeight: "600", color: colors.textMuted, textAlign: "center" },
+  emptyIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: accents.blue.bg
+  },
+  emptyTitle: { fontSize: 16, fontWeight: "600", color: colors.text, textAlign: "center" },
+  emptyCopy: { fontSize: 13.5, lineHeight: 19, color: colors.textMuted, textAlign: "center" },
   tripCard: {
     gap: 10,
     padding: 14,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface
   },
   tripHead: { gap: 2 },
-  tripTitle: { fontSize: 15, fontWeight: "700", color: colors.text },
-  tripMeta: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
-  liveStatus: { fontSize: 12, fontWeight: "600", color: colors.accent }
+  tripTitle: { fontSize: 15, lineHeight: 20, fontWeight: "600", color: colors.text },
+  tripMeta: { fontSize: 12.5, color: colors.textMuted },
+  liveStatus: { fontSize: 12.5, fontWeight: "600", color: colors.accent }
 });

@@ -291,7 +291,7 @@ export type ScheduleChangeLog = {
   createdAt: string;
 };
 
-export type AcademicAssessmentType = "exam" | "quiz" | "homework" | "project";
+export type AcademicAssessmentType = "exam" | "quiz" | "homework" | "project" | "performance" | "behavior";
 
 export type AcademicAssessment = {
   id: string;

@@ -5,12 +5,11 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import type { StudentImportJob } from "@/shared/api/types";
-import { colors } from "@/shared/theme/colors";
-import { DetailBackBar } from "@/shared/ui/DetailBackBar";
+import { colors, radius } from "@/shared/theme/colors";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
+import { PageSheet } from "@/shared/ui/PageSheet";
 import { formatDate } from "@/shared/utils/labels";
 import { themed } from "@/shared/theme/dynamic";
 
@@ -26,11 +25,11 @@ const STATUS_LABELS: Record<StudentImportJob["status"], string> = {
 
 const STATUS_TONES: Record<StudentImportJob["status"], { bg: string; text: string }> = {
   draft: { bg: themed("#eef1f6", "#222c40"), text: themed("#46506a", "#b9c2d6") },
-  validating: { bg: themed("#f0f9ff", "rgba(14, 165, 233, 0.14)"), text: themed("#0284c7", "#38bdf8") },
+  validating: { bg: colors.infoSoft, text: themed("#0284c7", "#38bdf8") },
   ready: { bg: themed("#fff7ed", "rgba(245, 158, 11, 0.14)"), text: themed("#c2410c", "#fdba74") },
-  importing: { bg: themed("#f0f9ff", "rgba(14, 165, 233, 0.14)"), text: themed("#0284c7", "#38bdf8") },
-  completed: { bg: themed("#ecfdf5", "rgba(16, 185, 129, 0.14)"), text: themed("#047857", "#6ee7b7") },
-  failed: { bg: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"), text: themed("#dc2626", "#fca5a5") },
+  importing: { bg: colors.infoSoft, text: themed("#0284c7", "#38bdf8") },
+  completed: { bg: colors.successSoft, text: themed("#047857", "#6ee7b7") },
+  failed: { bg: colors.dangerSoft, text: themed("#dc2626", "#fca5a5") },
   cancelled: { bg: themed("#eef1f6", "#222c40"), text: themed("#5b6480", "#9aa5bd") }
 };
 
@@ -42,9 +41,13 @@ export function PrincipalStudentImportsScreen() {
   });
 
   return (
-    <Screen refreshing={query.isRefetching} onRefresh={() => void query.refetch()}>
-      <DetailBackBar label="Öğrenci import geçmişi" />
-
+    <PageSheet
+      layout="stack"
+      refreshing={query.isRefetching}
+      subtitle="Öğrenci listesi aktarımları"
+      title="Import geçmişi"
+      onRefresh={() => void query.refetch()}
+    >
       <View style={styles.hintCard}>
         <FileSpreadsheet color={colors.accent} size={18} strokeWidth={2.2} />
         <Text style={styles.hintText}>
@@ -60,13 +63,16 @@ export function PrincipalStudentImportsScreen() {
       ) : null}
 
       {!query.isLoading && !query.isError && (query.data?.length ?? 0) > 0 ? (
-        <View style={styles.list}>
+        <>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>
+            Import işleri
+          </Text>
           {(query.data ?? []).map((job) => (
             <ImportJobRow key={job.id} job={job} onPress={() => router.push(`/(app)/principal/student-imports/${job.id}` as never)} />
           ))}
-        </View>
+        </>
       ) : null}
-    </Screen>
+    </PageSheet>
   );
 }
 
@@ -74,7 +80,12 @@ function ImportJobRow({ job, onPress }: { job: StudentImportJob; onPress: () => 
   const tone = STATUS_TONES[job.status] ?? STATUS_TONES.draft;
 
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
+    <Pressable
+      accessibilityLabel={`${job.fileName}, ${STATUS_LABELS[job.status]}`}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+    >
       <View style={styles.rowMain}>
         <Text numberOfLines={1} style={styles.fileName}>
           {job.fileName}
@@ -87,7 +98,7 @@ function ImportJobRow({ job, onPress }: { job: StudentImportJob; onPress: () => 
       <View style={[styles.statusBadge, { backgroundColor: tone.bg }]}>
         <Text style={[styles.statusText, { color: tone.text }]}>{STATUS_LABELS[job.status]}</Text>
       </View>
-      <ChevronRight color={colors.textMuted} size={18} strokeWidth={2.2} />
+      <ChevronRight color={colors.textMuted} size={18} strokeWidth={2.1} />
     </Pressable>
   );
 }
@@ -97,63 +108,38 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 10,
-    backgroundColor: colors.accentLight,
-    borderRadius: 14,
+    backgroundColor: colors.primarySoft,
+    borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.primaryBorder,
     padding: 14
   },
-  hintText: {
-    flex: 1,
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.primaryLight,
-    fontWeight: "400"
-  },
-  list: {
-    gap: 8
+  hintText: { flex: 1, fontSize: 13.5, lineHeight: 19, color: colors.primaryText },
+  sectionTitle: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: colors.textMuted,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    paddingHorizontal: 4,
+    marginTop: 8
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
+    minHeight: 64,
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: 14,
-    paddingVertical: 12
+    padding: 14
   },
-  rowPressed: {
-    backgroundColor: colors.accentLight
-  },
-  rowMain: {
-    flex: 1,
-    gap: 3,
-    minWidth: 0
-  },
-  fileName: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: colors.text
-  },
-  meta: {
-    fontSize: 12,
-    color: colors.textMuted,
-    fontWeight: "400"
-  },
-  errorMeta: {
-    fontSize: 12,
-    color: colors.danger,
-    fontWeight: "500"
-  },
-  statusBadge: {
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6
-  },
-  statusText: {
-    fontSize: 11,
-    fontWeight: "600"
-  }
+  rowPressed: { opacity: 0.8 },
+  rowMain: { flex: 1, gap: 3, minWidth: 0 },
+  fileName: { fontSize: 15, fontWeight: "600", color: colors.text },
+  meta: { fontSize: 12.5, color: colors.textMuted },
+  errorMeta: { fontSize: 12.5, color: colors.danger, fontWeight: "500" },
+  statusBadge: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 6 },
+  statusText: { fontSize: 12, fontWeight: "600" }
 });

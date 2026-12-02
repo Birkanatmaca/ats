@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { OgtaAiGlyph } from "@/features/ai/OgtaAiGlyph";
 import type { AiConversation, AiMessage, AiPendingActionSummary } from "@/shared/api/types";
 import { accents, colors } from "@/shared/theme/colors";
+import { useOverlayStatusBar } from "@/shared/ui/statusBar";
 import { useResponsiveLayout } from "@/shared/ui/useResponsiveLayout";
 
 export type ChatItem = AiMessage & {
@@ -123,6 +124,9 @@ export function OgtaAiChatView({
   useEffect(() => {
     if (!visible) setShowHistory(false);
   }, [visible]);
+
+  // Sohbet, renkli başlıklı ekranların üstünü tema zeminiyle kaplar.
+  useOverlayStatusBar("content", visible);
 
   if (!visible) return null;
 

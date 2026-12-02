@@ -1,15 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
-import { StudentHero, StudentHeroStat } from "@/features/student/StudentHero";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import { colors, radius } from "@/shared/theme/colors";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
-import { CONTENT_MAX_WIDTH, useResponsiveLayout } from "@/shared/ui/useResponsiveLayout";
+import { PageSheet } from "@/shared/ui/PageSheet";
+import { SheetStats } from "@/shared/ui/SheetStats";
+import { useResponsiveLayout } from "@/shared/ui/useResponsiveLayout";
 import { formatDate } from "@/shared/utils/labels";
 
 function percentTone(percent: number) {
@@ -58,21 +58,21 @@ export function StudentAcademicScreen() {
   const best = hasData && subjects.length ? [...subjects].sort((a, b) => b.averagePercent - a.averagePercent)[0] : null;
 
   return (
-    <Screen
-      contentMaxWidth={CONTENT_MAX_WIDTH}
+    <PageSheet
+      header={
+        <SheetStats
+          items={[
+            { label: "Genel ortalama", value: average === null ? "—" : `%${average}` },
+            { label: "Ders", value: subjects.length },
+            { label: "En iyi dersin", value: best ? best.subjectName : "—" }
+          ]}
+        />
+      }
       refreshing={query.isRefetching}
-      topInsetExtra={6}
+      subtitle={hasData ? `${report!.assessmentCount} sınav sonucuna göre` : "Sınav sonuçların burada toplanır"}
+      title="Notlarım"
       onRefresh={() => void query.refetch()}
     >
-      <StudentHero
-        subtitle={hasData ? `${report!.assessmentCount} sınav sonucuna göre` : "Sınav sonuçların burada toplanır"}
-        title="Notlarım"
-      >
-        <StudentHeroStat label="genel ortalama" value={average === null ? "—" : `%${average}`} />
-        <StudentHeroStat label="ders" value={String(subjects.length)} />
-        <StudentHeroStat label="en iyi dersin" value={best ? best.subjectName : "—"} />
-      </StudentHero>
-
       {query.isLoading ? <LoadingBlock /> : null}
       {query.isError ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} /> : null}
       {!query.isLoading && !query.isError && !hasData ? (
@@ -136,12 +136,12 @@ export function StudentAcademicScreen() {
           );
         })}
       </View>
-    </Screen>
+    </PageSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  heading: { fontSize: 17, fontWeight: "600", color: colors.text, marginTop: 4 },
+  heading: { fontSize: 12, fontWeight: "600", color: colors.textMuted, textTransform: "uppercase", letterSpacing: 0.5, paddingHorizontal: 4, marginTop: 6 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12, alignItems: "flex-start" },
   full: { width: "100%" },
   card: {

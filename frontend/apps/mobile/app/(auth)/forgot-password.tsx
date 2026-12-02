@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/shared/api/client";
 import { colors } from "@/shared/theme/colors";
+import { ScreenStatusBar } from "@/shared/ui/statusBar";
 import { themed } from "@/shared/theme/dynamic";
 
 export default function ForgotPasswordScreen() {
@@ -43,6 +44,7 @@ export default function ForgotPasswordScreen() {
       behavior="padding"
       style={[styles.root, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }]}
     >
+      <ScreenStatusBar surface="brand" />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.card}>
           <Text style={styles.title}>Şifremi unuttum</Text>

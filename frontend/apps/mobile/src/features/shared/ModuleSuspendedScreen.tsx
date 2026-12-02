@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/shared/auth/AuthContext";
 import { roleLabels } from "@/shared/auth/roleRoutes";
 import { colors } from "@/shared/theme/colors";
+import { ScreenStatusBar } from "@/shared/ui/statusBar";
 
 /** Rehberlik ve şoför gibi, modülü askıya alınmış rollerin gördüğü ekran. */
 export function ModuleSuspendedScreen() {
@@ -20,6 +21,7 @@ export function ModuleSuspendedScreen() {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
+      <ScreenStatusBar surface="content" />
       <Text style={styles.title}>Bu bölüm şu an askıda</Text>
       <Text style={styles.body}>
         {label} hesapları geçici olarak kullanıma kapalı. Yeniden açıldığında aynı hesabınızla giriş yapabilirsiniz;

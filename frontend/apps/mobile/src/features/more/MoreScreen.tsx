@@ -11,6 +11,7 @@ import {
   FileText,
   GraduationCap,
   HelpCircle,
+  KeyRound,
   LayoutGrid,
   LogOut,
   Megaphone,
@@ -30,10 +31,11 @@ import {
   moreSectionOrder,
   type MoreMenuItem
 } from "@/shared/navigation/roleTabs";
-import { colors } from "@/shared/theme/colors";
+import { accents, colors } from "@/shared/theme/colors";
+import { useDelegatedPages } from "@/features/delegation/delegatedPages";
 import { TextSizeCard } from "@/shared/textScale/TextSizeCard";
 import { ThemeSwitchCard } from "@/shared/theme/ThemeSwitchCard";
-import { Screen } from "@/shared/ui/Screen";
+import { PageSheet } from "@/shared/ui/PageSheet";
 import { themed } from "@/shared/theme/dynamic";
 
 
@@ -44,6 +46,7 @@ export function MoreScreen() {
   const shell = role ? resolveMobileShell(role) : null;
 
   const suspended = useSuspendedModules();
+  const delegated = useDelegatedPages();
 
   const groupedMenu = useMemo(() => {
     if (!isTabbedRoleShell(shell)) return [];
@@ -62,14 +65,47 @@ export function MoreScreen() {
 
   if (!isTabbedRoleShell(shell)) {
     return (
-      <Screen>
+      <PageSheet title="Daha Fazla">
         <Text style={styles.emptyText}>Erişim yok.</Text>
-      </Screen>
+      </PageSheet>
     );
   }
 
   return (
-    <Screen contentMaxWidth={shell === "student" ? 720 : undefined}>
+    <PageSheet subtitle={session?.principal.name} title="Daha Fazla">
+      {delegated.pages.length > 0 ? (
+        <View style={styles.sectionCard}>
+          <View style={styles.sectionHeader}>
+            <KeyRound color={colors.accent} size={14} strokeWidth={2.2} />
+            <Text style={styles.sectionTitle}>Müdürün verdiği yetkiler</Text>
+          </View>
+          <View style={styles.menuRows}>
+            {delegated.pages.map((page) => {
+              const tone = accents[page.accent];
+              return (
+                <Pressable
+                  key={page.key}
+                  accessibilityRole="button"
+                  onPress={() => router.push(`/(app)/${shell}/manage/${page.key}` as never)}
+                  style={({ pressed }) => [styles.menuRow, pressed && styles.menuRowPressed]}
+                >
+                  <View style={[styles.menuIconWrap, { backgroundColor: tone.bg }]}>
+                    <page.icon color={tone.fg} size={18} strokeWidth={2.2} />
+                  </View>
+                  <View style={styles.menuCopy}>
+                    <Text style={styles.menuLabel}>{page.label}</Text>
+                    <Text numberOfLines={1} style={styles.menuDescription}>
+                      {page.grantHint}
+                    </Text>
+                  </View>
+                  <ChevronRight color={colors.textMuted} size={18} strokeWidth={2.2} />
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
+
       {groupedMenu.map((group) => (
         <View key={group.section} style={styles.sectionCard}>
           <View style={styles.sectionHeader}>
@@ -117,7 +153,7 @@ export function MoreScreen() {
           <ChevronRight color={colors.danger} size={16} strokeWidth={2.4} />
         </Pressable>
       </View>
-    </Screen>
+    </PageSheet>
   );
 }
 

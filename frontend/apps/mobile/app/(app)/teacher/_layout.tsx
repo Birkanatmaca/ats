@@ -11,9 +11,17 @@ export default function TeacherRootLayout() {
         <RoleShellFrame shell="teacher">
           <Stack screenOptions={roleStackScreenOptions}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="grades" options={swipeDetailScreenOptions} />
+            <Stack.Screen name="announcements" options={swipeDetailScreenOptions} />
+            <Stack.Screen name="grade-entry/[assessmentId]" options={swipeDetailScreenOptions} />
             <Stack.Screen name="homework/[assignmentId]" options={swipeDetailScreenOptions} />
+            <Stack.Screen name="manage/students" options={swipeDetailScreenOptions} />
+            <Stack.Screen name="manage/guardians" options={swipeDetailScreenOptions} />
+            <Stack.Screen name="manage/billing" options={swipeDetailScreenOptions} />
+            <Stack.Screen name="manage/schedule" options={swipeDetailScreenOptions} />
+            <Stack.Screen name="manage/life" options={swipeDetailScreenOptions} />
+            <Stack.Screen name="manage/announcements" options={swipeDetailScreenOptions} />
             <Stack.Screen name="notifications" options={swipeDetailScreenOptions} />
+            <Stack.Screen name="notification-settings" options={swipeDetailScreenOptions} />
             <Stack.Screen name="support" options={swipeDetailScreenOptions} />
             <Stack.Screen name="profile" options={swipeDetailScreenOptions} />
           </Stack>

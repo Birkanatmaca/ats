@@ -5,6 +5,7 @@ import { api } from "@/shared/api/client";
 import { useAuth } from "@/shared/auth/AuthContext";
 import { resolveMobileShell, shellHref } from "@/shared/auth/roleRoutes";
 import { colors } from "@/shared/theme/colors";
+import { ScreenStatusBar } from "@/shared/ui/statusBar";
 
 export default function FirstLoginScreen() {
   const router = useRouter();
@@ -39,6 +40,7 @@ export default function FirstLoginScreen() {
 
   return (
     <View style={styles.root}>
+      <ScreenStatusBar surface="brand" />
       <Text style={styles.title}>Yeni şifre belirleyin</Text>
       <Text style={styles.subtitle}>İlk girişte güvenlik için şifrenizi değiştirmeniz gerekir.</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}

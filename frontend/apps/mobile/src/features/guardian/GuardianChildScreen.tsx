@@ -3,13 +3,11 @@ import { StyleSheet, Text, View } from "react-native";
 import { GuardianAcademicReportCard } from "@/features/guardian/GuardianAcademicReportCard";
 import { GuardianBillingCard } from "@/features/guardian/GuardianBillingCard";
 import { useGuardian } from "@/features/guardian/GuardianContext";
-import { GuardianHero } from "@/features/guardian/GuardianHero";
+import { GuardianPage } from "@/features/guardian/GuardianPage";
 import { GuardianLifeCard } from "@/features/guardian/GuardianLifeCard";
 import { GuardianServiceCard } from "@/features/guardian/GuardianServiceCard";
 import { useSuspendedModules } from "@/shared/modules/suspendedModules";
 import { colors, radius, roleColors } from "@/shared/theme/colors";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { Screen } from "@/shared/ui/Screen";
 import { useResponsiveLayout } from "@/shared/ui/useResponsiveLayout";
 
 function InfoTile({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
@@ -35,13 +33,10 @@ export function GuardianChildScreen() {
   const half = isTablet ? { width: columnWidth } : ({ width: "100%" } as const);
 
   return (
-    <Screen topInsetExtra={6}>
-      <GuardianHero
-        avatar
-        eyebrow="Öğrencim"
-        subtitle={selectedChild ? `${selectedChild.className} sınıfı` : "Öğrenci bulunamadı"}
-        title={selectedChild?.fullName ?? "Öğrencim"}
-      />
+    <GuardianPage
+      subtitle={selectedChild ? `${selectedChild.className} sınıfı · No ${selectedChild.schoolNumber}` : undefined}
+      title={selectedChild?.fullName ?? "Öğrencim"}
+    >
       {selectedChild ? (
         <>
           <View style={styles.tiles}>
@@ -67,13 +62,8 @@ export function GuardianChildScreen() {
             )}
           </View>
         </>
-      ) : (
-        <EmptyState
-          message="Çocuğunuzu görebilmek için okul yönetiminin hesabınızı öğrenciyle eşleştirmesi gerekir."
-          title="Bu hesaba bağlı öğrenci yok"
-        />
-      )}
-    </Screen>
+      ) : null}
+    </GuardianPage>
   );
 }
 

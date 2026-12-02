@@ -5,10 +5,11 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 
 import { usePrincipalRoster } from "@/features/principal/usePrincipalRoster";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
-import { colors } from "@/shared/theme/colors";
+import { accents, colors, radius } from "@/shared/theme/colors";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
+import { PageSheet } from "@/shared/ui/PageSheet";
+import { SheetStats } from "@/shared/ui/SheetStats";
 
 function directionLabel(value: string) {
   if (value === "evening") return "Akşam";
@@ -108,87 +109,93 @@ export function PrincipalServicesScreen() {
   }
 
   return (
-    <Screen
-      title="Servis"
-      subtitle="Rota, araç ve atamalar"
+    <PageSheet
+      header={
+        <SheetStats
+          items={[
+            { label: "Rota", value: routes.length },
+            { label: "Araç", value: vehicles.length },
+            { label: "Atama", value: assignedCount },
+            { label: "Uyarı", value: warningCount, alert: warningCount > 0 }
+          ]}
+        />
+      }
+      layout="stack"
       refreshing={routesQ.isRefetching || vehiclesQ.isRefetching || staffQ.isRefetching}
+      subtitle="Rota, araç ve atamalar"
+      title="Servis"
       onRefresh={() => {
         void routesQ.refetch();
         void vehiclesQ.refetch();
         void staffQ.refetch();
       }}
     >
-      <View style={styles.stats}>
-        <Stat label="Rota" value={routes.length} />
-        <Stat label="Araç" value={vehicles.length} />
-        <Stat label="Atama" value={assignedCount} />
-        <Stat danger={warningCount > 0} label="Uyarı" value={warningCount} />
-      </View>
-
       {error ? <ErrorState message={error} onRetry={() => setError(null)} /> : null}
       {loading ? <LoadingBlock /> : null}
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Rotalar</Text>
-        {routes.map((route) => (
-          <View key={route.id} style={styles.routeCard}>
-            <View style={styles.row}>
-              <View style={styles.iconWrap}>
-                <Bus color={colors.accent} size={18} strokeWidth={2.3} />
-              </View>
-              <View style={styles.copy}>
-                <Text style={styles.title}>{route.name}</Text>
-                <Text style={styles.meta}>
-                  {directionLabel(route.direction)} · {route.vehiclePlate || "Araç yok"} · {route.driverName || "Şoför yok"}
-                </Text>
-              </View>
-              <Text style={styles.count}>{route.assignments.length}</Text>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>
+        Rotalar
+      </Text>
+      {!loading && routes.length === 0 ? <Text style={styles.emptyText}>Henüz rota oluşturulmamış.</Text> : null}
+      {routes.map((route) => (
+        <View key={route.id} style={styles.card}>
+          <View style={styles.row}>
+            <View style={styles.iconWrap}>
+              <Bus color={accents.blue.fg} size={19} strokeWidth={2.1} />
             </View>
-            {route.capacityWarning ? (
-              <View style={styles.warningRow}>
-                <TriangleAlert color={colors.danger} size={14} strokeWidth={2.3} />
-                <Text style={styles.warningText}>{route.capacityWarning}</Text>
-              </View>
-            ) : null}
-            {route.stops.slice(0, 3).map((stop) => (
-              <View key={stop.id} style={styles.stopRow}>
-                <Text style={styles.stopTime}>{stop.plannedTime}</Text>
-                <Text style={styles.stopName}>{stop.name}</Text>
-              </View>
-            ))}
+            <View style={styles.copy}>
+              <Text style={styles.title}>{route.name}</Text>
+              <Text style={styles.meta}>
+                {directionLabel(route.direction)} · {route.vehiclePlate || "Araç yok"} · {route.driverName || "Şoför yok"}
+              </Text>
+            </View>
+            <Text accessibilityLabel={`${route.assignments.length} atama`} style={styles.count}>
+              {route.assignments.length}
+            </Text>
           </View>
-        ))}
-      </View>
+          {route.capacityWarning ? (
+            <View style={styles.warningRow}>
+              <TriangleAlert color={colors.danger} size={15} strokeWidth={2.2} />
+              <Text style={styles.warningText}>{route.capacityWarning}</Text>
+            </View>
+          ) : null}
+          {route.stops.slice(0, 3).map((stop) => (
+            <View key={stop.id} style={styles.stopRow}>
+              <Text style={styles.stopTime}>{stop.plannedTime}</Text>
+              <Text style={styles.stopName}>{stop.name}</Text>
+            </View>
+          ))}
+        </View>
+      ))}
 
-      <View style={styles.formCard}>
-        <Text style={styles.sectionTitle}>Hızlı servis kurulumu</Text>
+      <Text accessibilityRole="header" style={[styles.sectionTitle, styles.sectionGap]}>
+        Hızlı servis kurulumu
+      </Text>
+      <View style={styles.card}>
+        <Text style={styles.formTitle}>Araç</Text>
         <Field label="Araç plakası" onChangeText={setPlate} value={plate} />
         <Field keyboardType="numeric" label="Kapasite" onChangeText={setCapacity} value={capacity} />
         <ActionButton loading={createVehicleMut.isPending} onPress={() => run(() => createVehicleMut.mutateAsync())} title="Araç ekle" />
+      </View>
 
+      <View style={styles.card}>
+        <Text style={styles.formTitle}>Şoför</Text>
         <Field label="Şoför adı" onChangeText={setStaffName} value={staffName} />
         <Field label="Telefon" onChangeText={setStaffPhone} value={staffPhone} />
         <ActionButton loading={createStaffMut.isPending} onPress={() => run(() => createStaffMut.mutateAsync())} title="Şoför ekle" />
+      </View>
 
+      <View style={styles.card}>
+        <Text style={styles.formTitle}>Rota ve atama</Text>
         <Field label="Rota adı" onChangeText={setRouteName} value={routeName} />
         <ActionButton loading={createRouteMut.isPending} onPress={() => run(() => createRouteMut.mutateAsync())} title="Rota oluştur" />
-
         <View style={styles.assignHint}>
-          <UserRound color={colors.textMuted} size={15} strokeWidth={2.2} />
+          <UserRound color={colors.textMuted} size={16} strokeWidth={2.1} />
           <Text style={styles.assignText}>Atama hedefi: {firstStudentName}</Text>
         </View>
         <ActionButton loading={assignMut.isPending} onPress={() => run(() => assignMut.mutateAsync())} title="İlk öğrenciye rota ata" />
       </View>
-    </Screen>
-  );
-}
-
-function Stat({ label, value, danger }: { label: string; value: number; danger?: boolean }) {
-  return (
-    <View style={styles.stat}>
-      <Text style={styles.statLabel}>{label}</Text>
-      <Text style={[styles.statValue, danger && styles.statDanger]}>{value}</Text>
-    </View>
+    </PageSheet>
   );
 }
 
@@ -207,6 +214,7 @@ function Field({
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
       <TextInput
+        accessibilityLabel={label}
         keyboardType={keyboardType}
         onChangeText={onChangeText}
         placeholderTextColor={colors.textMuted}
@@ -219,87 +227,83 @@ function Field({
 
 function ActionButton({ title, loading, onPress }: { title: string; loading?: boolean; onPress: () => void }) {
   return (
-    <Pressable disabled={loading} onPress={onPress} style={[styles.actionBtn, loading && styles.actionBtnDisabled]}>
-      {loading ? <ActivityIndicator color="#fff" /> : <Plus color="#fff" size={16} strokeWidth={2.4} />}
+    <Pressable
+      accessibilityLabel={title}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: Boolean(loading), busy: Boolean(loading) }}
+      disabled={loading}
+      onPress={onPress}
+      style={({ pressed }) => [styles.actionBtn, loading && styles.actionBtnDisabled, pressed && styles.pressed]}
+    >
+      {loading ? <ActivityIndicator color="#fff" /> : <Plus color="#fff" size={18} strokeWidth={2.3} />}
       {!loading ? <Text style={styles.actionBtnText}>{title}</Text> : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  stats: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  stat: {
-    flex: 1,
-    minWidth: "22%",
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 10,
-    gap: 2
+  pressed: { opacity: 0.8 },
+  sectionTitle: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: colors.textMuted,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    paddingHorizontal: 4
   },
-  statLabel: { fontSize: 11, color: colors.textMuted, fontWeight: "600" },
-  statValue: { fontSize: 18, color: colors.text, fontWeight: "700" },
-  statDanger: { color: colors.danger },
-  section: { gap: 10 },
-  sectionTitle: { fontSize: 15, fontWeight: "700", color: colors.text },
-  routeCard: {
+  sectionGap: { marginTop: 8 },
+  emptyText: { fontSize: 13.5, lineHeight: 19, color: colors.textMuted, paddingHorizontal: 4 },
+  card: {
     backgroundColor: colors.surface,
-    borderRadius: 14,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     padding: 14,
     gap: 10
   },
-  row: { flexDirection: "row", alignItems: "center", gap: 10 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12 },
   iconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
+    width: 40,
+    height: 40,
+    borderRadius: 13,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.accentLight
+    backgroundColor: accents.blue.bg
   },
-  copy: { flex: 1, gap: 2 },
-  title: { fontSize: 14, fontWeight: "700", color: colors.text },
-  meta: { fontSize: 12, color: colors.textMuted },
-  count: { fontSize: 16, fontWeight: "700", color: colors.accent },
+  copy: { flex: 1, minWidth: 0, gap: 2 },
+  title: { fontSize: 15, lineHeight: 20, fontWeight: "600", color: colors.text },
+  meta: { fontSize: 12.5, color: colors.textMuted },
+  count: { fontSize: 17, fontWeight: "700", color: colors.accent },
   warningRow: { flexDirection: "row", alignItems: "center", gap: 7 },
-  warningText: { fontSize: 12, fontWeight: "600", color: colors.danger },
+  warningText: { flex: 1, fontSize: 12.5, fontWeight: "600", color: colors.danger },
   stopRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  stopTime: { width: 46, fontSize: 12, fontWeight: "700", color: colors.primaryLight },
-  stopName: { flex: 1, fontSize: 13, fontWeight: "600", color: colors.text },
-  formCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 14,
-    gap: 10
-  },
+  stopTime: { width: 46, fontSize: 12.5, fontWeight: "700", color: colors.primaryText },
+  stopName: { flex: 1, fontSize: 13.5, color: colors.text },
+  formTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
   field: { gap: 6 },
-  fieldLabel: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
+  fieldLabel: { fontSize: 12.5, fontWeight: "600", color: colors.textMuted },
   input: {
+    minHeight: 46,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 12,
+    borderRadius: radius.md,
     paddingHorizontal: 12,
-    paddingVertical: 11,
-    backgroundColor: colors.background,
-    fontSize: 14,
+    backgroundColor: colors.surfaceAlt,
+    fontSize: 14.5,
     color: colors.text
   },
   actionBtn: {
-    minHeight: 44,
-    borderRadius: 12,
-    backgroundColor: colors.accent,
+    minHeight: 46,
+    borderRadius: radius.md,
+    backgroundColor: colors.primary,
     flexDirection: "row",
     gap: 8,
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
+    paddingHorizontal: 14
   },
-  actionBtnDisabled: { opacity: 0.65 },
-  actionBtnText: { color: "#fff", fontWeight: "700", fontSize: 13 },
+  actionBtnDisabled: { opacity: 0.6 },
+  actionBtnText: { color: "#ffffff", fontWeight: "600", fontSize: 14.5 },
   assignHint: { flexDirection: "row", alignItems: "center", gap: 8 },
-  assignText: { flex: 1, fontSize: 12, color: colors.textMuted, fontWeight: "600" }
+  assignText: { flex: 1, fontSize: 12.5, color: colors.textMuted }
 });

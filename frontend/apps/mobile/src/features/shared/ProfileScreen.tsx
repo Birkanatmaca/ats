@@ -1,33 +1,29 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import * as Device from "expo-device";
 import { useRouter } from "expo-router";
 import {
   Bell,
   Building2,
   Camera,
+  ChevronRight,
   ImageIcon,
   LogOut,
   Mail,
   Phone,
-  Send,
   Shield,
   Trash2,
   UserRound
 } from "lucide-react-native";
-import { ActivityIndicator, Alert, Image, Platform, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
-import type { NotificationPreferences } from "@/shared/api/types";
 import { useAuth } from "@/shared/auth/AuthContext";
-import { roleLabels } from "@/shared/auth/roleRoutes";
+import { resolveMobileShell, roleLabels } from "@/shared/auth/roleRoutes";
 import { countPendingOfflineDrafts, clearOfflineQueueForSession } from "@/features/teacher/offline/storage";
 import { colors, roleColors } from "@/shared/theme/colors";
-import { DetailBackBar } from "@/shared/ui/DetailBackBar";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
+import { PageSheet } from "@/shared/ui/PageSheet";
 import { platformShadow } from "@/shared/ui/platformShadow";
-import { canRegisterPushOnPlatform } from "@/shared/push/pushPlatform";
 import { pickProfileAvatarFromCamera, pickProfileAvatarFromLibrary } from "@/shared/utils/pickProfileAvatar";
 import { themed } from "@/shared/theme/dynamic";
 
@@ -61,29 +57,6 @@ export function ProfileScreen() {
 
   const profileQ = useQuery({ queryKey: queryKeys.profile, queryFn: () => api.profile() });
   const tenantQ = useQuery({ queryKey: queryKeys.tenant, queryFn: () => api.tenant() });
-  const prefsQ = useQuery({ queryKey: queryKeys.notificationPreferences, queryFn: () => api.notificationPreferences() });
-
-  const prefsMut = useMutation({
-    mutationFn: (payload: Partial<NotificationPreferences>) => api.updateNotificationPreferences(payload),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.notificationPreferences });
-    }
-  });
-
-  const pushTestMut = useMutation({
-    mutationFn: () =>
-      api.pushTest({
-        title: "OGTA test bildirimi",
-        body: "Push bildirimleri bu cihazda çalışıyor."
-      }),
-    onSuccess: (result) => {
-      Alert.alert("Test gönderildi", result.message);
-    },
-    onError: (error) => {
-      Alert.alert("Test başarısız", error instanceof Error ? error.message : "Test push gönderilemedi.");
-    }
-  });
-
   const avatarMut = useMutation({
     mutationFn: (avatarUrl: string | null) => api.updateProfile({ avatarUrl }),
     onSuccess: async (profile) => {
@@ -122,19 +95,17 @@ export function ProfileScreen() {
 
   if (profileQ.isLoading) {
     return (
-      <Screen layout="stack">
-        <DetailBackBar label="Daha Fazla" />
+      <PageSheet layout="stack" title="Profil">
         <LoadingBlock />
-      </Screen>
+      </PageSheet>
     );
   }
 
   if (profileQ.isError) {
     return (
-      <Screen layout="stack">
-        <DetailBackBar label="Daha Fazla" />
+      <PageSheet layout="stack" title="Profil">
         <ErrorState message={profileQ.error.message} onRetry={() => void profileQ.refetch()} />
-      </Screen>
+      </PageSheet>
     );
   }
 
@@ -143,55 +114,43 @@ export function ProfileScreen() {
   const heroColor = heroColorForRole(role);
   const pill = statusTone(profile?.status ?? "active");
   const avatarUrl = profile?.avatarUrl?.trim();
-  const canSendTestPush =
-    canRegisterPushOnPlatform(Platform.OS, Device.isDevice) &&
-    (role === "principal" || role === "system_admin");
+  const shell = role ? resolveMobileShell(role) : null;
+  const settingsRoute =
+    shell && shell !== "driver" && shell !== "super_admin_blocked" ? `/(app)/${shell}/notification-settings` : null;
 
   return (
-    <Screen layout="stack" refreshing={refreshing} topInsetExtra={6} onRefresh={onRefresh}>
-      <DetailBackBar label="Daha Fazla" />
-
-      {profile ? (
-        <>
-          <View style={styles.heroShell}>
-            <View
-              style={[
-                styles.hero,
-                { backgroundColor: heroColor },
-                platformShadow("0 14px 32px rgba(29, 78, 216,0.18)", {
-                  shadowColor: heroColor,
-                  shadowOffset: { width: 0, height: 10 },
-                  shadowOpacity: 0.2,
-                  shadowRadius: 18,
-                  elevation: 8
-                })
-              ]}
-            >
-              <View pointerEvents="none" style={[styles.heroBlob, styles.heroBlobLight]} />
-              <View pointerEvents="none" style={[styles.heroBlob, styles.heroBlobSoft]} />
-
-              <View style={styles.heroTop}>
-                <View style={styles.avatarWrap}>
-                  <View style={styles.avatarRing}>
-                    {avatarUrl ? (
-                      <Image accessibilityLabel={profile.fullName} source={{ uri: avatarUrl }} style={styles.heroAvatarImage} />
-                    ) : (
-                      <Text style={styles.avatarText}>{profileInitials(profile.fullName)}</Text>
-                    )}
-                  </View>
-                </View>
-                <View style={styles.heroCopy}>
-                  <Text style={styles.heroName}>{profile.fullName}</Text>
-                  <Text style={styles.heroRole}>{role ? roleLabels[role] : "Kullanıcı"}</Text>
-                  <View style={[styles.statusPill, { backgroundColor: pill.bg, borderColor: pill.border }]}>
-                    <Shield color={pill.text} size={12} strokeWidth={2.4} />
-                    <Text style={[styles.statusPillText, { color: pill.text }]}>{statusLabel(profile.status)}</Text>
-                  </View>
-                </View>
+    <PageSheet
+      header={
+        profile ? (
+          <View style={styles.heroTop}>
+            <View style={styles.avatarWrap}>
+              <View style={styles.avatarRing}>
+                {avatarUrl ? (
+                  <Image accessibilityLabel={profile.fullName} source={{ uri: avatarUrl }} style={styles.heroAvatarImage} />
+                ) : (
+                  <Text style={styles.avatarText}>{profileInitials(profile.fullName)}</Text>
+                )}
+              </View>
+            </View>
+            <View style={styles.heroCopy}>
+              <Text style={styles.heroName}>{profile.fullName}</Text>
+              <Text style={styles.heroRole}>{role ? roleLabels[role] : "Kullanıcı"}</Text>
+              <View style={[styles.statusPill, { backgroundColor: pill.bg, borderColor: pill.border }]}>
+                <Shield color={pill.text} size={12} strokeWidth={2.4} />
+                <Text style={[styles.statusPillText, { color: pill.text }]}>{statusLabel(profile.status)}</Text>
               </View>
             </View>
           </View>
+        ) : undefined
+      }
+      layout="stack"
+      refreshing={refreshing}
+      title="Profil"
+      onRefresh={onRefresh}
+    >
 
+      {profile ? (
+        <>
           <View style={styles.sectionCard}>
             <View style={styles.sectionHead}>
               <UserRound color={colors.accent} size={16} strokeWidth={2.2} />
@@ -257,82 +216,23 @@ export function ProfileScreen() {
             </View>
           </View>
 
-          <View style={styles.sectionCard}>
-            <View style={styles.sectionHead}>
-              <Bell color={colors.accent} size={16} strokeWidth={2.2} />
-              <Text style={styles.sectionTitle}>Push bildirimleri</Text>
-            </View>
-            {prefsQ.isLoading ? (
-              <ActivityIndicator color={colors.accent} />
-            ) : (
-              <View style={styles.prefList}>
-                <PreferenceRow
-                  disabled={prefsMut.isPending}
-                  label="Devamsızlık"
-                  onChange={(value) => prefsMut.mutate({ attendance: value })}
-                  value={prefsQ.data?.attendance ?? true}
-                />
-                <PreferenceRow
-                  disabled={prefsMut.isPending}
-                  label="Duyurular"
-                  onChange={(value) => prefsMut.mutate({ announcements: value })}
-                  value={prefsQ.data?.announcements ?? true}
-                />
-                {role !== "student" ? (
-                  <>
-                <PreferenceRow
-                  disabled={prefsMut.isPending}
-                  label="Destek talepleri"
-                  onChange={(value) => prefsMut.mutate({ support: value })}
-                  value={prefsQ.data?.support ?? true}
-                />
-                <PreferenceRow
-                  disabled={prefsMut.isPending}
-                  label="Rehberlik hatırlatmaları"
-                  onChange={(value) => prefsMut.mutate({ guidance: value })}
-                  value={prefsQ.data?.guidance ?? true}
-                />
-                  </>
-                ) : null}
-                <PreferenceRow
-                  disabled={prefsMut.isPending}
-                  label="Program güncellemeleri"
-                  onChange={(value) => prefsMut.mutate({ schedule: value })}
-                  value={prefsQ.data?.schedule ?? true}
-                />
-                {role !== "student" ? (
-                  <>
-                <PreferenceRow
-                  disabled={prefsMut.isPending}
-                  label="Servis bildirimleri"
-                  onChange={(value) => prefsMut.mutate({ transport: value })}
-                  value={prefsQ.data?.transport ?? true}
-                />
-                <PreferenceRow
-                  disabled={prefsMut.isPending}
-                  label="Tahsilat bildirimleri"
-                  onChange={(value) => prefsMut.mutate({ billing: value })}
-                  value={prefsQ.data?.billing ?? true}
-                />
-                  </>
-                ) : null}
+          {settingsRoute ? (
+            <Pressable
+              accessibilityHint="Cihaz izni ve bildirim türleri"
+              accessibilityRole="button"
+              onPress={() => router.push(settingsRoute as never)}
+              style={({ pressed }) => [styles.sectionCard, styles.linkCard, pressed && styles.photoBtnPressed]}
+            >
+              <View style={styles.linkIcon}>
+                <Bell color={colors.accent} size={18} strokeWidth={2.2} />
               </View>
-            )}
-            {canSendTestPush ? (
-              <Pressable
-                disabled={pushTestMut.isPending}
-                onPress={() => pushTestMut.mutate()}
-                style={({ pressed }) => [styles.testPushBtn, pressed && styles.photoBtnPressed]}
-              >
-                {pushTestMut.isPending ? (
-                  <ActivityIndicator color="#fff" size="small" />
-                ) : (
-                  <Send color="#fff" size={15} strokeWidth={2.2} />
-                )}
-                <Text style={styles.testPushBtnText}>Test bildirimi gönder</Text>
-              </Pressable>
-            ) : null}
-          </View>
+              <View style={styles.linkCopy}>
+                <Text style={styles.sectionTitle}>Bildirim ayarları</Text>
+                <Text style={styles.linkText}>Cihaz izni ve hangi bildirimleri alacağınız</Text>
+              </View>
+              <ChevronRight color={colors.textMuted} size={18} strokeWidth={2} />
+            </Pressable>
+          ) : null}
 
           <View style={styles.logoutCard}>
             <Pressable
@@ -375,26 +275,7 @@ export function ProfileScreen() {
           </View>
         </>
       ) : null}
-    </Screen>
-  );
-}
-
-function PreferenceRow({
-  label,
-  value,
-  disabled,
-  onChange
-}: {
-  label: string;
-  value: boolean;
-  disabled?: boolean;
-  onChange: (value: boolean) => void;
-}) {
-  return (
-    <View style={styles.prefRow}>
-      <Text style={styles.prefLabel}>{label}</Text>
-      <Switch disabled={disabled} onValueChange={onChange} trackColor={{ true: colors.accent }} value={value} />
-    </View>
+    </PageSheet>
   );
 }
 
@@ -463,28 +344,17 @@ const styles = StyleSheet.create({
   },
   sectionHead: { flexDirection: "row", alignItems: "center", gap: 8 },
   sectionTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
-  prefList: { gap: 4 },
-  prefRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border
-  },
-  prefLabel: { fontSize: 14, fontWeight: "500", color: colors.text },
-  testPushBtn: {
-    marginTop: 8,
-    flexDirection: "row",
+  linkCard: { flexDirection: "row", alignItems: "center", gap: 12 },
+  linkIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
-    borderRadius: 12,
-    backgroundColor: colors.accent,
-    paddingVertical: 12,
-    paddingHorizontal: 14
+    backgroundColor: colors.accentLight
   },
-  testPushBtnText: { color: "#fff", fontSize: 13, fontWeight: "600" },
+  linkCopy: { flex: 1, gap: 2 },
+  linkText: { fontSize: 13, color: colors.textMuted },
   photoBlock: {
     flexDirection: "row",
     alignItems: "center",

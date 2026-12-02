@@ -2,29 +2,26 @@ import { useLocalSearchParams } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { getClassTone } from "@/features/principal/classUtils";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import type { AttendanceRecord, ClassAttendanceStudent } from "@/shared/api/types";
-import { colors } from "@/shared/theme/colors";
-import { DetailBackBar } from "@/shared/ui/DetailBackBar";
+import { colors, radius } from "@/shared/theme/colors";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
+import { PageSheet } from "@/shared/ui/PageSheet";
 import { SearchBar } from "@/shared/ui/SearchBar";
-import { platformShadow } from "@/shared/ui/platformShadow";
+import { SheetStats } from "@/shared/ui/SheetStats";
 import { attendanceLabel } from "@/shared/utils/labels";
-import { themed } from "@/shared/theme/dynamic";
 
 type Status = AttendanceRecord["status"];
 const statuses: Status[] = ["present", "absent", "late", "excused"];
 
 const statusColors: Record<Status, string> = {
-  present: "#16a34a",
-  absent: "#dc2626",
-  late: "#d97706",
+  present: colors.success,
+  absent: colors.danger,
+  late: colors.warning,
   excused: colors.accent,
-  unknown: "#8791a8"
+  unknown: colors.textMuted
 };
 
 function todayIso() {
@@ -125,51 +122,41 @@ export function PrincipalClassAttendanceScreen() {
 
   const displayClassName = sheetQ.data?.className ?? classNameParam ?? "Sınıf";
   const displaySection = sectionName ? `Şube ${sectionName}` : "Yoklama";
-  const tone = getClassTone(displayClassName);
   const canEdit = sheetQ.data?.canEdit ?? false;
+
+  const subtitle = `${displaySection} · ${date}`;
 
   if (sheetQ.isLoading) {
     return (
-      <Screen layout="stack">
-        <DetailBackBar label="Yoklama" />
+      <PageSheet layout="stack" subtitle={subtitle} title={displayClassName}>
         <LoadingBlock />
-      </Screen>
+      </PageSheet>
     );
   }
 
   return (
-    <Screen layout="stack" refreshing={sheetQ.isRefetching} onRefresh={() => void sheetQ.refetch()}>
-      <DetailBackBar label="Yoklama" />
-
+    <PageSheet
+      header={
+        sheetQ.isError ? undefined : (
+          <SheetStats
+            items={[
+              { label: "Geldi", value: stats.present },
+              { label: "Devamsız", value: stats.absent },
+              { label: "İşaretlenmedi", value: stats.unset, alert: stats.unset > 0 }
+            ]}
+          />
+        )
+      }
+      layout="stack"
+      refreshing={sheetQ.isRefetching}
+      subtitle={subtitle}
+      title={displayClassName}
+      onRefresh={() => void sheetQ.refetch()}
+    >
       {sheetQ.isError ? <ErrorState message={sheetQ.error.message} onRetry={() => void sheetQ.refetch()} /> : null}
 
       {!sheetQ.isError ? (
         <>
-          <View
-            style={[
-              styles.hero,
-              { backgroundColor: tone.bg, borderColor: tone.badge },
-              platformShadow("0 10px 24px rgba(29, 78, 216,0.08)", {
-                shadowColor: colors.primary,
-                shadowOffset: { width: 0, height: 6 },
-                shadowOpacity: 0.08,
-                shadowRadius: 14,
-                elevation: 4
-              })
-            ]}
-          >
-            <View style={[styles.heroBadge, { backgroundColor: tone.badge }]}>
-              <Text style={[styles.heroBadgeText, { color: tone.color }]}>{sectionName ?? "•"}</Text>
-            </View>
-            <View style={styles.heroCopy}>
-              <Text style={styles.heroTitle}>{displayClassName}</Text>
-              <Text style={styles.heroSubtitle}>{displaySection} · {date}</Text>
-              <Text style={styles.heroMeta}>
-                {stats.present} geldi · {stats.absent} devamsız · {stats.unset} işaretlenmedi
-              </Text>
-            </View>
-          </View>
-
           {sheetQ.data?.message ? <Text style={styles.info}>{sheetQ.data.message}</Text> : null}
           {message ? <Text style={messageTone === "error" ? styles.error : styles.ok}>{message}</Text> : null}
 
@@ -177,10 +164,12 @@ export function PrincipalClassAttendanceScreen() {
 
           {canEdit ? (
             <View style={styles.actions}>
-              <Pressable onPress={markAllPresent} style={styles.secondaryBtn}>
+              <Pressable accessibilityRole="button" onPress={markAllPresent} style={styles.secondaryBtn}>
                 <Text style={styles.secondaryBtnText}>Hepsi geldi</Text>
               </Pressable>
               <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: saveMutation.isPending || !dirty, busy: saveMutation.isPending }}
                 disabled={saveMutation.isPending || !dirty}
                 onPress={() => saveMutation.mutate()}
                 style={[styles.primaryBtn, (!dirty || saveMutation.isPending) && styles.primaryBtnDisabled]}
@@ -205,7 +194,10 @@ export function PrincipalClassAttendanceScreen() {
               <View style={styles.statusRow}>
                 {statuses.map((status) => (
                   <Pressable
+                    accessibilityRole="button"
                     key={status}
+                    accessibilityLabel={`${studentName(record)}: ${attendanceLabel(status)}`}
+                    accessibilityState={{ selected: record.status === status, disabled: !canEdit }}
                     disabled={!canEdit}
                     onPress={() => updateStatus(record.studentId, status)}
                     style={[
@@ -236,62 +228,43 @@ export function PrincipalClassAttendanceScreen() {
           ) : null}
         </>
       ) : null}
-    </Screen>
+    </PageSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: {
-    borderWidth: 1,
-    borderRadius: 18,
-    padding: 16,
-    flexDirection: "row",
-    gap: 14,
-    marginBottom: 12
-  },
-  heroBadge: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  heroBadgeText: { fontSize: 18, fontWeight: "600" },
-  heroCopy: { flex: 1, gap: 3 },
-  heroTitle: { fontSize: 20, fontWeight: "600", color: colors.text },
-  heroSubtitle: { fontSize: 13, color: colors.textMuted },
-  heroMeta: { fontSize: 12, color: colors.textMuted, marginTop: 4 },
-  info: { fontSize: 13, color: colors.textMuted, marginBottom: 8 },
-  ok: { fontSize: 13, color: "#16a34a", marginBottom: 8 },
-  error: { fontSize: 13, color: themed("#dc2626", "#fca5a5"), marginBottom: 8 },
-  actions: { flexDirection: "row", gap: 10, marginBottom: 12 },
+  info: { fontSize: 13, color: colors.textMuted, paddingHorizontal: 4 },
+  ok: { fontSize: 13, color: colors.success, paddingHorizontal: 4 },
+  error: { fontSize: 13, color: colors.danger, paddingHorizontal: 4 },
+  actions: { flexDirection: "row", gap: 10 },
   secondaryBtn: {
     flex: 1,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    borderRadius: 12,
-    paddingVertical: 12,
-    alignItems: "center"
+    borderRadius: radius.md,
+    minHeight: 46,
+    alignItems: "center",
+    justifyContent: "center"
   },
   secondaryBtnText: { fontWeight: "600", color: colors.text },
   primaryBtn: {
     flex: 1,
     backgroundColor: colors.primary,
-    borderRadius: 12,
-    paddingVertical: 12,
-    alignItems: "center"
+    borderRadius: radius.md,
+    minHeight: 46,
+    alignItems: "center",
+    justifyContent: "center"
   },
   primaryBtnDisabled: { opacity: 0.55 },
   primaryBtnText: { fontWeight: "600", color: "#fff" },
-  readonly: { fontSize: 13, color: colors.textMuted, marginBottom: 12 },
+  readonly: { fontSize: 13, color: colors.textMuted, paddingHorizontal: 4 },
   studentRow: {
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 14,
-    padding: 12,
-    marginBottom: 10,
+    borderRadius: radius.lg,
+    padding: 14,
     gap: 10
   },
   studentInfo: { gap: 2 },
@@ -303,9 +276,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 10,
-    paddingVertical: 8,
+    minHeight: 40,
     alignItems: "center",
-    backgroundColor: colors.background
+    justifyContent: "center",
+    backgroundColor: colors.surfaceAlt
   },
   statusBtnDisabled: { opacity: 0.5 },
   statusBtnText: { fontSize: 11, fontWeight: "600", color: colors.textMuted },

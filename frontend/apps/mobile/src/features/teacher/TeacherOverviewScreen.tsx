@@ -1,4 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
+import { Bell, Megaphone } from "lucide-react-native";
 import { TeacherActiveLessonCard } from "@/features/teacher/TeacherActiveLessonCard";
 import { TeacherOgtaAiStrip } from "@/features/teacher/TeacherOgtaAiStrip";
 import { TeacherOfflineSyncCard } from "@/features/teacher/TeacherOfflineSyncCard";
@@ -6,11 +8,12 @@ import { TeacherQuickActions } from "@/features/teacher/TeacherQuickActions";
 import { TeacherRecentObservationsPanel } from "@/features/teacher/TeacherRecentObservationsPanel";
 import { TeacherTodayLessonsPanel } from "@/features/teacher/TeacherTodayLessonsPanel";
 import { api } from "@/shared/api/client";
+import { useUnreadNotifications } from "@/shared/push/useUnreadNotifications";
 import { queryKeys } from "@/shared/api/queryKeys";
 import { useAuth } from "@/shared/auth/AuthContext";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { HomeSheet, HomeSheetAvatar } from "@/shared/ui/HomeSheet";
+import { HomeSheet, HomeSheetAvatar, type HomeSheetAction } from "@/shared/ui/HomeSheet";
 import { TabletColumns } from "@/shared/ui/TabletColumns";
 import {
   currentWeekday,
@@ -32,6 +35,7 @@ function todayLabel(now = new Date()): string {
 
 export function TeacherOverviewScreen() {
   const { session } = useAuth();
+  const router = useRouter();
   const today = currentWeekday();
 
   const tenantQ = useQuery({ queryKey: queryKeys.tenant, queryFn: () => api.tenant() });
@@ -39,6 +43,7 @@ export function TeacherOverviewScreen() {
   const lessonQ = useQuery({ queryKey: queryKeys.teacherCurrentLesson, queryFn: () => api.currentLesson() });
   const obsQ = useQuery({ queryKey: queryKeys.teacherObservations, queryFn: () => api.observations() });
   const studentsQ = useQuery({ queryKey: queryKeys.teacherStudents, queryFn: () => api.teacherStudents() });
+  const unreadQ = useUnreadNotifications("user");
 
   const lessons = sortLessons(calendarQ.data ?? []);
   const todayLessons = lessonsForDay(lessons, today);
@@ -71,6 +76,7 @@ export function TeacherOverviewScreen() {
     void lessonQ.refetch();
     void obsQ.refetch();
     void studentsQ.refetch();
+    void unreadQ.refetch();
     if (focusLesson?.id && focusLessonInWindow) void sessionQ.refetch();
   };
 
@@ -79,10 +85,20 @@ export function TeacherOverviewScreen() {
   const title = firstName ? `${greeting()}, ${firstName}` : greeting();
   const subtitle = `Öğretmen · ${tenantQ.data?.name ?? "Okulunuz"}`;
   const avatar = fullName ? <HomeSheetAvatar name={fullName} /> : undefined;
+  const actions: HomeSheetAction[] = [
+    { key: "announcements", label: "Duyurular", icon: Megaphone, onPress: () => router.push("/(app)/teacher/announcements" as never) },
+    {
+      key: "notifications",
+      label: "Bildirimler",
+      icon: Bell,
+      badge: unreadQ.data ?? 0,
+      onPress: () => router.push("/(app)/teacher/notifications" as never)
+    }
+  ];
 
   if (calendarQ.isLoading) {
     return (
-      <HomeSheet eyebrow={todayLabel()} subtitle={subtitle} title={title} leading={avatar}>
+      <HomeSheet actions={actions} eyebrow={todayLabel()} subtitle={subtitle} title={title} leading={avatar}>
         <LoadingBlock />
       </HomeSheet>
     );
@@ -90,6 +106,7 @@ export function TeacherOverviewScreen() {
 
   return (
     <HomeSheet
+      actions={actions}
       eyebrow={todayLabel()}
       refreshing={refreshing}
       stats={[

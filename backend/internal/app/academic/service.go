@@ -358,7 +358,7 @@ func validAssessmentInput(name, subjectID string, assessmentType domain.Assessme
 
 func normalizeAssessmentType(value domain.AssessmentType) domain.AssessmentType {
 	switch value {
-	case domain.AssessmentQuiz, domain.AssessmentHomework, domain.AssessmentProject:
+	case domain.AssessmentQuiz, domain.AssessmentHomework, domain.AssessmentProject, domain.AssessmentPerformance, domain.AssessmentBehavior:
 		return value
 	default:
 		return domain.AssessmentExam

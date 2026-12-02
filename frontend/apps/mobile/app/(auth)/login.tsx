@@ -1,7 +1,6 @@
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -21,6 +20,7 @@ import { useAuth } from "@/shared/auth/AuthContext";
 import { resolveMobileShell, shellHref } from "@/shared/auth/roleRoutes";
 import { colors, radius } from "@/shared/theme/colors";
 import { themed } from "@/shared/theme/dynamic";
+import { ScreenStatusBar } from "@/shared/ui/statusBar";
 import { platformShadow } from "@/shared/ui/platformShadow";
 
 const LOGO = require("../../assets/images/ogta-logo-light.png");
@@ -61,7 +61,7 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
+      <ScreenStatusBar surface="brand" />
 
       {/* Mor üst bölüm: ekranın üst yarısını kaplar, form kartı üzerine biner. */}
       <LinearGradient

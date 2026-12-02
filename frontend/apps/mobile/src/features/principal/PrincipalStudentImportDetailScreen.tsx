@@ -6,11 +6,11 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import type { StudentImportRow } from "@/shared/api/types";
-import { colors } from "@/shared/theme/colors";
-import { DetailBackBar } from "@/shared/ui/DetailBackBar";
+import { colors, radius } from "@/shared/theme/colors";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
+import { PageSheet } from "@/shared/ui/PageSheet";
+import { SheetStats } from "@/shared/ui/SheetStats";
 import { themed } from "@/shared/theme/dynamic";
 
 export function PrincipalStudentImportDetailScreen() {
@@ -78,11 +78,27 @@ export function PrincipalStudentImportDetailScreen() {
 
   const loading = jobQuery.isLoading || rowsQuery.isLoading;
   const error = jobQuery.error ?? rowsQuery.error;
+  const job = jobQuery.data;
 
   return (
-    <Screen refreshing={jobQuery.isRefetching || rowsQuery.isRefetching} onRefresh={() => void Promise.all([jobQuery.refetch(), rowsQuery.refetch()])}>
-      <DetailBackBar label="Import detayı" />
-
+    <PageSheet
+      header={
+        job ? (
+          <SheetStats
+            items={[
+              { label: "Geçerli", value: job.validRows },
+              { label: "Uyarı", value: job.warningRows },
+              { label: "Hata", value: job.errorRows, alert: job.errorRows > 0 }
+            ]}
+          />
+        ) : undefined
+      }
+      layout="stack"
+      refreshing={jobQuery.isRefetching || rowsQuery.isRefetching}
+      subtitle={job?.fileName}
+      title="Import detayı"
+      onRefresh={() => void Promise.all([jobQuery.refetch(), rowsQuery.refetch()])}
+    >
       {loading ? <LoadingBlock /> : null}
       {error ? <ErrorState message={error.message} onRetry={() => void Promise.all([jobQuery.refetch(), rowsQuery.refetch()])} /> : null}
 
@@ -90,9 +106,6 @@ export function PrincipalStudentImportDetailScreen() {
         <>
           <View style={styles.summaryCard}>
             <Text style={styles.fileName}>{jobQuery.data.fileName}</Text>
-            <Text style={styles.summaryMeta}>
-              {jobQuery.data.validRows} geçerli · {jobQuery.data.warningRows} uyarı · {jobQuery.data.errorRows} hata
-            </Text>
             {previewQuery.data ? (
               <Text style={styles.previewLine}>
                 Onay sonrası {previewQuery.data.studentsToCreate} öğrenci
@@ -116,6 +129,8 @@ export function PrincipalStudentImportDetailScreen() {
 
           {jobQuery.data.status === "ready" ? (
             <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: commitMut.isPending, busy: commitMut.isPending }}
               disabled={commitMut.isPending}
               onPress={() => commitMut.mutate()}
               style={({ pressed }) => [styles.primaryBtn, pressed && styles.primaryBtnPressed, commitMut.isPending && styles.btnDisabled]}
@@ -127,6 +142,8 @@ export function PrincipalStudentImportDetailScreen() {
 
           {jobQuery.data.status === "completed" ? (
             <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: rollbackMut.isPending, busy: rollbackMut.isPending }}
               disabled={rollbackMut.isPending}
               onPress={() => rollbackMut.mutate()}
               style={({ pressed }) => [styles.secondaryBtn, pressed && styles.secondaryBtnPressed, rollbackMut.isPending && styles.btnDisabled]}
@@ -136,22 +153,22 @@ export function PrincipalStudentImportDetailScreen() {
           ) : null}
 
           <View style={styles.sectionHead}>
-            <Text style={styles.sectionTitle}>Hata ve uyarı satırları</Text>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>
+              Hata ve uyarı satırları
+            </Text>
             <Text style={styles.sectionMeta}>{problemRows.length} kayıt</Text>
           </View>
 
           {problemRows.length === 0 ? (
-            <Text style={styles.emptyHint}>Hata veya uyarılı satır yok.</Text>
-          ) : (
-            <View style={styles.rowList}>
-              {problemRows.map((row) => (
-                <ImportRowCard key={row.id} row={row} />
-              ))}
+            <View style={styles.emptyCard}>
+              <Text style={styles.emptyHint}>Hata veya uyarılı satır yok.</Text>
             </View>
+          ) : (
+            problemRows.map((row) => <ImportRowCard key={row.id} row={row} />)
           )}
         </>
       ) : null}
-    </Screen>
+    </PageSheet>
   );
 }
 
@@ -177,7 +194,7 @@ function ImportRowCard({ row }: { row: StudentImportRow }) {
 const styles = StyleSheet.create({
   summaryCard: {
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     padding: 16,
@@ -188,15 +205,10 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: colors.text
   },
-  summaryMeta: {
-    fontSize: 13,
-    color: colors.textMuted,
-    fontWeight: "400"
-  },
   previewLine: {
     marginTop: 4,
     fontSize: 13,
-    color: colors.primaryLight,
+    color: colors.primaryText,
     fontWeight: "500",
     lineHeight: 18
   },
@@ -204,8 +216,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"),
-    borderRadius: 12,
+    backgroundColor: colors.dangerSoft,
+    borderRadius: radius.md,
     padding: 12,
     borderWidth: 1,
     borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)")
@@ -220,8 +232,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: themed("#ecfdf5", "rgba(16, 185, 129, 0.14)"),
-    borderRadius: 12,
+    backgroundColor: colors.successSoft,
+    borderRadius: radius.md,
     padding: 12,
     borderWidth: 1,
     borderColor: themed("#a7f3d0", "rgba(16, 185, 129, 0.4)")
@@ -237,8 +249,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: colors.accent,
-    borderRadius: 14,
+    minHeight: 48,
+    backgroundColor: colors.primary,
+    borderRadius: radius.md,
     paddingVertical: 14
   },
   primaryBtnPressed: {
@@ -252,14 +265,15 @@ const styles = StyleSheet.create({
   secondaryBtn: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.background,
-    borderRadius: 14,
+    minHeight: 48,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     paddingVertical: 13
   },
   secondaryBtnPressed: {
-    backgroundColor: colors.accentLight
+    opacity: 0.8
   },
   secondaryBtnText: {
     color: colors.danger,
@@ -273,28 +287,36 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 4
+    gap: 12,
+    paddingHorizontal: 4,
+    marginTop: 8
   },
   sectionTitle: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "600",
-    color: colors.text
+    color: colors.textMuted,
+    textTransform: "uppercase",
+    letterSpacing: 0.5
   },
   sectionMeta: {
-    fontSize: 12,
-    color: colors.textMuted,
-    fontWeight: "500"
+    fontSize: 12.5,
+    color: colors.textMuted
+  },
+  emptyCard: {
+    alignItems: "center",
+    padding: 20,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface
   },
   emptyHint: {
-    fontSize: 13,
+    fontSize: 13.5,
     color: colors.textMuted,
-    fontWeight: "400"
-  },
-  rowList: {
-    gap: 8
+    textAlign: "center"
   },
   rowCard: {
-    borderRadius: 14,
+    borderRadius: radius.lg,
     borderWidth: 1,
     padding: 12,
     gap: 4
@@ -304,7 +326,7 @@ const styles = StyleSheet.create({
     borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)")
   },
   rowCardWarning: {
-    backgroundColor: themed("#fffbeb", "rgba(245, 158, 11, 0.14)"),
+    backgroundColor: colors.warningSoft,
     borderColor: themed("#fde68a", "rgba(245, 158, 11, 0.4)")
   },
   rowCardHead: {

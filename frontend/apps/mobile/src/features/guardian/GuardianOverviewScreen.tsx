@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { CalendarDays, ClipboardCheck, Megaphone } from "lucide-react-native";
+import { ClipboardCheck, Megaphone } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 import { useGuardian } from "@/features/guardian/GuardianContext";
 import { ChildSelector } from "@/features/guardian/ChildSelector";
 import { GuardianHomeworkCard } from "@/features/guardian/GuardianHomeworkCard";
-import { focusLessonId, itemsForSegment, lessonMoment } from "@/features/homework/homeworkUtils";
+import { itemsForSegment } from "@/features/homework/homeworkUtils";
 import { AttendanceRecordRow } from "@/features/shared/AttendanceRecordGrid";
-import { StudentLessonRow } from "@/features/student/StudentLessonRow";
+import { StudentDaySchedule } from "@/features/student/StudentDaySchedule";
 import { StudentSectionCard } from "@/features/student/StudentSectionCard";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
@@ -91,7 +91,6 @@ export function GuardianOverviewScreen() {
   }
 
   const todayLessons = lessonsForDay(scheduleQ.data?.lessons ?? [], currentWeekday());
-  const focusId = focusLessonId(todayLessons, now);
   const todo = itemsForSegment(homeworkQ.data ?? [], "todo");
   const overdue = todo.filter((item) => item.status === "overdue").length;
   const records = [...(attendanceQ.data?.records ?? [])].sort((a, b) => b.date.localeCompare(a.date));
@@ -118,33 +117,24 @@ export function GuardianOverviewScreen() {
       {error ? <ErrorState message={error} onRetry={refetch} /> : null}
 
       <View style={styles.grid}>
-        <StudentSectionCard
-          actionLabel="Program"
-          icon={CalendarDays}
-          style={half}
-          title="Bugünkü dersler"
-          tone={{ fg: colors.info, bg: colors.infoSoft }}
-          onAction={() => router.push("/(app)/guardian/schedule" as never)}
-        >
-          {scheduleQ.isLoading ? (
+        {scheduleQ.isLoading ? (
+          <View style={half}>
             <LoadingBlock />
-          ) : scheduleQ.isError ? (
+          </View>
+        ) : scheduleQ.isError ? (
+          <View style={half}>
             <ErrorState message={scheduleQ.error.message} onRetry={() => void scheduleQ.refetch()} />
-          ) : todayLessons.length === 0 ? (
-            <Text style={styles.emptyText}>Bugün ders görünmüyor.</Text>
-          ) : (
-            <View style={styles.list}>
-              {todayLessons.map((lesson) => (
-                <StudentLessonRow
-                  key={lesson.id}
-                  focused={lesson.id === focusId}
-                  lesson={lesson}
-                  moment={lessonMoment(lesson, now)}
-                />
-              ))}
-            </View>
-          )}
-        </StudentSectionCard>
+          </View>
+        ) : (
+          <StudentDaySchedule
+            accent={colors.primary}
+            accentSoft={colors.primarySoft}
+            audience="guardian"
+            lessons={scheduleQ.data?.lessons ?? []}
+            style={half}
+            onOpenWeek={() => router.push("/(app)/guardian/schedule" as never)}
+          />
+        )}
 
         <View style={half}>
           <GuardianHomeworkCard studentId={selectedChildId} />

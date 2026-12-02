@@ -10,6 +10,7 @@ export default function StudentRootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="announcements" options={swipeDetailScreenOptions} />
         <Stack.Screen name="notifications" options={swipeDetailScreenOptions} />
+        <Stack.Screen name="notification-settings" options={swipeDetailScreenOptions} />
         <Stack.Screen name="profile" options={swipeDetailScreenOptions} />
       </Stack>
     </RoleShellFrame>

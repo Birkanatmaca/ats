@@ -29,7 +29,9 @@ export const TAB_ICONS = {
   "alert-triangle": "alert-triangle",
   "file-text": "file-text",
   "user-round": "user-round",
-  homework: "homework"
+  homework: "homework",
+  megaphone: "megaphone",
+  bell: "bell"
 } as const;
 
 /** Görünür tab bar: sol 2 + ortada ogta.ai + sağ 2 */
@@ -58,6 +60,12 @@ export const roleTabConfigs: Record<TabbedRoleShell, TabConfig[]> = {
     { name: "schedule", title: "Program", icon: "calendar" },
     { name: "more", title: "Daha Fazla", icon: "ellipsis-horizontal" }
   ],
+  staff: [
+    { name: "index", title: "Görevler", icon: "clipboard-check" },
+    { name: "announcements", title: "Duyurular", icon: "megaphone" },
+    { name: "notifications", title: "Bildirimler", icon: "bell" },
+    { name: "more", title: "Daha Fazla", icon: "ellipsis-horizontal" }
+  ],
   guidance: [
     { name: "index", title: "Genel", icon: "home" },
     { name: "students", title: "Öğrenciler", icon: "users" },
@@ -72,11 +80,12 @@ export const roleHiddenTabScreens: Record<
   { name: string; title: string }[]
 > = {
   principal: [],
+  staff: [],
   teacher: [
     { name: "attendance", title: "Yoklama" },
     { name: "homework", title: "Ödevler" },
     { name: "life", title: "Etüt & kulüp" },
-    { name: "announcements", title: "Duyurular" }
+    { name: "grades", title: "Not girişi" }
   ],
   guardian: [
     { name: "attendance", title: "Devamsızlık" },
@@ -99,21 +108,21 @@ const commonMore: Omit<MoreMenuItem, "route">[] = [
   { key: "profile", label: "Profil", section: "account", description: "Hesap ve tema ayarları" }
 ];
 
-/** ogta.ai asistanına erişimi olan kabuklar. Öğrenci için backend /api/v1/ai/* ve /support/* uçlarını kapatır. */
+/** ogta.ai asistanına erişimi olan kabuklar. Personelde de yoktur (backend kapatır). Öğrenci için backend /api/v1/ai/* ve /support/* uçlarını kapatır. */
 export function shellHasAssistant(shell: TabbedRoleShell): boolean {
-  return shell !== "student";
+  return shell !== "student" && shell !== "staff";
 }
 
 export function isTabbedRoleShell(shell: MobileRoleShell | null | undefined): shell is TabbedRoleShell {
   return (
-    shell === "principal" || shell === "teacher" || shell === "guardian" || shell === "student" || shell === "guidance"
+    shell === "principal" || shell === "teacher" || shell === "guardian" || shell === "student" || shell === "guidance" || shell === "staff"
   );
 }
 
 /** Askıdaki modüllere ait menü satırlarını ayıklar. */
 function withoutSuspended(items: MoreMenuItem[]): MoreMenuItem[] {
   return items.filter((item) => {
-    if (item.key === "service" || item.key === "services") return !isModuleSuspended("transport");
+    if (item.key === "service" || item.key === "services" || item.key === "live-trips") return !isModuleSuspended("transport");
     if (item.key === "guidance-cases") return !isModuleSuspended("guidance");
     return true;
   });
@@ -127,6 +136,8 @@ function buildMoreMenuItems(shell: TabbedRoleShell): MoreMenuItem[] {
   const base = `/(app)/${shell}`;
   const items: MoreMenuItem[] = commonMore
     .filter((item) => shell !== "student" || item.key !== "support")
+    // Personelde duyurular ve bildirimler alt çubukta sekmedir; menüde yinelenmez.
+    .filter((item) => shell !== "staff" || (item.key !== "announcements" && item.key !== "notifications"))
     .map((item) => ({ ...item, route: `${base}/${item.key}` }));
 
   if (shell === "student") {
@@ -151,8 +162,8 @@ function buildMoreMenuItems(shell: TabbedRoleShell): MoreMenuItem[] {
     ];
   }
 
-  // Etüt & kulüp ve Duyurular menüde kendi satırlarıyla zaten yer alır.
-  const hiddenItems = roleHiddenTabScreens[shell].filter((tab) => tab.name !== "life" && tab.name !== "announcements").map((tab) => ({
+  // Etüt & kulüp ve Not girişi menüde kendi satırlarıyla zaten yer alır.
+  const hiddenItems = roleHiddenTabScreens[shell].filter((tab) => tab.name !== "life" && tab.name !== "grades").map((tab) => ({
     key: tab.name,
     label: tab.title,
     route: `${base}/${tab.name}`,
@@ -201,6 +212,20 @@ function buildMoreMenuItems(shell: TabbedRoleShell): MoreMenuItem[] {
         description: "Günlük yoklama takibi"
       },
       {
+        key: "billing",
+        label: "Tahsilat",
+        route: `${base}/billing`,
+        section: "operations" as const,
+        description: "Taksitler, gecikenler ve ödeme alma"
+      },
+      {
+        key: "live-trips",
+        label: "Canlı servis",
+        route: `${base}/live-trips`,
+        section: "operations" as const,
+        description: "Yoldaki servislerin anlık konumu"
+      },
+      {
         key: "risks",
         label: "Riskler",
         route: `${base}/risks`,
@@ -208,11 +233,39 @@ function buildMoreMenuItems(shell: TabbedRoleShell): MoreMenuItem[] {
         description: "Öğrenci risk sinyalleri ve gözlemler"
       },
       {
+        key: "guidance-cases",
+        label: "Rehberlik vakaları",
+        route: `${base}/guidance-cases`,
+        section: "operations" as const,
+        description: "Rehberlik servisinin vaka dosyaları"
+      },
+      {
         key: "teachers",
         label: "Öğretmenler",
         route: `${base}/teachers`,
         section: "school",
-        description: "Öğretmen kadrosu ve atamalar"
+        description: "Öğretmen kadrosu ve sayfa yetkileri"
+      },
+      {
+        key: "staff",
+        label: "Personel",
+        route: `${base}/staff`,
+        section: "school",
+        description: "Personel hesapları, görevler ve yetkiler"
+      },
+      {
+        key: "guardians",
+        label: "Veliler",
+        route: `${base}/guardians`,
+        section: "school",
+        description: "Veli hesapları ve bağlı öğrenciler"
+      },
+      {
+        key: "academic",
+        label: "Akademik",
+        route: `${base}/academic`,
+        section: "school",
+        description: "Sınavlar, değerlendirmeler ve öğrenci notları"
       },
       {
         key: "schedule",
@@ -240,7 +293,7 @@ function buildMoreMenuItems(shell: TabbedRoleShell): MoreMenuItem[] {
         label: "Not girişi",
         route: `${base}/grades`,
         section: "operations" as const,
-        description: "Sınav ve quiz puanlarını kaydet"
+        description: "Sınav, performans ödevi ve davranış notları"
       },
       {
         key: "life",
@@ -285,11 +338,13 @@ export function getHubItems(shell: TabbedRoleShell): HubItem[] {
 
   switch (shell) {
     case "teacher":
-      return [tab("attendance", "Yoklama"), tab("homework", "Ödevler"), ASSISTANT_HUB_ITEM, tab("life", "Etüt & kulüp"), tab("announcements", "Duyurular")];
+      return [tab("attendance", "Yoklama"), tab("homework", "Ödevler"), ASSISTANT_HUB_ITEM, tab("life", "Etüt & kulüp"), tab("grades", "Not girişi")];
     case "guardian":
       return [tab("attendance", "Devamsızlık"), tab("homework", "Ödevler"), ASSISTANT_HUB_ITEM, tab("academic", "Akademik"), tab("billing", "Tahsilat")];
     case "principal":
       return [route("attendance", "Yoklama"), route("teachers", "Öğretmenler"), ASSISTANT_HUB_ITEM, route("schedule", "Program"), route("announcements", "Duyurular")];
+    case "staff":
+      return [];
     case "student":
       return [tab("attendance", "Devamsızlık"), tab("academic", "Notlarım"), route("announcements", "Duyurular")];
     case "guidance":

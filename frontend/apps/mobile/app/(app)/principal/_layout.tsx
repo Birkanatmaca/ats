@@ -18,9 +18,15 @@ export default function PrincipalRootLayout() {
           <Stack.Screen name="live-trips" options={swipeDetailScreenOptions} />
           <Stack.Screen name="risks" options={swipeDetailScreenOptions} />
           <Stack.Screen name="teachers" options={swipeDetailScreenOptions} />
+          <Stack.Screen name="staff" options={swipeDetailScreenOptions} />
+          <Stack.Screen name="guardians" options={swipeDetailScreenOptions} />
+          <Stack.Screen name="academic" options={swipeDetailScreenOptions} />
+          <Stack.Screen name="grade-entry/[assessmentId]" options={swipeDetailScreenOptions} />
+          <Stack.Screen name="billing" options={swipeDetailScreenOptions} />
           <Stack.Screen name="schedule" options={swipeDetailScreenOptions} />
           <Stack.Screen name="announcements" options={swipeDetailScreenOptions} />
           <Stack.Screen name="notifications" options={swipeDetailScreenOptions} />
+          <Stack.Screen name="notification-settings" options={swipeDetailScreenOptions} />
           <Stack.Screen name="support" options={swipeDetailScreenOptions} />
           <Stack.Screen name="profile" options={swipeDetailScreenOptions} />
           <Stack.Screen name="guidance-cases" options={swipeDetailScreenOptions} />

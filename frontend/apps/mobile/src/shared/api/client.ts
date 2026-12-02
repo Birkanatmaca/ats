@@ -44,6 +44,14 @@ import type {
   StudentHomeworkItem,
   StudentProfile,
   GuardianAttendanceRecord,
+  DelegatedPage,
+  DelegatedPagesResult,
+  ManagedGuardian,
+  StaffMember,
+  StaffTag,
+  StaffTask,
+  StaffTaskInput,
+  ProvisionGuardianResult,
   GuardianBillingSummary,
   GuardianNotification,
   GuardianServiceLive,
@@ -717,6 +725,41 @@ export const api = {
   profile: () => request<UserProfile>("/api/v1/profile"),
   updateProfile: (payload: { avatarUrl?: string | null; profileAccent?: string }) =>
     request<UserProfile>("/api/v1/profile", { method: "PATCH", body: JSON.stringify(payload) }),
+  principalStaff: () => request<StaffMember[] | null>("/api/v1/principal/staff").then(asArray),
+  createStaff: (payload: { email: string; firstName: string; lastName: string; phone?: string; tag: StaffTag; title?: string }) =>
+    request<{ member: StaffMember; temporaryPassword: string }>("/api/v1/principal/staff", { method: "POST", body: JSON.stringify(payload) }),
+  updateStaff: (userId: string, payload: Partial<{ fullName: string; phone: string; tag: StaffTag; title: string; status: "active" | "passive" }>) =>
+    request<StaffMember>(`/api/v1/principal/staff/${userId}`, { method: "PATCH", body: JSON.stringify(payload) }),
+  resetStaffPassword: (userId: string) =>
+    request<{ temporaryPassword: string }>(`/api/v1/principal/staff/${userId}/reset-password`, { method: "POST", body: "{}" }),
+  principalStaffTasks: (assigneeId?: string) =>
+    request<StaffTask[] | null>(`/api/v1/principal/staff-tasks${assigneeId ? `?assigneeId=${encodeURIComponent(assigneeId)}` : ""}`).then(asArray),
+  createStaffTask: (payload: StaffTaskInput) =>
+    request<StaffTask>("/api/v1/principal/staff-tasks", { method: "POST", body: JSON.stringify(payload) }),
+  updateStaffTask: (taskId: string, payload: Partial<Omit<StaffTaskInput, "assigneeId"> & { status: "todo" | "done" }>) =>
+    request<StaffTask>(`/api/v1/principal/staff-tasks/${taskId}`, { method: "PATCH", body: JSON.stringify(payload) }),
+  deleteStaffTask: (taskId: string) => request<void>(`/api/v1/principal/staff-tasks/${taskId}`, { method: "DELETE" }),
+  staffMe: () => request<StaffMember>("/api/v1/staff/me"),
+  myStaffTasks: () => request<StaffTask[] | null>("/api/v1/staff/tasks").then(asArray),
+  setMyStaffTaskStatus: (taskId: string, status: "todo" | "done") =>
+    request<StaffTask>(`/api/v1/staff/tasks/${taskId}`, { method: "PATCH", body: JSON.stringify({ status }) }),
+  myDelegatedPages: () => request<DelegatedPagesResult>("/api/v1/me/pages"),
+  teacherDelegatedPages: (teacherId: string) => request<DelegatedPagesResult>(`/api/v1/principal/teachers/${teacherId}/pages`),
+  setTeacherDelegatedPages: (teacherId: string, pages: DelegatedPage[]) =>
+    request<DelegatedPagesResult>(`/api/v1/principal/teachers/${teacherId}/pages`, { method: "PUT", body: JSON.stringify({ pages }) }),
+  principalGuardians: () => request<ManagedGuardian[] | null>("/api/v1/principal/guardians").then(asArray),
+  provisionGuardian: (payload: { email: string; firstName: string; lastName: string; studentIds: string[]; relation?: string }) =>
+    request<ProvisionGuardianResult>("/api/v1/principal/guardians", { method: "POST", body: JSON.stringify(payload) }),
+  updatePrincipalGuardian: (guardianId: string, payload: Partial<{ firstName: string; lastName: string; phone: string }>) =>
+    request<ManagedGuardian>(`/api/v1/principal/guardians/${guardianId}`, { method: "PATCH", body: JSON.stringify(payload) }),
+  setPrincipalGuardianStatus: (guardianId: string, status: "active" | "passive") =>
+    request<ManagedGuardian>(`/api/v1/principal/guardians/${guardianId}/status`, { method: "POST", body: JSON.stringify({ status }) }),
+  resetPrincipalGuardianPassword: (guardianId: string) =>
+    request<{ temporaryPassword: string }>(`/api/v1/principal/guardians/${guardianId}/reset-password`, { method: "POST", body: "{}" }),
+  linkPrincipalGuardianStudent: (guardianId: string, payload: { studentId: string; relation?: string; isPrimary?: boolean }) =>
+    request<ManagedGuardian>(`/api/v1/principal/guardians/${guardianId}/students`, { method: "POST", body: JSON.stringify(payload) }),
+  unlinkPrincipalGuardianStudent: (guardianId: string, studentId: string) =>
+    request<ManagedGuardian>(`/api/v1/principal/guardians/${guardianId}/students/${studentId}`, { method: "DELETE" }),
   principalTeachers: () => request<UserAccount[] | null>("/api/v1/principal/teachers").then(asArray),
   provisionTeacher: (payload: { email: string; firstName: string; lastName: string; title: string }) =>
     request<{ email: string; temporaryPassword: string; teacher?: UserAccount }>("/api/v1/principal/teachers", {
@@ -780,6 +823,16 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload)
     }),
+  updateAcademicAssessment: (
+    assessmentId: string,
+    payload: Partial<{ name: string; assessmentType: AcademicAssessmentType; maxScore: number; assessmentDate: string }>
+  ) =>
+    request<AcademicAssessment>(`/api/v1/academic/assessments/${assessmentId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload)
+    }),
+  deleteAcademicAssessment: (assessmentId: string) =>
+    request<void>(`/api/v1/academic/assessments/${assessmentId}`, { method: "DELETE" }),
   academicResults: (assessmentId: string) =>
     request<AcademicResult[] | null>(`/api/v1/academic/assessments/${assessmentId}/results`).then(asArray),
   saveAcademicResults: (assessmentId: string, results: AcademicResultInput[]) =>

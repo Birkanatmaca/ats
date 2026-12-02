@@ -1,4 +1,5 @@
 import { GraduationCap, KeyRound, Mail, UserRound } from "lucide-react-native";
+import { TeacherPagePermissions } from "@/features/delegation/TeacherPagePermissions";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import type { UserAccount } from "@/shared/api/types";
@@ -189,6 +190,8 @@ export function PrincipalTeacherModal({ visible, mode, teacher, onClose, onCreat
                 <InfoTile icon={UserRound} label="Rol" value="Öğretmen" />
               </View>
             </View>
+
+            <TeacherPagePermissions teacherId={teacher.id} teacherName={teacher.fullName} />
 
             <View style={styles.noteCard}>
               <Text style={styles.noteTitle}>Şifre yönetimi</Text>

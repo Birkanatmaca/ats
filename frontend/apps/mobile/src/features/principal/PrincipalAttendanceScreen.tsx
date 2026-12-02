@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { CalendarDays, ChevronLeft, ChevronRight, CircleCheck, DoorOpen, Layers3, Search, UserX } from "lucide-react-native";
+import { CalendarDays, ChevronLeft, ChevronRight, DoorOpen, Search } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
@@ -8,13 +8,11 @@ import { PrincipalPendingAttendanceCard } from "@/features/principal/PrincipalPe
 import { usePrincipalRoster } from "@/features/principal/usePrincipalRoster";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
-import { colors } from "@/shared/theme/colors";
-import { DetailBackBar } from "@/shared/ui/DetailBackBar";
+import { colors, radius } from "@/shared/theme/colors";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
-import { platformShadow } from "@/shared/ui/platformShadow";
-import { themed } from "@/shared/theme/dynamic";
+import { PageSheet } from "@/shared/ui/PageSheet";
+import { SheetStats } from "@/shared/ui/SheetStats";
 
 function todayIso() {
   const d = new Date();
@@ -120,96 +118,34 @@ export function PrincipalAttendanceScreen() {
 
   if (rosterQ.isLoading || reportQ.isLoading) {
     return (
-      <Screen layout="stack">
-        <DetailBackBar label="Daha Fazla" />
+      <PageSheet layout="stack" subtitle={formatDisplayDate(date)} title="Yoklama">
         <LoadingBlock />
-      </Screen>
+      </PageSheet>
     );
   }
 
   return (
-    <Screen layout="stack" refreshing={refreshing} topInsetExtra={6} onRefresh={onRefresh}>
-      <DetailBackBar label="Daha Fazla" />
-      {isToday(date) ? <PrincipalPendingAttendanceCard summary={summaryQ.data} /> : null}
-      <View style={styles.statsShell}>
-        <View
-          style={[
-            styles.statsCard,
-            platformShadow("0 16px 36px rgba(29, 78, 216,0.10)", {
-              shadowColor: "#1d4ed8",
-              shadowOffset: { width: 0, height: 12 },
-              shadowOpacity: 0.12,
-              shadowRadius: 20,
-              elevation: 6
-            })
+    <PageSheet
+      header={
+        <SheetStats
+          items={[
+            { label: "Geldi", value: stats.present },
+            { label: "Devamsız", value: stats.absent },
+            { label: "Şube", value: stats.sections },
+            { label: "Tamamlanan", value: `%${stats.pct}` }
           ]}
-        >
-          <View pointerEvents="none" style={[styles.statsBlob, styles.statsBlobMint]} />
-          <View pointerEvents="none" style={[styles.statsBlob, styles.statsBlobRose]} />
-          <View pointerEvents="none" style={[styles.statsBlob, styles.statsBlobSky]} />
-
-          <View style={styles.statsHeader}>
-            <View style={styles.statsHeaderCopy}>
-              <Text style={styles.statsEyebrow}>Günlük özet</Text>
-              <Text style={styles.statsTitle}>Yoklama durumu</Text>
-            </View>
-            <View style={styles.statsRingWrap}>
-              <View style={styles.statsRingTrack} />
-              <View
-                style={[
-                  styles.statsRingArc,
-                  {
-                    borderTopColor: stats.pct > 0 ? "#22c55e" : "transparent",
-                    borderRightColor: stats.pct > 24 ? "#22c55e" : "transparent",
-                    borderBottomColor: stats.pct > 49 ? "#22c55e" : "transparent",
-                    borderLeftColor: stats.pct > 74 ? "#22c55e" : "transparent"
-                  }
-                ]}
-              />
-              <View style={styles.statsRingCore}>
-                <Text style={styles.statsRingValue}>{stats.pct}%</Text>
-                <Text style={styles.statsRingLabel}>tamam</Text>
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.statsProgressTrack}>
-            <View style={[styles.statsProgressFill, { width: `${stats.pct}%` }]} />
-          </View>
-          <Text style={styles.statsProgressCaption}>
-            {stats.recorded}/{stats.totalStudents} öğrenci işaretlendi
-          </Text>
-
-          <View style={styles.statsGrid}>
-            <View style={[styles.statTile, styles.statTileGreen]}>
-              <View style={[styles.statIconWrap, styles.statIconGreen]}>
-                <CircleCheck color={themed("#15803d", "#86efac")} size={18} strokeWidth={2.4} />
-              </View>
-              <Text style={[styles.statValue, styles.statValueGreen]}>{stats.present}</Text>
-              <Text style={styles.statLabel}>Geldi</Text>
-            </View>
-
-            <View style={[styles.statTile, styles.statTileRose]}>
-              <View style={[styles.statIconWrap, styles.statIconRose]}>
-                <UserX color={themed("#be123c", "#fda4af")} size={18} strokeWidth={2.4} />
-              </View>
-              <Text style={[styles.statValue, styles.statValueRose]}>{stats.absent}</Text>
-              <Text style={styles.statLabel}>Devamsız</Text>
-            </View>
-
-            <View style={[styles.statTile, styles.statTileIndigo]}>
-              <View style={[styles.statIconWrap, styles.statIconIndigo]}>
-                <Layers3 color={themed("#1e40af", "#9dbcff")} size={18} strokeWidth={2.4} />
-              </View>
-              <Text style={[styles.statValue, styles.statValueIndigo]}>{stats.sections}</Text>
-              <Text style={styles.statLabel}>Şube</Text>
-            </View>
-          </View>
-        </View>
-      </View>
+        />
+      }
+      layout="stack"
+      refreshing={refreshing}
+      subtitle="Günlük yoklama özeti"
+      title="Yoklama"
+      onRefresh={onRefresh}
+    >
+      {isToday(date) ? <PrincipalPendingAttendanceCard summary={summaryQ.data} /> : null}
 
       <View style={styles.dateRow}>
-        <Pressable onPress={() => setDate((current) => shiftDate(current, -1))} style={styles.dateNavBtn}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Önceki gün" onPress={() => setDate((current) => shiftDate(current, -1))} style={styles.dateNavBtn}>
           <ChevronLeft color={colors.primary} size={20} />
         </Pressable>
         <View style={styles.dateCenter}>
@@ -217,20 +153,34 @@ export function PrincipalAttendanceScreen() {
           <Text style={styles.dateLabel}>{formatDisplayDate(date)}</Text>
           {isToday(date) ? <View style={styles.todayBadge}><Text style={styles.todayBadgeText}>Bugün</Text></View> : null}
         </View>
-        <Pressable onPress={() => setDate((current) => shiftDate(current, 1))} style={styles.dateNavBtn}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Sonraki gün" onPress={() => setDate((current) => shiftDate(current, 1))} style={styles.dateNavBtn}>
           <ChevronRight color={colors.primary} size={20} />
         </Pressable>
       </View>
 
       {!isToday(date) ? (
-        <Pressable onPress={() => setDate(todayIso())} style={styles.todayJump}>
+        <Pressable accessibilityRole="button" onPress={() => setDate(todayIso())} style={styles.todayJump}>
           <Text style={styles.todayJumpText}>Bugüne dön</Text>
         </Pressable>
       ) : null}
 
+      <View style={styles.progressCard}>
+        <View style={styles.progressHead}>
+          <Text style={styles.progressTitle}>Yoklama durumu</Text>
+          <Text style={styles.progressPct}>%{stats.pct}</Text>
+        </View>
+        <View style={styles.statsProgressTrack}>
+          <View style={[styles.statsProgressFill, { width: `${stats.pct}%` }]} />
+        </View>
+        <Text style={styles.statsProgressCaption}>
+          {stats.recorded}/{stats.totalStudents} öğrenci işaretlendi
+        </Text>
+      </View>
+
       <View style={styles.searchWrap}>
         <Search color={colors.textMuted} size={18} />
         <TextInput
+          accessibilityLabel="Sınıf veya şube ara"
           onChangeText={setSearch}
           placeholder="Sınıf veya şube ara..."
           placeholderTextColor={colors.textMuted}
@@ -242,13 +192,15 @@ export function PrincipalAttendanceScreen() {
       {reportQ.isError ? <ErrorState message={reportQ.error.message} onRetry={onRefresh} /> : null}
       {rosterQ.isError ? <ErrorState message={rosterQ.error.message} onRetry={onRefresh} /> : null}
 
-      <Text style={styles.sectionHeading}>Şube listesi</Text>
+      <Text accessibilityRole="header" style={styles.sectionHeading}>Şube listesi</Text>
 
       {sectionRows.map(({ section, className, total, recorded, absent, pct }) => {
         const tone = getClassTone(className);
         return (
           <Pressable
+            accessibilityRole="button"
             key={section.id}
+            accessibilityLabel={`${className} ${section.name} şubesi, ${recorded}/${total} işaretlendi, ${absent} devamsız`}
             onPress={() =>
               router.push({
                 pathname: "/(app)/principal/attendance/[classId]",
@@ -280,155 +232,29 @@ export function PrincipalAttendanceScreen() {
           <Text style={styles.emptyText}>Arama kriterlerinizi değiştirin veya sınıf kayıtlarını kontrol edin.</Text>
         </View>
       ) : null}
-    </Screen>
+    </PageSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  statsShell: { marginBottom: 14 },
-  statsCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 24,
+  progressCard: {
+    gap: 8,
+    padding: 14,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 18,
-    overflow: "hidden"
+    backgroundColor: colors.surface
   },
-  statsBlob: {
-    position: "absolute",
-    borderRadius: 999
-  },
-  statsBlobMint: {
-    width: 120,
-    height: 120,
-    top: -36,
-    right: -24,
-    backgroundColor: "rgba(34,197,94,0.10)"
-  },
-  statsBlobRose: {
-    width: 88,
-    height: 88,
-    bottom: -18,
-    left: -16,
-    backgroundColor: "rgba(244,63,94,0.10)"
-  },
-  statsBlobSky: {
-    width: 64,
-    height: 64,
-    top: 72,
-    right: 48,
-    backgroundColor: "rgba(29, 78, 216,0.08)"
-  },
-  statsHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    marginBottom: 14
-  },
-  statsHeaderCopy: { flex: 1, gap: 2 },
-  statsEyebrow: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: colors.accent,
-    letterSpacing: 0.6,
-    textTransform: "uppercase"
-  },
-  statsTitle: { fontSize: 20, fontWeight: "600", color: colors.text },
-  statsRingWrap: {
-    width: 72,
-    height: 72,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  statsRingTrack: {
-    position: "absolute",
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    borderWidth: 6,
-    borderColor: themed("#e3e7ef", "#283349")
-  },
-  statsRingArc: {
-    position: "absolute",
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    borderWidth: 6,
-    transform: [{ rotate: "-45deg" }]
-  },
-  statsRingCore: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    backgroundColor: themed("#f0fdf4", "rgba(16, 185, 129, 0.14)"),
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  statsRingValue: { fontSize: 16, fontWeight: "600", color: themed("#15803d", "#86efac") },
-  statsRingLabel: { fontSize: 9, fontWeight: "600", color: "#16a34a", marginTop: -1 },
-  statsProgressTrack: {
-    height: 8,
-    borderRadius: 999,
-    backgroundColor: themed("#e7efff", "#1c2a4a"),
-    overflow: "hidden",
-    marginBottom: 6
-  },
-  statsProgressFill: {
-    height: "100%",
-    borderRadius: 999,
-    backgroundColor: "#22c55e"
-  },
-  statsProgressCaption: {
-    fontSize: 12,
-    color: colors.textMuted,
-    marginBottom: 14
-  },
-  statsGrid: {
-    flexDirection: "row",
-    gap: 10
-  },
-  statTile: {
-    flex: 1,
-    borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 10,
-    alignItems: "center",
-    gap: 4,
-    borderWidth: 1
-  },
-  statTileGreen: {
-    backgroundColor: themed("#f0fdf4", "rgba(16, 185, 129, 0.14)"),
-    borderColor: themed("#bbf7d0", "rgba(16, 185, 129, 0.4)")
-  },
-  statTileRose: {
-    backgroundColor: themed("#fff1f2", "rgba(239, 68, 68, 0.14)"),
-    borderColor: themed("#fecdd3", "rgba(239, 68, 68, 0.4)")
-  },
-  statTileIndigo: {
-    backgroundColor: themed("#e7efff", "#1c2a4a"),
-    borderColor: themed("#bfd3ff", "#1e40af")
-  },
-  statIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  statIconGreen: { backgroundColor: themed("#dcfce7", "rgba(16, 185, 129, 0.14)") },
-  statIconRose: { backgroundColor: themed("#ffe4e6", "rgba(239, 68, 68, 0.14)") },
-  statIconIndigo: { backgroundColor: themed("#d6e3ff", "#24365e") },
-  statValue: { fontSize: 22, fontWeight: "600" },
-  statValueGreen: { color: themed("#15803d", "#86efac") },
-  statValueRose: { color: themed("#be123c", "#fda4af") },
-  statValueIndigo: { color: themed("#1e40af", "#9dbcff") },
-  statLabel: { fontSize: 11, fontWeight: "600", color: colors.textMuted },
+  progressHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  progressTitle: { flex: 1, fontSize: 15, fontWeight: "600", color: colors.text },
+  progressPct: { fontSize: 15, fontWeight: "700", color: colors.success },
+  statsProgressTrack: { height: 8, borderRadius: radius.pill, backgroundColor: colors.border, overflow: "hidden" },
+  statsProgressFill: { height: "100%", borderRadius: radius.pill, backgroundColor: colors.success },
+  statsProgressCaption: { fontSize: 12.5, color: colors.textMuted },
   dateRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    marginBottom: 10
+    gap: 8
   },
   dateNavBtn: {
     width: 40,
@@ -461,7 +287,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3
   },
   todayBadgeText: { fontSize: 10, fontWeight: "600", color: colors.accent },
-  todayJump: { alignSelf: "flex-start", marginBottom: 10 },
+  todayJump: { alignSelf: "flex-start", minHeight: 40, justifyContent: "center", paddingHorizontal: 4 },
   todayJumpText: { color: colors.accent, fontWeight: "600", fontSize: 13 },
   searchWrap: {
     flexDirection: "row",
@@ -472,11 +298,17 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: 14,
     paddingHorizontal: 14,
-    minHeight: 46,
-    marginBottom: 14
+    minHeight: 46
   },
   searchInput: { flex: 1, fontSize: 15, color: colors.text, paddingVertical: 10 },
-  sectionHeading: { fontSize: 13, fontWeight: "600", color: colors.textMuted, marginBottom: 10 },
+  sectionHeading: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: colors.textMuted,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    paddingHorizontal: 4
+  },
   sectionCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -484,9 +316,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 16,
-    padding: 14,
-    marginBottom: 10
+    borderRadius: radius.lg,
+    padding: 14
   },
   sectionCardPressed: { opacity: 0.92 },
   sectionBadge: {
@@ -511,7 +342,11 @@ const styles = StyleSheet.create({
   emptyWrap: {
     alignItems: "center",
     paddingVertical: 28,
-    paddingHorizontal: 16
+    paddingHorizontal: 16,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface
   },
   emptyTitle: { fontSize: 16, fontWeight: "600", color: colors.text },
   emptyText: { fontSize: 13, color: colors.textMuted, textAlign: "center", marginTop: 6, lineHeight: 18 }

@@ -33,7 +33,9 @@ const assessmentTypeLabels: Record<AcademicAssessmentType, string> = {
   exam: "Sınav",
   quiz: "Quiz",
   homework: "Ödev",
-  project: "Proje"
+  project: "Proje",
+  performance: "Performans ödevi",
+  behavior: "Sınıf içi davranış"
 };
 
 type ResultDraft = Record<string, { score: string; note: string }>;

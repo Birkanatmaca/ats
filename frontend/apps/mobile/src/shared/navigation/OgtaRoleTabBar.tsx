@@ -79,8 +79,7 @@ function barPath(w: number, h: number, cx: number) {
   ].join(" ");
 }
 const OPTION_SIZE = 58;
-const OPTION_WIDTH = 84;
-const FAN_RADIUS = 122;
+const OPTION_WIDTH = 88;
 const MUTED = themed("#8791a8", "#7e89a3");
 
 type Props = {
@@ -242,11 +241,24 @@ function HubButton({
   );
 }
 
-/** Kısayollar merkezin üstünde bir yay üzerine, soldan sağa açılır. */
-function fanAngles(count: number) {
-  if (count === 1) return [90];
-  if (count === 2) return [125, 55];
-  return Array.from({ length: count }, (_, i) => 150 - (120 * i) / (count - 1));
+/**
+ * Kısayolların yay üzerindeki yeri: açılar (derece, 90 = tam üst), yatay ve dikey yarıçap.
+ * Sayı azken yay dar tutulur ki kısayollar dağınık durmasın; beşte yay yukarı doğru uzar
+ * (dikey yarıçap büyür), böylece her etiket alttaki komşu düğmenin üstünde biter.
+ */
+function fanLayout(count: number): { angles: number[]; rx: number; ry: number } {
+  switch (count) {
+    case 1:
+      return { angles: [90], rx: 108, ry: 108 };
+    case 2:
+      return { angles: [113, 67], rx: 112, ry: 112 };
+    case 3:
+      return { angles: [135, 90, 45], rx: 114, ry: 118 };
+    case 4:
+      return { angles: [152, 112, 68, 28], rx: 122, ry: 158 };
+    default:
+      return { angles: Array.from({ length: count }, (_, i) => 156 - (132 * i) / (count - 1)), rx: 142, ry: 186 };
+  }
 }
 
 function HubFan({
@@ -262,16 +274,14 @@ function HubFan({
   progress: Animated.Value;
   onSelect: (item: HubItem) => void;
 }) {
-  const angles = fanAngles(items.length);
-  // Beş kısayolda etiketler birbirine girmesin diye yay genişler.
-  const reach = items.length > 4 ? FAN_RADIUS * 1.3 : FAN_RADIUS;
+  const { angles, rx, ry } = fanLayout(items.length);
 
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
       {items.map((item, i) => {
         const angle = (angles[i] * Math.PI) / 180;
-        const dx = reach * Math.cos(angle);
-        const dy = -reach * Math.sin(angle);
+        const dx = rx * Math.cos(angle);
+        const dy = -ry * Math.sin(angle);
         // Sonraki kısayol biraz geç başlar; yay soldan sağa açılır.
         const start = i * 0.08;
         const along = (from: number, to: number) =>
@@ -307,9 +317,11 @@ function HubFan({
                   <Icon color={colors.primary} size={25} strokeWidth={2.1} />
                 )}
               </View>
-              <Text numberOfLines={1} style={styles.optionLabel}>
-                {item.label}
-              </Text>
+              <View style={styles.optionTag}>
+                <Text adjustsFontSizeToFit minimumFontScale={0.85} numberOfLines={1} style={styles.optionLabel}>
+                  {item.label}
+                </Text>
+              </View>
             </Pressable>
           </Animated.View>
         );
@@ -590,5 +602,7 @@ const styles = StyleSheet.create({
   },
   optionAssistant: { backgroundColor: "#172554", borderColor: "#8db1ff" },
   optionSelected: { backgroundColor: "#e7efff" },
-  optionLabel: { color: "#ffffff", fontSize: 12, fontWeight: "700" }
+  // Yazı koyu zemine değil kendi beyaz etiketine yazılır; arkadaki sayfa ne olursa olsun okunur.
+  optionTag: { maxWidth: OPTION_WIDTH, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: "#ffffff" },
+  optionLabel: { color: "#111a33", fontSize: 12, lineHeight: 16, fontWeight: "700" }
 });

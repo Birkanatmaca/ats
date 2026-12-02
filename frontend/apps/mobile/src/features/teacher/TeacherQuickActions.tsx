@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { Bell, BookOpen, CalendarDays, ClipboardCheck, Megaphone, NotebookPen, type LucideIcon } from "lucide-react-native";
+import { Award, BookOpen, BookOpenCheck, CalendarDays, ClipboardCheck, NotebookPen, type LucideIcon } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { accents, colors, type AccentName } from "@/shared/theme/colors";
 
@@ -11,8 +11,8 @@ type QuickAction = {
     | "/(app)/teacher/(tabs)/lessons"
     | "/(app)/teacher/(tabs)/observations"
     | "/(app)/teacher/(tabs)/homework"
-    | "/(app)/teacher/(tabs)/announcements"
-    | "/(app)/teacher/notifications";
+    | "/(app)/teacher/(tabs)/grades"
+    | "/(app)/teacher/(tabs)/life";
   icon: LucideIcon;
   accent: AccentName;
 };
@@ -22,8 +22,8 @@ const actions: QuickAction[] = [
   { key: "homework", label: "Ödevler", route: "/(app)/teacher/(tabs)/homework", icon: NotebookPen, accent: "amber" },
   { key: "observations", label: "Gözlemler", route: "/(app)/teacher/(tabs)/observations", icon: BookOpen, accent: "violet" },
   { key: "lessons", label: "Derslerim", route: "/(app)/teacher/(tabs)/lessons", icon: CalendarDays, accent: "blue" },
-  { key: "announcements", label: "Duyurular", route: "/(app)/teacher/(tabs)/announcements", icon: Megaphone, accent: "orange" },
-  { key: "notifications", label: "Bildirimler", route: "/(app)/teacher/notifications", icon: Bell, accent: "pink" }
+  { key: "grades", label: "Not girişi", route: "/(app)/teacher/(tabs)/grades", icon: Award, accent: "orange" },
+  { key: "life", label: "Etüt & kulüp", route: "/(app)/teacher/(tabs)/life", icon: BookOpenCheck, accent: "pink" }
 ];
 
 /** Sık kullanılan sayfalar: üçlü ızgarada, ikonu üstte adı altta sade kutular. */

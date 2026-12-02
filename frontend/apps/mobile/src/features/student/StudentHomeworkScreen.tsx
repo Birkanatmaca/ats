@@ -4,16 +4,15 @@ import { StyleSheet, View } from "react-native";
 import { HomeworkCard } from "@/features/homework/HomeworkCard";
 import { HomeworkSegmentedFilter } from "@/features/homework/HomeworkSegmentedFilter";
 import { countBySegment, itemsForSegment, type HomeworkSegment } from "@/features/homework/homeworkUtils";
-import { StudentHero, StudentHeroStat } from "@/features/student/StudentHero";
 import { StudentHomeworkSheet } from "@/features/student/StudentHomeworkSheet";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
-import { colors, roleColors } from "@/shared/theme/colors";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
-import { CONTENT_MAX_WIDTH, useResponsiveLayout } from "@/shared/ui/useResponsiveLayout";
+import { PageSheet } from "@/shared/ui/PageSheet";
+import { SheetStats } from "@/shared/ui/SheetStats";
+import { useResponsiveLayout } from "@/shared/ui/useResponsiveLayout";
 
 const EMPTY: Record<HomeworkSegment, { title: string; message: string }> = {
   todo: { title: "Yapılacak ödev yok", message: "Yeni ödev verildiğinde burada görünecek." },
@@ -34,27 +33,27 @@ export function StudentHomeworkScreen() {
   const openItem = items.find((item) => item.assignment.id === openId) ?? null;
 
   return (
-    <Screen
-      contentMaxWidth={CONTENT_MAX_WIDTH}
+    <PageSheet
+      header={
+        <SheetStats
+          items={[
+            { label: "Yapılacak", value: counts.todo, alert: overdue > 0 },
+            { label: "Teslim edildi", value: counts.submitted },
+            { label: "Notlandı", value: counts.graded }
+          ]}
+        />
+      }
       refreshing={query.isRefetching}
-      topInsetExtra={6}
+      subtitle={
+        counts.todo === 0
+          ? "Bekleyen ödevin yok, harika!"
+          : overdue > 0
+            ? `${overdue} ödevin teslim tarihi geçti`
+            : `${counts.todo} ödev seni bekliyor`
+      }
+      title="Ödevlerim"
       onRefresh={() => void query.refetch()}
     >
-      <StudentHero
-        subtitle={
-          counts.todo === 0
-            ? "Bekleyen ödevin yok, harika!"
-            : overdue > 0
-              ? `${overdue} ödevin teslim tarihi geçti`
-              : `${counts.todo} ödev seni bekliyor`
-        }
-        title="Ödevlerim"
-      >
-        <StudentHeroStat label="yapılacak" tone={overdue > 0 ? colors.danger : undefined} value={String(counts.todo)} />
-        <StudentHeroStat label="teslim edildi" value={String(counts.submitted)} />
-        <StudentHeroStat label="notlandı" tone={colors.success} value={String(counts.graded)} />
-      </StudentHero>
-
       <HomeworkSegmentedFilter counts={counts} value={segment} onChange={setSegment} />
 
       {query.isLoading ? <LoadingBlock /> : null}
@@ -75,7 +74,7 @@ export function StudentHomeworkScreen() {
       </View>
 
       <StudentHomeworkSheet item={openItem} onClose={() => setOpenId(null)} />
-    </Screen>
+    </PageSheet>
   );
 }
 

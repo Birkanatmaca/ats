@@ -2,14 +2,13 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { ChevronRight, DoorOpen, Search, Users } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { getClassTone, sortSections } from "@/features/principal/classUtils";
+import { sortSections } from "@/features/principal/classUtils";
 import { usePrincipalRoster } from "@/features/principal/usePrincipalRoster";
-import { colors } from "@/shared/theme/colors";
-import { DetailBackBar } from "@/shared/ui/DetailBackBar";
+import { colors, radius } from "@/shared/theme/colors";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
-import { platformShadow } from "@/shared/ui/platformShadow";
+import { PageSheet } from "@/shared/ui/PageSheet";
+import { SheetStats } from "@/shared/ui/SheetStats";
 import { themed } from "@/shared/theme/dynamic";
 
 export function PrincipalClassDetailScreen() {
@@ -22,8 +21,6 @@ export function PrincipalClassDetailScreen() {
     () => (query.data?.classes ?? []).find((item) => item.id === classId) ?? null,
     [query.data?.classes, classId]
   );
-
-  const tone = getClassTone(schoolClass?.name ?? "");
 
   const sections = useMemo(() => {
     const q = search.trim().toLocaleLowerCase("tr-TR");
@@ -53,252 +50,210 @@ export function PrincipalClassDetailScreen() {
 
   if (!schoolClass && !query.isLoading) {
     return (
-      <Screen layout="stack">
-        <DetailBackBar label="Sınıflar" />
+      <PageSheet layout="stack" title="Sınıf">
         <ErrorState message="Sınıf kaydı bulunamadı." onRetry={() => router.back()} />
-      </Screen>
+      </PageSheet>
     );
   }
 
   return (
-    <Screen layout="stack" refreshing={query.isRefetching} onRefresh={() => void query.refetch()}>
-      <DetailBackBar label="Sınıflar" />
-
+    <PageSheet
+      header={
+        schoolClass ? (
+          <SheetStats
+            items={[
+              { label: "Şube", value: sections.length },
+              { label: "Öğrenci", value: classStudentCount }
+            ]}
+          />
+        ) : undefined
+      }
+      layout="stack"
+      refreshing={query.isRefetching}
+      subtitle="Şube listesi ve öğrenci dağılımı"
+      title={schoolClass?.name ?? "Sınıf"}
+      onRefresh={() => void query.refetch()}
+    >
       {query.isLoading ? <LoadingBlock /> : null}
       {query.isError ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} /> : null}
 
       {!query.isLoading && !query.isError && schoolClass ? (
         <>
-            <View
-              style={[
-                styles.hero,
-                { backgroundColor: tone.bg, borderColor: tone.badge },
-                platformShadow("0 10px 24px rgba(29, 78, 216,0.08)", {
-                  shadowColor: colors.primary,
-                  shadowOffset: { width: 0, height: 6 },
-                  shadowOpacity: 0.08,
-                  shadowRadius: 14,
-                  elevation: 4
-                })
-              ]}
-            >
-              <View style={[styles.heroBadge, { backgroundColor: tone.badge }]}>
-                <Text style={[styles.heroBadgeText, { color: tone.color }]}>{tone.label}</Text>
-              </View>
-              <View style={styles.heroCopy}>
-                <Text style={styles.heroTitle}>{schoolClass.name}</Text>
-                <Text style={styles.heroSubtitle}>Şube listesi ve öğrenci dağılımı</Text>
-              </View>
-              <View style={styles.heroStats}>
-                <View style={styles.heroStat}>
-                  <Text style={[styles.heroStatValue, { color: tone.color }]}>{sections.length}</Text>
-                  <Text style={styles.heroStatLabel}>şube</Text>
-                </View>
-                <View style={styles.heroStatDivider} />
-                <View style={styles.heroStat}>
-                  <Text style={[styles.heroStatValue, { color: tone.color }]}>{classStudentCount}</Text>
-                  <Text style={styles.heroStatLabel}>öğrenci</Text>
-                </View>
-              </View>
+          <View style={styles.searchWrap}>
+            <Search color={colors.textMuted} size={18} strokeWidth={2} />
+            <TextInput
+              accessibilityLabel="Şube veya danışman ara"
+              onChangeText={setSearch}
+              placeholder="Şube veya danışman ara..."
+              placeholderTextColor={colors.textMuted}
+              style={styles.searchInput}
+              value={search}
+            />
+          </View>
+
+          {unassignedCount > 0 ? (
+            <View style={styles.notice}>
+              <Text style={styles.noticeText}>{unassignedCount} öğrenci henüz şubeye atanmamış.</Text>
             </View>
+          ) : null}
 
-            <View style={styles.searchWrap}>
-              <Search color={colors.textMuted} size={18} strokeWidth={2} />
-              <TextInput
-                onChangeText={setSearch}
-                placeholder="Şube veya danışman ara..."
-                placeholderTextColor={colors.textMuted}
-                style={styles.searchInput}
-                value={search}
-              />
+          <View style={styles.sectionHead}>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>
+              Şubeler
+            </Text>
+            <Text style={styles.sectionMeta}>{sections.length} kayıt</Text>
+          </View>
+
+          {sections.length === 0 ? (
+            <View style={styles.emptyCard}>
+              <View style={styles.emptyIcon}>
+                <DoorOpen color={colors.accent} size={22} strokeWidth={2} />
+              </View>
+              <Text style={styles.emptyTitle}>Henüz şube yok</Text>
+              <Text style={styles.emptyHint}>Bu sınıfa bağlı şube tanımlandığında burada listelenir.</Text>
             </View>
+          ) : (
+            sections.map((section) => {
+              const studentCount = studentCountBySection.get(section.id) ?? 0;
+              const fillRate = section.capacity > 0 ? Math.round((studentCount / section.capacity) * 100) : null;
 
-            {unassignedCount > 0 ? (
-              <View style={styles.notice}>
-                <Text style={styles.noticeText}>{unassignedCount} öğrenci henüz şubeye atanmamış.</Text>
-              </View>
-            ) : null}
-
-            <View style={styles.listCard}>
-              <View style={styles.listHeader}>
-                <Text style={styles.listTitle}>Şubeler</Text>
-                <Text style={styles.listSubtitle}>{sections.length} kayıt</Text>
-              </View>
-
-              {sections.length === 0 ? (
-                <View style={styles.emptyWrap}>
-                  <View style={styles.emptyIcon}>
-                    <DoorOpen color={colors.accent} size={22} strokeWidth={2} />
+              return (
+                <Pressable
+                  key={section.id}
+                  accessibilityLabel={`${section.name} şubesi, ${studentCount} öğrenci`}
+                  accessibilityRole="button"
+                  onPress={() => router.push(`/(app)/principal/classes/${classId}/${section.id}`)}
+                  style={({ pressed }) => [styles.sectionRow, pressed && styles.pressed]}
+                >
+                  <View style={styles.sectionIconWrap}>
+                    <DoorOpen color={colors.accent} size={18} strokeWidth={2.2} />
                   </View>
-                  <Text style={styles.emptyTitle}>Henüz şube yok</Text>
-                  <Text style={styles.emptyHint}>Bu sınıfa bağlı şube tanımlandığında burada listelenir.</Text>
-                </View>
-              ) : (
-                <View style={styles.rows}>
-                  {sections.map((section) => {
-                    const studentCount = studentCountBySection.get(section.id) ?? 0;
-                    const fillRate = section.capacity > 0 ? Math.round((studentCount / section.capacity) * 100) : null;
 
-                    return (
-                      <Pressable
-                        key={section.id}
-                        onPress={() => router.push(`/(app)/principal/classes/${classId}/${section.id}`)}
-                        style={({ pressed }) => [styles.sectionRow, pressed && styles.sectionRowPressed]}
-                      >
-                        <View style={styles.sectionIconWrap}>
-                          <DoorOpen color={colors.accent} size={18} strokeWidth={2.2} />
+                  <View style={styles.sectionMain}>
+                    <Text style={styles.sectionName}>{section.name} şubesi</Text>
+                    <Text numberOfLines={1} style={styles.sectionAdvisor}>
+                      {section.advisor ? `Danışman: ${section.advisor}` : "Danışman atanmadı"}
+                    </Text>
+                    <View style={styles.sectionMetaRow}>
+                      <View style={styles.metaChip}>
+                        <Users color={colors.textMuted} size={12} strokeWidth={2.2} />
+                        <Text style={styles.metaChipText}>
+                          {studentCount}
+                          {section.capacity > 0 ? ` / ${section.capacity}` : ""} öğrenci
+                        </Text>
+                      </View>
+                      {fillRate !== null ? (
+                        <View style={[styles.fillBadge, fillRate >= 90 && styles.fillBadgeWarn]}>
+                          <Text style={[styles.fillBadgeText, fillRate >= 90 && styles.fillBadgeTextWarn]}>%{fillRate}</Text>
                         </View>
+                      ) : null}
+                    </View>
+                  </View>
 
-                        <View style={styles.sectionMain}>
-                          <Text style={styles.sectionName}>{section.name} şubesi</Text>
-                          <Text numberOfLines={1} style={styles.sectionAdvisor}>
-                            {section.advisor ? `Danışman: ${section.advisor}` : "Danışman atanmadı"}
-                          </Text>
-                          <View style={styles.sectionMetaRow}>
-                            <View style={styles.metaChip}>
-                              <Users color={colors.textMuted} size={12} strokeWidth={2.2} />
-                              <Text style={styles.metaChipText}>
-                                {studentCount}
-                                {section.capacity > 0 ? ` / ${section.capacity}` : ""} öğrenci
-                              </Text>
-                            </View>
-                            {fillRate !== null ? (
-                              <View style={[styles.fillBadge, fillRate >= 90 && styles.fillBadgeWarn]}>
-                                <Text style={[styles.fillBadgeText, fillRate >= 90 && styles.fillBadgeTextWarn]}>%{fillRate}</Text>
-                              </View>
-                            ) : null}
-                          </View>
-                        </View>
-
-                        <ChevronRight color={colors.accent} size={18} strokeWidth={2.4} />
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              )}
-            </View>
-          </>
-        ) : null}
-    </Screen>
+                  <ChevronRight color={colors.textMuted} size={18} strokeWidth={2.1} />
+                </Pressable>
+              );
+            })
+          )}
+        </>
+      ) : null}
+    </PageSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 16,
-    gap: 14
-  },
-  heroBadge: {
-    alignSelf: "flex-start",
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 6
-  },
-  heroBadgeText: { fontSize: 14, fontWeight: "600" },
-  heroCopy: { gap: 4 },
-  heroTitle: { fontSize: 22, fontWeight: "600", color: colors.text, letterSpacing: -0.3 },
-  heroSubtitle: { fontSize: 13, color: colors.textMuted, fontWeight: "400" },
-  heroStats: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.72)",
-    borderRadius: 14,
-    paddingVertical: 10,
-    paddingHorizontal: 12
-  },
-  heroStat: { flex: 1, alignItems: "center", gap: 2 },
-  heroStatDivider: { width: 1, height: 28, backgroundColor: colors.border },
-  heroStatValue: { fontSize: 20, fontWeight: "600" },
-  heroStatLabel: { fontSize: 11, color: colors.textMuted, fontWeight: "500" },
+  pressed: { opacity: 0.8 },
   searchWrap: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
     backgroundColor: colors.surface,
-    borderRadius: 14,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     paddingHorizontal: 12,
     minHeight: 48
   },
   searchInput: { flex: 1, fontSize: 15, color: colors.text, paddingVertical: 10 },
-  notice: {
-    backgroundColor: colors.accentLight,
-    borderRadius: 12,
+  sectionHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingHorizontal: 4,
+    marginTop: 8
+  },
+  sectionTitle: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: colors.textMuted,
+    textTransform: "uppercase",
+    letterSpacing: 0.5
+  },
+  sectionMeta: { fontSize: 12.5, color: colors.textMuted },
+  emptyCard: {
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 28,
+    paddingHorizontal: 24,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: 12,
-    paddingVertical: 10
+    backgroundColor: colors.surface
   },
-  noticeText: { fontSize: 12, color: colors.primaryLight, fontWeight: "500" },
-  listCard: {
-    backgroundColor: colors.surface,
+  emptyIcon: {
+    width: 52,
+    height: 52,
     borderRadius: 18,
+    backgroundColor: colors.primarySoft,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4
+  },
+  emptyTitle: { fontSize: 16, fontWeight: "600", color: colors.text, textAlign: "center" },
+  emptyHint: { fontSize: 13.5, color: colors.textMuted, textAlign: "center", lineHeight: 19 },
+  notice: {
+    backgroundColor: colors.primarySoft,
+    borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
-    overflow: "hidden"
+    borderColor: colors.primaryBorder,
+    paddingHorizontal: 14,
+    paddingVertical: 12
   },
-  listHeader: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    backgroundColor: colors.background,
-    gap: 3
-  },
-  listTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
-  listSubtitle: { fontSize: 12, color: colors.textMuted, fontWeight: "400" },
-  rows: { padding: 10, gap: 8 },
+  noticeText: { fontSize: 13, color: colors.primaryText, fontWeight: "500" },
   sectionRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: colors.background,
-    borderRadius: 16,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: 12,
-    paddingVertical: 12
+    padding: 12
   },
-  sectionRowPressed: { opacity: 0.9, backgroundColor: colors.accentLight },
   sectionIconWrap: {
     width: 42,
     height: 42,
     borderRadius: 14,
-    backgroundColor: colors.accentLight,
+    backgroundColor: colors.primarySoft,
     alignItems: "center",
     justifyContent: "center"
   },
   sectionMain: { flex: 1, gap: 4, minWidth: 0 },
   sectionName: { fontSize: 15, fontWeight: "600", color: colors.text },
-  sectionAdvisor: { fontSize: 12, color: colors.textMuted, fontWeight: "400" },
+  sectionAdvisor: { fontSize: 12.5, color: colors.textMuted },
   sectionMetaRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 2 },
   metaChip: { flexDirection: "row", alignItems: "center", gap: 4 },
-  metaChipText: { fontSize: 12, color: colors.textMuted, fontWeight: "500" },
+  metaChipText: { fontSize: 12.5, color: colors.textMuted, fontWeight: "500" },
   fillBadge: {
-    borderRadius: 999,
+    borderRadius: radius.pill,
     paddingHorizontal: 8,
     paddingVertical: 3,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceAlt,
     borderWidth: 1,
     borderColor: colors.border
   },
-  fillBadgeWarn: { backgroundColor: themed("#fff7ed", "rgba(245, 158, 11, 0.14)"), borderColor: themed("#fed7aa", "rgba(245, 158, 11, 0.4)") },
+  fillBadgeWarn: { backgroundColor: colors.warningSoft, borderColor: themed("#fed7aa", "rgba(245, 158, 11, 0.4)") },
   fillBadgeText: { fontSize: 11, fontWeight: "600", color: colors.accent },
-  fillBadgeTextWarn: { color: colors.warning },
-  emptyWrap: { alignItems: "center", paddingHorizontal: 24, paddingVertical: 28, gap: 8 },
-  emptyIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 18,
-    backgroundColor: colors.accentLight,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 4
-  },
-  emptyTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
-  emptyHint: { fontSize: 13, color: colors.textMuted, textAlign: "center", lineHeight: 18 }
+  fillBadgeTextWarn: { color: colors.warning }
 });

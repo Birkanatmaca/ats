@@ -1,6 +1,5 @@
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { LinearGradient } from "expo-linear-gradient";
-import { StatusBar } from "expo-status-bar";
 import { useRef, useState, type ReactNode } from "react";
 import { useRouter } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
@@ -8,6 +7,7 @@ import { Animated, Platform, Pressable, RefreshControl, StyleSheet, Text, View, 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { tabBarClearance } from "@/shared/navigation/tabBarMetrics";
 import { colors } from "@/shared/theme/colors";
+import { useScreenStatusBar } from "@/shared/ui/statusBar";
 import { CONTENT_MAX_WIDTH, useResponsiveLayout } from "@/shared/ui/useResponsiveLayout";
 
 /** Klavye açılınca odaklı alanı görünür tutan, Animated ile sürülebilen kaydırma alanı. */
@@ -61,6 +61,8 @@ export function PageSheet({
   const { height: windowHeight } = useWindowDimensions();
   const { isTablet, gutter } = useResponsiveLayout();
   const palette = TONES[tone];
+  // Renkli başlık satırı hep yukarıda durur; simgeler beyaz kalır.
+  useScreenStatusBar("brand");
   const [barHeight, setBarHeight] = useState(insets.top + 78);
   const [extraHeight, setExtraHeight] = useState(0);
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -87,7 +89,6 @@ export function PageSheet({
 
   return (
     <View style={[styles.root, { backgroundColor: palette[2] }]}>
-      <StatusBar style="light" />
       {gradient}
 
       <AnimatedKeyboardScroll

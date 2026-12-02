@@ -1,16 +1,21 @@
-import { Text } from "react-native";
-import { ChildSelector } from "@/features/guardian/ChildSelector";
 import { useGuardian } from "@/features/guardian/GuardianContext";
+import { GuardianPage } from "@/features/guardian/GuardianPage";
 import { GuardianServiceCard } from "@/features/guardian/GuardianServiceCard";
-import { Screen } from "@/shared/ui/Screen";
+import { useSuspendedModules } from "@/shared/modules/suspendedModules";
+import { EmptyState } from "@/shared/ui/EmptyState";
 
 export function GuardianServiceScreen() {
-    const { selectedChild, children } = useGuardian();
+  const { selectedChild } = useGuardian();
+  const suspended = useSuspendedModules();
 
-    return (
-        <Screen title="Servis" subtitle={selectedChild?.fullName}>
-            <ChildSelector />
-            {selectedChild ? <GuardianServiceCard studentId={selectedChild.id} /> : <Text>Öğrenci seçin ({children.length} kayıt).</Text>}
-        </Screen>
-    );
+  return (
+    <GuardianPage title="Servis">
+      {suspended.transport ? (
+        // Menüde gizlenir; bildirimden ya da eski bir bağlantıdan gelinirse sayfa boş kalmasın.
+        <EmptyState message="Okulunuz için servis takibi şu an kullanılamıyor." title="Servis bölümü kapalı" />
+      ) : selectedChild ? (
+        <GuardianServiceCard studentId={selectedChild.id} />
+      ) : null}
+    </GuardianPage>
+  );
 }

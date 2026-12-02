@@ -1,8 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { GuardianHero } from "@/features/guardian/GuardianHero";
-import { StudentHeroStat } from "@/features/student/StudentHero";
+import { GuardianPage } from "@/features/guardian/GuardianPage";
 import { useResponsiveLayout } from "@/shared/ui/useResponsiveLayout";
 import { useGuardian } from "@/features/guardian/GuardianContext";
 import { HomeworkCard } from "@/features/homework/HomeworkCard";
@@ -13,12 +12,12 @@ import { countBySegment, itemsForSegment, type HomeworkSegment } from "@/feature
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import type { StudentHomeworkItem } from "@/shared/api/types";
-import { colors, radius, roleColors } from "@/shared/theme/colors";
+import { colors, radius } from "@/shared/theme/colors";
 import { BottomSheet } from "@/shared/ui/BottomSheet";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
+import { SheetStats } from "@/shared/ui/SheetStats";
 
 const EMPTY: Record<HomeworkSegment, string> = {
   todo: "Bekleyen ödev yok.",
@@ -43,21 +42,21 @@ export function GuardianHomeworkScreen() {
   const counts = countBySegment(items);
   const visible = itemsForSegment(items, segment);
 
-  if (!selectedChildId) {
-    return (
-      <Screen title="Ödevler">
-        <Text style={styles.muted}>Öğrenci seçin.</Text>
-      </Screen>
-    );
-  }
-
   return (
-    <Screen refreshing={query.isRefetching} topInsetExtra={6} onRefresh={() => void query.refetch()}>
-      <GuardianHero title="Ödevler">
-        <StudentHeroStat label="yapılacak" value={String(counts.todo)} />
-        <StudentHeroStat label="teslim edildi" value={String(counts.submitted)} />
-        <StudentHeroStat label="notlandı" value={String(counts.graded)} />
-      </GuardianHero>
+    <GuardianPage
+      header={
+        <SheetStats
+          items={[
+            { label: "Yapılacak", value: counts.todo, alert: items.some((item) => item.status === "overdue") },
+            { label: "Teslim edildi", value: counts.submitted },
+            { label: "Notlandı", value: counts.graded }
+          ]}
+        />
+      }
+      refreshing={query.isRefetching}
+      title="Ödevler"
+      onRefresh={() => void query.refetch()}
+    >
       <HomeworkSegmentedFilter counts={counts} value={segment} onChange={setSegment} />
 
       {query.isLoading ? <LoadingBlock /> : null}
@@ -106,12 +105,11 @@ export function GuardianHomeworkScreen() {
           ) : null}
         </ScrollView>
       </BottomSheet>
-    </Screen>
+    </GuardianPage>
   );
 }
 
 const styles = StyleSheet.create({
-  muted: { fontSize: 14, color: colors.textMuted },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12, alignItems: "flex-start" },
   full: { width: "100%" },
   sheetBody: { paddingHorizontal: 20, paddingBottom: 16, gap: 16 },

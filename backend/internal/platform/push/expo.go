@@ -46,6 +46,24 @@ type expoMessage struct {
 	Body  string            `json:"body"`
 	Data  map[string]string `json:"data,omitempty"`
 	Sound string            `json:"sound,omitempty"`
+	// ChannelID: Android bildirim kanalı. Mobil uygulama her kategori için aynı adla bir kanal açar;
+	// kullanıcı sesi ve önemi kanal bazında sistem ayarlarından yönetir. Bilinmeyen kanal "default"a düşer.
+	ChannelID string `json:"channelId,omitempty"`
+	// Priority "high": Android'de Doze modunda bile hemen teslim, iOS'ta apns-priority 10.
+	Priority string `json:"priority,omitempty"`
+}
+
+// androidChannels mobil uygulamadaki kanal kimlikleriyle (pushCategories.ts) aynı olmalıdır.
+var androidChannels = map[string]bool{
+	"attendance": true, "announcements": true, "support": true, "guidance": true,
+	"schedule": true, "transport": true, "billing": true,
+}
+
+func channelForData(data map[string]string) string {
+	if category := strings.TrimSpace(data["category"]); androidChannels[category] {
+		return category
+	}
+	return "default"
 }
 
 type expoTicket struct {
@@ -71,14 +89,17 @@ func (e *ExpoSender) Send(ctx context.Context, tokens []string, title, body stri
 		return nil, nil
 	}
 
+	channel := channelForData(data)
 	messages := make([]expoMessage, 0, len(valid))
 	for _, token := range valid {
 		messages = append(messages, expoMessage{
-			To:    token,
-			Title: title,
-			Body:  body,
-			Data:  data,
-			Sound: "default",
+			To:        token,
+			Title:     title,
+			Body:      body,
+			Data:      data,
+			Sound:     "default",
+			ChannelID: channel,
+			Priority:  "high",
 		})
 	}
 

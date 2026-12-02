@@ -9,6 +9,9 @@ const (
 	AssessmentQuiz     AssessmentType = "quiz"
 	AssessmentHomework AssessmentType = "homework"
 	AssessmentProject  AssessmentType = "project"
+	// Performans ödevi ve sınıf içi davranış (ders içi katılım) notu.
+	AssessmentPerformance AssessmentType = "performance"
+	AssessmentBehavior    AssessmentType = "behavior"
 )
 
 type OutcomeStatus string

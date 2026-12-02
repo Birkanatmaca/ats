@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/shared/auth/AuthContext";
 import { colors } from "@/shared/theme/colors";
+import { ScreenStatusBar } from "@/shared/ui/statusBar";
 
 export default function SuperAdminBlockedScreen() {
   const { signOut, session } = useAuth();
@@ -16,6 +17,7 @@ export default function SuperAdminBlockedScreen() {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
+      <ScreenStatusBar surface="content" />
       <Text style={styles.title}>Mobil panel kullanılamaz</Text>
       <Text style={styles.body}>
         Süper admin işlemleri yalnızca web panel üzerinden yapılır. Lütfen{" "}

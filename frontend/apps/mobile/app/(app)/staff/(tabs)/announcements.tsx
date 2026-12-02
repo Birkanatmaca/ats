@@ -1,5 +1,5 @@
 import { AnnouncementsScreen } from "@/features/shared/AnnouncementsScreen";
 
-export default function TeacherAnnouncements() {
+export default function StaffAnnouncements() {
   return <AnnouncementsScreen layout="tab" mode="user" />;
 }

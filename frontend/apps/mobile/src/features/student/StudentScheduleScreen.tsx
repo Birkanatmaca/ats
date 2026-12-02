@@ -1,13 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { WeekSchedule } from "@/features/shared/WeekSchedule";
-import { StudentHero } from "@/features/student/StudentHero";
+import { WeekSchedulePage } from "@/features/shared/WeekSchedulePage";
 import { useStudentProfile } from "@/features/student/useStudentProfile";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
-import { ErrorState } from "@/shared/ui/ErrorState";
-import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
 
 export function StudentScheduleScreen() {
   const profileQ = useStudentProfile();
@@ -15,18 +11,16 @@ export function StudentScheduleScreen() {
   const lessons = useMemo(() => query.data?.lessons ?? [], [query.data]);
 
   return (
-    <Screen refreshing={query.isRefetching} topInsetExtra={6} onRefresh={() => void query.refetch()}>
-      <StudentHero
-        subtitle={`${lessons.length} ders saati${profileQ.data ? ` · ${profileQ.data.className}` : ""}`}
-        title="Ders programım"
-      />
-      {query.isLoading ? <LoadingBlock /> : null}
-      {query.isError ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} /> : null}
-      <WeekSchedule
-        emptyMessage="Ders programın henüz yayınlanmadı."
-        lessons={lessons}
-        ready={!query.isLoading && !query.isError}
-      />
-    </Screen>
+    <WeekSchedulePage
+      emptyMessage="Ders programın henüz yayınlanmadı."
+      error={query.isError ? query.error.message : null}
+      lessons={lessons}
+      loading={query.isLoading}
+      refreshing={query.isRefetching}
+      subtitle={`${profileQ.data ? `${profileQ.data.className} · ` : ""}haftada ${lessons.length} ders`}
+      title="Ders programı"
+      onRefresh={() => void query.refetch()}
+      onRetry={() => void query.refetch()}
+    />
   );
 }

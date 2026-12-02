@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { tabBarClearance } from "@/shared/navigation/tabBarMetrics";
 import { CONTENT_MAX_WIDTH, useResponsiveLayout } from "@/shared/ui/useResponsiveLayout";
 import { colors } from "@/shared/theme/colors";
+import { useScreenStatusBar } from "@/shared/ui/statusBar";
 
 type ScreenProps = ViewProps & {
   title?: string;
@@ -32,6 +33,7 @@ export function Screen({
   ...rest
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
+  useScreenStatusBar("content");
   const { isTablet, gutter } = useResponsiveLayout();
   const bottomPadding =
     layout === "stack" || isTablet ? insets.bottom + (isTablet ? 28 : 20) : tabBarClearance(insets.bottom) + 8;

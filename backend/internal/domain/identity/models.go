@@ -14,8 +14,10 @@ const (
 	RoleGuidance    Role = "guidance"
 	RoleTeacher     Role = "teacher"
 	RoleDriver      Role = "driver"
-	RoleGuardian    Role = "guardian"
-	RoleStudent     Role = "student"
+	// RoleStaff: öğretmen dışındaki okul personeli (temizlik, yemekhane, güvenlik…).
+	RoleStaff    Role = "staff"
+	RoleGuardian Role = "guardian"
+	RoleStudent  Role = "student"
 )
 
 type Principal struct {
@@ -25,6 +27,9 @@ type Principal struct {
 	Name               string `json:"name"`
 	Email              string `json:"email,omitempty"`
 	MustChangePassword bool   `json:"mustChangePassword"`
+	// Delegated: istek, müdürün öğretmene devrettiği bir sayfa yetkisiyle müdür rolünde yürütülüyor.
+	// Token'da taşınmaz; her istekte DelegatedAccess ara katmanı belirler.
+	Delegated bool `json:"-"`
 }
 
 // LoginPortalAdmin, platform yönetimi giriş kapısıdır (web: /securityadmin).

@@ -6,7 +6,8 @@ export type Role =
   | "teacher"
   | "guardian"
   | "student"
-  | "driver";
+  | "driver"
+  | "staff";
 
 export type NotificationPreferences = {
   attendance: boolean;
@@ -462,6 +463,7 @@ export type SupportTicket = {
   status: string;
   priority: string;
   createdAt: string;
+  updatedAt?: string;
 };
 
 export type UserProfile = {
@@ -532,7 +534,7 @@ export type ScheduleChangeLog = {
   createdAt: string;
 };
 
-export type AcademicAssessmentType = "exam" | "quiz" | "homework" | "project";
+export type AcademicAssessmentType = "exam" | "quiz" | "homework" | "project" | "performance" | "behavior";
 
 export type AcademicAssessment = {
   id: string;
@@ -1381,3 +1383,75 @@ export type StudentProfile = {
   className: string;
   schoolNumber: string;
 };
+
+/** Müdürün yönettiği veli hesabı ve bağlı öğrencileri. */
+export type ManagedGuardianStudent = {
+  studentId: string;
+  studentName: string;
+  className: string;
+  schoolNumber: string;
+  relation: string;
+  isPrimary: boolean;
+};
+
+export type ManagedGuardian = {
+  id: string;
+  tenantId: string;
+  userId: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  phone: string;
+  status: "active" | "passive";
+  mustChangePassword: boolean;
+  students: ManagedGuardianStudent[] | null;
+  createdAt: string;
+};
+
+export type ProvisionGuardianResult = {
+  userId: string;
+  email: string;
+  temporaryPassword: string;
+  linkedStudents: number;
+};
+
+/** Müdürün öğretmene devredebildiği yönetim sayfaları (backend: domain/delegation). */
+export type DelegatedPage = "students" | "guardians" | "billing" | "schedule" | "life" | "announcements";
+
+export type DelegatedPagesResult = { pages: DelegatedPage[]; available: DelegatedPage[] };
+
+/** Personelin görev alanı etiketleri (backend: domain/staff). */
+export type StaffTag = "cleaning" | "cafeteria" | "transport" | "security" | "office" | "maintenance" | "health" | "other";
+
+export type StaffMember = {
+  userId: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  status: "active" | "passive";
+  mustChangePassword: boolean;
+  tag: StaffTag;
+  title: string;
+  openTasks: number;
+  doneTasks: number;
+  createdAt: string;
+};
+
+export type StaffTaskRepeat = "" | "daily" | "weekly";
+
+export type StaffTask = {
+  id: string;
+  assigneeId: string;
+  assigneeName?: string;
+  title: string;
+  description: string;
+  /** "YYYY-AA-GG" ya da boş (tarihsiz). */
+  dueDate: string;
+  repeat: StaffTaskRepeat;
+  status: "todo" | "done";
+  completedAt?: string;
+  createdAt: string;
+};
+
+export type StaffTaskInput = { assigneeId: string; title: string; description: string; dueDate: string; repeat: StaffTaskRepeat };

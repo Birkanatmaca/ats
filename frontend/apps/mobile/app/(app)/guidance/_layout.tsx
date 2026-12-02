@@ -11,6 +11,7 @@ export default function GuidanceRootLayout() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="announcements" options={swipeDetailScreenOptions} />
           <Stack.Screen name="notifications" options={swipeDetailScreenOptions} />
+          <Stack.Screen name="notification-settings" options={swipeDetailScreenOptions} />
           <Stack.Screen name="support" options={swipeDetailScreenOptions} />
           <Stack.Screen name="profile" options={swipeDetailScreenOptions} />
           <Stack.Screen name="students/[studentId]" options={swipeDetailScreenOptions} />

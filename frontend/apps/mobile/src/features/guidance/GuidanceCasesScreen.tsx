@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { AlertTriangle, FolderOpen, Plus, Search } from "lucide-react-native";
+import { ChevronRight, Plus, Search, X } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { GuidanceCaseCreateSheet } from "@/features/guidance/GuidanceCaseCreateSheet";
@@ -9,14 +9,16 @@ import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import type { GuidanceCase } from "@/shared/api/types";
 import { useAuth } from "@/shared/auth/AuthContext";
-import { colors } from "@/shared/theme/colors";
-import { DetailBackBar } from "@/shared/ui/DetailBackBar";
+import { colors, radius } from "@/shared/theme/colors";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
+import { PageSheet } from "@/shared/ui/PageSheet";
+import { SheetStats } from "@/shared/ui/SheetStats";
 import { formatDate } from "@/shared/utils/labels";
-import { themed } from "@/shared/theme/dynamic";
+
+const TITLE = "Vaka dosyaları";
+const SUBTITLE = "Öğrenci bazlı rehberlik vaka dosyaları";
 
 const STATUS_FILTERS = [
   { value: "", label: "Tümü" },
@@ -28,12 +30,20 @@ const STATUS_FILTERS = [
 function CaseCard({ item, onPress }: { item: GuidanceCase; onPress: () => void }) {
   const tone = casePriorityTone(item.priority);
   return (
-    <Pressable onPress={onPress} style={styles.card}>
+    <Pressable
+      accessibilityLabel={`${item.title}. ${item.studentName}, ${casePriorityLabel(item.priority)}, ${caseStatusLabel(item.status)}`}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+    >
       <View style={styles.cardTop}>
         <View style={[styles.priorityBadge, { backgroundColor: tone.bg, borderColor: tone.border }]}>
           <Text style={[styles.priorityText, { color: tone.text }]}>{casePriorityLabel(item.priority)}</Text>
         </View>
-        <Text style={styles.statusText}>{caseStatusLabel(item.status)}</Text>
+        <View style={styles.statusRow}>
+          <Text style={styles.statusText}>{caseStatusLabel(item.status)}</Text>
+          <ChevronRight color={colors.textMuted} size={15} strokeWidth={2.1} />
+        </View>
       </View>
       <Text style={styles.cardTitle}>{item.title}</Text>
       <Text style={styles.cardMeta}>
@@ -42,12 +52,18 @@ function CaseCard({ item, onPress }: { item: GuidanceCase; onPress: () => void }
       <Text numberOfLines={2} style={styles.cardSummary}>
         {item.masked ? "[Gizli özet]" : item.summary || "Özet girilmemiş."}
       </Text>
-      <Text style={styles.cardFoot}>Sorumlu: {item.ownerName} · {formatDate(item.updatedAt)}</Text>
+      <Text style={styles.cardFoot}>
+        Sorumlu: {item.ownerName} · {formatDate(item.updatedAt)}
+      </Text>
     </Pressable>
   );
 }
 
-export function GuidanceCasesScreen({ embedded = false }: { embedded?: boolean }) {
+/**
+ * Vaka dosyaları listesi. Rehberlik (`/guidance/cases`) ve müdür (`/principal/guidance-cases`, `embedded`)
+ * rotalarının ikisi de yığın ekranıdır; geri düğmesi başlık satırında durur.
+ */
+export function GuidanceCasesScreen(_props: { embedded?: boolean } = {}) {
   const router = useRouter();
   const { session } = useAuth();
   const canCreate = session?.principal.role === "guidance";
@@ -89,85 +105,98 @@ export function GuidanceCasesScreen({ embedded = false }: { embedded?: boolean }
     void statsQ.refetch();
   };
 
+  // `embedded` müdür rotasını işaretler; iki rota da tab bar dışındaki yığın ekranı olduğu için düzen aynıdır.
+  const layout = "stack" as const;
+
   if (casesQ.isLoading) {
     return (
-      <Screen layout={embedded ? "tab" : "stack"}>
+      <PageSheet layout={layout} subtitle={SUBTITLE} title={TITLE}>
         <LoadingBlock />
-      </Screen>
+      </PageSheet>
     );
   }
 
   return (
-    <Screen layout={embedded ? "tab" : "stack"} refreshing={casesQ.isRefetching} onRefresh={onRefresh}>
-      {!embedded ? <DetailBackBar label="Vaka dosyaları" /> : null}
-
-      <View style={styles.hero}>
-        <View style={styles.heroIcon}>
-          <FolderOpen color={themed("#1d4ed8", "#8db1ff")} size={22} strokeWidth={2.2} />
-        </View>
-        <View style={styles.heroCopy}>
-          <Text style={styles.heroTitle}>Vaka inbox</Text>
-          <Text style={styles.heroSub}>Öğrenci bazlı rehberlik vaka dosyaları</Text>
-        </View>
-        {canCreate ? (
-          <Pressable onPress={() => setCreateOpen(true)} style={styles.createBtn}>
-            <Plus color="#fff" size={18} strokeWidth={2.4} />
-          </Pressable>
-        ) : null}
-      </View>
-
-      {statsQ.data ? (
-        <View style={styles.statsRow}>
-          <View style={styles.statPill}>
-            <Text style={styles.statValue}>{statsQ.data.openCount}</Text>
-            <Text style={styles.statLabel}>açık</Text>
-          </View>
-          <View style={styles.statPill}>
-            <Text style={styles.statValue}>{statsQ.data.monitoringCount}</Text>
-            <Text style={styles.statLabel}>izleniyor</Text>
-          </View>
-          <View style={[styles.statPill, styles.statPillDanger]}>
-            <AlertTriangle color={themed("#b91c1c", "#fca5a5")} size={14} strokeWidth={2.2} />
-            <Text style={[styles.statValue, styles.statValueDanger]}>{statsQ.data.criticalCount}</Text>
-            <Text style={[styles.statLabel, styles.statLabelDanger]}>kritik</Text>
-          </View>
-        </View>
-      ) : null}
-
-      <View style={styles.searchRow}>
-        <Search color={colors.textMuted} size={18} strokeWidth={2.2} />
-        <TextInput
-          onChangeText={setSearch}
-          placeholder="Öğrenci veya vaka ara…"
-          placeholderTextColor={colors.textMuted}
-          style={styles.searchInput}
-          value={search}
-        />
-      </View>
-
-      <View style={styles.filters}>
-        {STATUS_FILTERS.map((item) => {
-          const active = statusFilter === item.value;
-          return (
+    <>
+      <PageSheet
+        header={
+          statsQ.data ? (
+            <SheetStats
+              items={[
+                { label: "Açık", value: statsQ.data.openCount },
+                { label: "İzleniyor", value: statsQ.data.monitoringCount },
+                { label: "Kritik", value: statsQ.data.criticalCount, alert: statsQ.data.criticalCount > 0 }
+              ]}
+            />
+          ) : undefined
+        }
+        layout={layout}
+        refreshing={casesQ.isRefetching}
+        subtitle={SUBTITLE}
+        title={TITLE}
+        trailing={
+          canCreate ? (
             <Pressable
-              key={item.value || "all"}
-              onPress={() => setStatusFilter(item.value)}
-              style={[styles.filterChip, active && styles.filterChipActive]}
+              accessibilityLabel="Yeni vaka dosyası"
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={() => setCreateOpen(true)}
+              style={({ pressed }) => [styles.barBtn, pressed && styles.pressed]}
             >
-              <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>{item.label}</Text>
+              <Plus color="#ffffff" size={22} strokeWidth={2.3} />
             </Pressable>
-          );
-        })}
-      </View>
+          ) : undefined
+        }
+        onRefresh={onRefresh}
+      >
+        <View style={styles.searchWrap}>
+          <Search color={colors.textMuted} size={17} strokeWidth={2.2} />
+          <TextInput
+            accessibilityLabel="Vaka dosyalarında ara"
+            onChangeText={setSearch}
+            placeholder="Öğrenci veya vaka ara"
+            placeholderTextColor={colors.textMuted}
+            style={styles.searchInput}
+            value={search}
+          />
+          {search ? (
+            <Pressable accessibilityLabel="Aramayı temizle" accessibilityRole="button" hitSlop={12} onPress={() => setSearch("")}>
+              <X color={colors.textMuted} size={17} strokeWidth={2.2} />
+            </Pressable>
+          ) : null}
+        </View>
 
-      {casesQ.isError ? <ErrorState message={casesQ.error.message} onRetry={onRefresh} /> : null}
-      {!casesQ.isError && filtered.length === 0 ? (
-        <EmptyState message="Henüz vaka dosyası yok. Sağ üstten yeni vaka açabilirsiniz." title="Vaka yok" />
-      ) : null}
+        <View style={styles.filters}>
+          {STATUS_FILTERS.map((item) => {
+            const active = statusFilter === item.value;
+            return (
+              <Pressable
+                key={item.value || "all"}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                onPress={() => setStatusFilter(item.value)}
+                style={[styles.chip, active && styles.chipActive]}
+              >
+                <Text style={[styles.chipText, active && styles.chipTextActive]}>{item.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
 
-      {filtered.map((item) => (
-        <CaseCard key={item.id} item={item} onPress={() => router.push(`/(app)/guidance/cases/${item.id}`)} />
-      ))}
+        {casesQ.isError ? <ErrorState message={casesQ.error.message} onRetry={onRefresh} /> : null}
+        {!casesQ.isError && filtered.length === 0 ? (
+          <EmptyState
+            message={
+              canCreate ? "Henüz vaka dosyası yok. Sağ üstten yeni vaka açabilirsiniz." : "Bu filtreye uyan vaka dosyası yok."
+            }
+            title="Vaka yok"
+          />
+        ) : null}
+
+        {filtered.map((item) => (
+          <CaseCard key={item.id} item={item} onPress={() => router.push(`/(app)/guidance/cases/${item.id}`)} />
+        ))}
+      </PageSheet>
 
       <GuidanceCaseCreateSheet
         error={createError}
@@ -180,94 +209,60 @@ export function GuidanceCasesScreen({ embedded = false }: { embedded?: boolean }
         open={createOpen && canCreate}
         students={studentsQ.data ?? []}
       />
-    </Screen>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: themed("#e7efff", "#1c2a4a"),
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: themed("#bfd3ff", "#1e40af"),
-    padding: 14
-  },
-  heroIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: themed("#d6e3ff", "#24365e"),
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  heroCopy: { flex: 1, gap: 2 },
-  heroTitle: { fontSize: 18, fontWeight: "600", color: themed("#444791", "#bfd3ff") },
-  heroSub: { fontSize: 12, color: themed("#1e40af", "#9dbcff"), fontWeight: "500" },
-  createBtn: {
+  pressed: { opacity: 0.8 },
+  barBtn: {
     width: 40,
     height: 40,
-    borderRadius: 12,
-    backgroundColor: "#1d4ed8",
+    borderRadius: 20,
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.18)"
   },
-  statsRow: { flexDirection: "row", gap: 8 },
-  statPill: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingVertical: 10,
-    alignItems: "center",
-    gap: 2
-  },
-  statPillDanger: { backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"), borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)"), flexDirection: "row", justifyContent: "center" },
-  statValue: { fontSize: 18, fontWeight: "600", color: colors.text },
-  statValueDanger: { color: themed("#b91c1c", "#fca5a5"), fontSize: 16 },
-  statLabel: { fontSize: 11, color: colors.textMuted, fontWeight: "500" },
-  statLabelDanger: { color: themed("#b91c1c", "#fca5a5") },
-  searchRow: {
+  searchWrap: {
+    minHeight: 46,
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 8,
     backgroundColor: colors.surface,
-    borderRadius: 14,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: 14,
-    paddingVertical: 10
+    paddingHorizontal: 12
   },
-  searchInput: { flex: 1, fontSize: 15, color: colors.text },
+  searchInput: { flex: 1, fontSize: 14.5, color: colors.text, paddingVertical: 10 },
   filters: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  filterChip: {
+  chip: {
+    minHeight: 40,
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    backgroundColor: themed("#f9fafc", "#1c2536")
+    backgroundColor: colors.surface
   },
-  filterChipActive: { backgroundColor: "#1d4ed8", borderColor: "#1d4ed8" },
-  filterChipText: { fontSize: 12, fontWeight: "600", color: colors.text },
-  filterChipTextActive: { color: "#fff" },
+  chipActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+  chipText: { fontSize: 13, fontWeight: "600", color: colors.textSecondary },
+  chipTextActive: { color: colors.primaryText },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     padding: 14,
     gap: 6
   },
   cardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  priorityBadge: { borderRadius: 999, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 4 },
-  priorityText: { fontSize: 11, fontWeight: "600" },
-  statusText: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
-  cardTitle: { fontSize: 16, fontWeight: "600", color: colors.text },
-  cardMeta: { fontSize: 13, color: colors.textMuted, fontWeight: "500" },
-  cardSummary: { fontSize: 13, lineHeight: 19, color: colors.text },
-  cardFoot: { fontSize: 11, color: colors.textMuted, fontWeight: "500", marginTop: 2 }
+  priorityBadge: { borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 4 },
+  priorityText: { fontSize: 12, fontWeight: "600" },
+  statusRow: { flexDirection: "row", alignItems: "center", gap: 2 },
+  statusText: { fontSize: 12.5, fontWeight: "600", color: colors.textMuted },
+  cardTitle: { fontSize: 15, lineHeight: 20, fontWeight: "600", color: colors.text },
+  cardMeta: { fontSize: 12.5, color: colors.textMuted },
+  cardSummary: { fontSize: 13.5, lineHeight: 19, color: colors.textSecondary },
+  cardFoot: { fontSize: 12.5, color: colors.textMuted, marginTop: 2 }
 });

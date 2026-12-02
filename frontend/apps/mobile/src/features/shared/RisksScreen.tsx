@@ -1,26 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
-import {
-  AlertTriangle,
-  ChevronLeft,
-  ChevronRight,
-  School,
-  Search,
-  ShieldAlert,
-  SlidersHorizontal
-} from "lucide-react-native";
+import { AlertTriangle, ChevronLeft, ChevronRight, School, Search, SlidersHorizontal, X } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { buildGuidanceRiskSignals, riskCategories, type GuidanceRiskSignal } from "@/features/guidance/utils";
 import { api } from "@/shared/api/client";
-import { colors } from "@/shared/theme/colors";
-import { DetailBackBar } from "@/shared/ui/DetailBackBar";
+import { accents, colors, radius } from "@/shared/theme/colors";
+import { themed } from "@/shared/theme/dynamic";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
-import { platformShadow } from "@/shared/ui/platformShadow";
+import { PageSheet } from "@/shared/ui/PageSheet";
+import { SheetStats } from "@/shared/ui/SheetStats";
 import { categoryLabel, formatDate, riskLevelLabel } from "@/shared/utils/labels";
-import { themed } from "@/shared/theme/dynamic";
 
 const PAGE_SIZE = 10;
 
@@ -31,51 +22,28 @@ type Props = {
   mode: "guidance" | "principal";
 };
 
-const RISK_THEME = {
-  heroBg: "#7f1d1d",
-  shadow: "0 14px 32px rgba(127,29,29,0.32)",
-  shadowColor: "#7f1d1d",
-  accent: themed("#b91c1c", "#fca5a5"),
-  accentDark: "#991b1b",
-  chipActiveBg: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"),
-  chipActiveBorder: themed("#fca5a5", "rgba(239, 68, 68, 0.4)"),
-  chipActiveText: "#991b1b",
-  filterActiveBg: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"),
-  filterActiveBorder: themed("#fecaca", "rgba(239, 68, 68, 0.4)"),
-  surfaceTint: "#fffafa",
-  surfaceBorder: themed("#fecaca", "rgba(239, 68, 68, 0.4)")
-} as const;
-
-const LEVEL_TONES: Record<
-  string,
-  { bg: string; border: string; text: string; dot: string; cardBg: string; cardBorder: string; accent: string }
-> = {
+/** Risk seviyesine göre rozet ve kartın sol şeridi. Kart zemini temadaki kart rengiyle aynıdır. */
+const LEVEL_TONES: Record<string, { bg: string; border: string; text: string; dot: string; accent: string }> = {
   high: {
     bg: "#7f1d1d",
     border: "#991b1b",
     text: "#fecaca",
     dot: "#ef4444",
-    cardBg: themed("#fff5f5", "rgba(239, 68, 68, 0.14)"),
-    cardBorder: themed("#fecaca", "rgba(239, 68, 68, 0.4)"),
     accent: themed("#dc2626", "#fca5a5")
   },
   medium: {
-    bg: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"),
+    bg: colors.dangerSoft,
     border: themed("#fca5a5", "rgba(239, 68, 68, 0.4)"),
     text: themed("#b91c1c", "#fca5a5"),
     dot: "#ef4444",
-    cardBg: "#fffafa",
-    cardBorder: "#fed7d7",
     accent: themed("#dc2626", "#fca5a5")
   },
   low: {
-    bg: themed("#fff1f2", "rgba(239, 68, 68, 0.14)"),
-    border: themed("#fecdd3", "rgba(239, 68, 68, 0.4)"),
-    text: themed("#be123c", "#fda4af"),
-    dot: "#f43f5e",
-    cardBg: colors.surface,
-    cardBorder: colors.border,
-    accent: themed("#e11d48", "#fda4af")
+    bg: colors.warningSoft,
+    border: themed("#fde68a", "rgba(245, 158, 11, 0.4)"),
+    text: accents.amber.fg,
+    dot: colors.warning,
+    accent: accents.amber.fg
   }
 };
 
@@ -161,164 +129,129 @@ export function RisksScreen({ mode }: Props) {
     setFilterClassName("");
   }
 
+  const title = "Riskler";
   const subtitle =
     mode === "principal"
       ? "Okul genelindeki öğrenci risk sinyalleri"
       : "Rehberlik kapsamındaki risk sinyalleri";
+  const layout = mode === "principal" ? "stack" : "tab";
+  const filtersActive = filtersOpen || activeFilterCount > 0;
 
   if (query.isLoading) {
     return (
-      <Screen layout={mode === "principal" ? "stack" : "tab"}>
-        {mode === "principal" ? <DetailBackBar label="Daha Fazla" /> : null}
+      <PageSheet layout={layout} subtitle={subtitle} title={title}>
         <LoadingBlock />
-      </Screen>
+      </PageSheet>
     );
   }
 
   return (
-    <Screen
-      layout={mode === "principal" ? "stack" : "tab"}
+    <PageSheet
+      header={
+        <SheetStats
+          items={[
+            { label: "Sinyal", value: stats.total },
+            { label: "Yüksek risk", value: stats.high, alert: stats.high > 0 },
+            { label: "Öğrenci", value: stats.students }
+          ]}
+        />
+      }
+      layout={layout}
       refreshing={query.isRefetching}
-      topInsetExtra={mode === "principal" ? 0 : 6}
+      subtitle={subtitle}
+      title={title}
       onRefresh={() => void query.refetch()}
     >
-      {mode === "principal" ? <DetailBackBar label="Daha Fazla" /> : null}
-
-      <View style={styles.heroShell}>
-        <View
-          style={[
-            styles.hero,
-            { backgroundColor: RISK_THEME.heroBg },
-            platformShadow(RISK_THEME.shadow, {
-              shadowColor: RISK_THEME.shadowColor,
-              shadowOffset: { width: 0, height: 10 },
-              shadowOpacity: 0.22,
-              shadowRadius: 18,
-              elevation: 8
-            })
-          ]}
-        >
-          <View style={styles.heroTop}>
-            <View style={styles.heroIconWrap}>
-              <ShieldAlert color="#fecaca" size={22} strokeWidth={2.4} />
-            </View>
-            <View style={styles.heroCopy}>
-              <Text style={styles.heroTitle}>Riskler</Text>
-              <Text style={styles.heroSubtitle}>{subtitle}</Text>
-            </View>
-          </View>
-
-          <View style={styles.heroMetaRow}>
-            <View style={styles.heroMetaPill}>
-              <Text style={styles.heroMetaValue}>{stats.total}</Text>
-              <Text style={styles.heroMetaLabel}>sinyal</Text>
-            </View>
-            <View style={styles.heroMetaDivider} />
-            <View style={styles.heroMetaPill}>
-              <Text style={[styles.heroMetaValue, stats.high > 0 && styles.heroMetaDanger]}>{stats.high}</Text>
-              <Text style={styles.heroMetaLabel}>yüksek risk</Text>
-            </View>
-            <View style={styles.heroMetaDivider} />
-            <View style={styles.heroMetaPill}>
-              <Text style={styles.heroMetaValue}>{stats.students}</Text>
-              <Text style={styles.heroMetaLabel}>öğrenci</Text>
-            </View>
-          </View>
-        </View>
-      </View>
-
       {query.isError ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} /> : null}
 
       {!query.isError ? (
         <>
-          <View style={styles.filtersCard}>
-            <View style={styles.searchFilterRow}>
-              <View style={styles.searchWrap}>
-                <Search color={themed("#b91c1c", "#fca5a5")} size={18} strokeWidth={2.2} />
-                <TextInput
-                  onChangeText={setSearch}
-                  placeholder="Öğrenci, sınıf veya kategori ara..."
-                  placeholderTextColor={colors.textMuted}
-                  style={styles.searchInput}
-                  value={search}
-                />
-              </View>
-
-              <Pressable
-                onPress={() => setFiltersOpen((current) => !current)}
-                style={({ pressed }) => [
-                  styles.filterBtn,
-                  (filtersOpen || activeFilterCount > 0) && styles.filterBtnActive,
-                  pressed && styles.filterBtnPressed
-                ]}
-              >
-                <SlidersHorizontal
-                  color={filtersOpen || activeFilterCount > 0 ? RISK_THEME.accent : colors.textMuted}
-                  size={18}
-                  strokeWidth={2.2}
-                />
-                {activeFilterCount > 0 ? (
-                  <View style={styles.filterBadge}>
-                    <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
-                  </View>
-                ) : null}
-              </Pressable>
+          <View style={styles.searchFilterRow}>
+            <View style={styles.searchWrap}>
+              <Search color={colors.textMuted} size={17} strokeWidth={2.2} />
+              <TextInput
+                accessibilityLabel="Risk sinyallerinde ara"
+                onChangeText={setSearch}
+                placeholder="Öğrenci, sınıf veya kategori ara"
+                placeholderTextColor={colors.textMuted}
+                style={styles.searchInput}
+                value={search}
+              />
+              {search ? (
+                <Pressable accessibilityLabel="Aramayı temizle" accessibilityRole="button" hitSlop={12} onPress={() => setSearch("")}>
+                  <X color={colors.textMuted} size={17} strokeWidth={2.2} />
+                </Pressable>
+              ) : null}
             </View>
 
-            {filtersOpen ? (
-              <View style={styles.filtersPanel}>
-                <Text style={styles.filterLabel}>Risk seviyesi</Text>
-                <View style={styles.chipRow}>
-                  <FilterChip active={!filterLevel} label="Tümü" onPress={() => setFilterLevel("")} />
-                  <FilterChip active={filterLevel === "high"} label="Yüksek" onPress={() => setFilterLevel("high")} />
-                  <FilterChip active={filterLevel === "medium"} label="Orta" onPress={() => setFilterLevel("medium")} />
-                  <FilterChip active={filterLevel === "low"} label="Düşük" onPress={() => setFilterLevel("low")} />
+            <Pressable
+              accessibilityLabel={activeFilterCount > 0 ? `Filtreler, ${activeFilterCount} etkin` : "Filtreler"}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: filtersOpen }}
+              onPress={() => setFiltersOpen((current) => !current)}
+              style={({ pressed }) => [styles.filterBtn, filtersActive && styles.filterBtnActive, pressed && styles.pressed]}
+            >
+              <SlidersHorizontal color={filtersActive ? colors.primaryText : colors.textMuted} size={18} strokeWidth={2.2} />
+              {activeFilterCount > 0 ? (
+                <View style={styles.filterBadge}>
+                  <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
                 </View>
-
-                <Text style={styles.filterLabel}>Kategori</Text>
-                <View style={styles.chipRow}>
-                  <FilterChip active={!filterCategory} label="Tümü" onPress={() => setFilterCategory("")} />
-                  {riskCategories.map((category) => (
-                    <FilterChip
-                      key={category}
-                      active={filterCategory === category}
-                      label={categoryLabel(category)}
-                      onPress={() => setFilterCategory(category)}
-                    />
-                  ))}
-                </View>
-
-                {classOptions.length > 0 ? (
-                  <>
-                    <Text style={styles.filterLabel}>Sınıf</Text>
-                    <View style={styles.chipRow}>
-                      <FilterChip active={!filterClassName} label="Tümü" onPress={() => setFilterClassName("")} />
-                      {classOptions.map((name) => (
-                        <FilterChip
-                          key={name}
-                          active={filterClassName === name}
-                          label={name}
-                          onPress={() => setFilterClassName(name)}
-                        />
-                      ))}
-                    </View>
-                  </>
-                ) : null}
-
-                {hasActiveFilters ? (
-                  <Pressable onPress={clearFilters} style={styles.clearFiltersBtn}>
-                    <Text style={styles.clearFiltersText}>Filtreleri temizle</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            ) : null}
+              ) : null}
+            </Pressable>
           </View>
 
-          <View style={styles.listHead}>
-            <View style={styles.listTitleRow}>
-              <View style={styles.listTitleAccent} />
-              <Text style={styles.listTitle}>Risk sinyalleri</Text>
+          {filtersOpen ? (
+            <View style={styles.filtersPanel}>
+              <Text style={styles.filterLabel}>Risk seviyesi</Text>
+              <View style={styles.chipRow}>
+                <FilterChip active={!filterLevel} label="Tümü" onPress={() => setFilterLevel("")} />
+                <FilterChip active={filterLevel === "high"} label="Yüksek" onPress={() => setFilterLevel("high")} />
+                <FilterChip active={filterLevel === "medium"} label="Orta" onPress={() => setFilterLevel("medium")} />
+                <FilterChip active={filterLevel === "low"} label="Düşük" onPress={() => setFilterLevel("low")} />
+              </View>
+
+              <Text style={styles.filterLabel}>Kategori</Text>
+              <View style={styles.chipRow}>
+                <FilterChip active={!filterCategory} label="Tümü" onPress={() => setFilterCategory("")} />
+                {riskCategories.map((category) => (
+                  <FilterChip
+                    key={category}
+                    active={filterCategory === category}
+                    label={categoryLabel(category)}
+                    onPress={() => setFilterCategory(category)}
+                  />
+                ))}
+              </View>
+
+              {classOptions.length > 0 ? (
+                <>
+                  <Text style={styles.filterLabel}>Sınıf</Text>
+                  <View style={styles.chipRow}>
+                    <FilterChip active={!filterClassName} label="Tümü" onPress={() => setFilterClassName("")} />
+                    {classOptions.map((name) => (
+                      <FilterChip
+                        key={name}
+                        active={filterClassName === name}
+                        label={name}
+                        onPress={() => setFilterClassName(name)}
+                      />
+                    ))}
+                  </View>
+                </>
+              ) : null}
+
+              {hasActiveFilters ? (
+                <Pressable accessibilityRole="button" onPress={clearFilters} style={({ pressed }) => [styles.clearFiltersBtn, pressed && styles.pressed]}>
+                  <Text style={styles.clearFiltersText}>Filtreleri temizle</Text>
+                </Pressable>
+              ) : null}
             </View>
+          ) : null}
+
+          <View style={styles.listHead}>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>
+              Risk sinyalleri
+            </Text>
             <Text style={styles.listCount}>{filtered.length} kayıt</Text>
           </View>
 
@@ -340,21 +273,27 @@ export function RisksScreen({ mode }: Props) {
               {totalPages > 1 ? (
                 <View style={styles.pagination}>
                   <Pressable
+                    accessibilityLabel="Önceki sayfa"
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: page <= 1 }}
                     disabled={page <= 1}
                     onPress={() => setPage((current) => Math.max(1, current - 1))}
                     style={[styles.pageBtn, page <= 1 && styles.pageBtnDisabled]}
                   >
-                    <ChevronLeft color={page <= 1 ? colors.textMuted : RISK_THEME.accent} size={18} strokeWidth={2.4} />
+                    <ChevronLeft color={page <= 1 ? colors.textMuted : colors.primaryText} size={18} strokeWidth={2.4} />
                   </Pressable>
                   <Text style={styles.pageLabel}>
                     {page} / {totalPages}
                   </Text>
                   <Pressable
+                    accessibilityLabel="Sonraki sayfa"
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: page >= totalPages }}
                     disabled={page >= totalPages}
                     onPress={() => setPage((current) => Math.min(totalPages, current + 1))}
                     style={[styles.pageBtn, page >= totalPages && styles.pageBtnDisabled]}
                   >
-                    <ChevronRight color={page >= totalPages ? colors.textMuted : RISK_THEME.accent} size={18} strokeWidth={2.4} />
+                    <ChevronRight color={page >= totalPages ? colors.textMuted : colors.primaryText} size={18} strokeWidth={2.4} />
                   </Pressable>
                 </View>
               ) : null}
@@ -362,13 +301,15 @@ export function RisksScreen({ mode }: Props) {
           )}
         </>
       ) : null}
-    </Screen>
+    </PageSheet>
   );
 }
 
 function FilterChip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
       onPress={onPress}
       style={[styles.chip, active && styles.chipActive]}
     >
@@ -381,16 +322,7 @@ function RiskCard({ risk }: { risk: GuidanceRiskSignal }) {
   const levelTone = LEVEL_TONES[risk.level] ?? LEVEL_TONES.medium;
 
   return (
-    <View
-      style={[
-        styles.riskCard,
-        {
-          backgroundColor: levelTone.cardBg,
-          borderColor: levelTone.cardBorder,
-          borderLeftColor: levelTone.accent
-        }
-      ]}
-    >
+    <View style={[styles.riskCard, { borderLeftColor: levelTone.accent }]}>
       <View style={styles.riskTop}>
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>{studentInitials(risk.studentName)}</Text>
@@ -401,7 +333,7 @@ function RiskCard({ risk }: { risk: GuidanceRiskSignal }) {
           </Text>
           <View style={styles.metaRow}>
             <View style={styles.classBadge}>
-              <School color={themed("#991b1b", "#fca5a5")} size={10} strokeWidth={2.2} />
+              <School color={colors.textMuted} size={11} strokeWidth={2.2} />
               <Text numberOfLines={1} style={styles.classBadgeText}>
                 {risk.className}
               </Text>
@@ -415,9 +347,9 @@ function RiskCard({ risk }: { risk: GuidanceRiskSignal }) {
         </View>
       </View>
 
-      <View style={[styles.riskBody, { borderTopColor: levelTone.cardBorder }]}>
+      <View style={styles.riskBody}>
         <View style={styles.categoryRow}>
-          <AlertTriangle color={levelTone.accent} size={14} strokeWidth={2.4} />
+          <AlertTriangle color={levelTone.accent} size={15} strokeWidth={2.2} />
           <Text style={styles.categoryText}>{categoryLabel(risk.category)}</Text>
           <Text style={styles.sourceCount}>{risk.sourceCount} gözlem</Text>
         </View>
@@ -428,182 +360,142 @@ function RiskCard({ risk }: { risk: GuidanceRiskSignal }) {
 }
 
 const styles = StyleSheet.create({
-  heroShell: { marginHorizontal: -4, marginBottom: 12 },
-  hero: { borderRadius: 22, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 16, gap: 14 },
-  heroTop: { flexDirection: "row", alignItems: "center", gap: 14 },
-  heroIconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: "rgba(0,0,0,0.22)",
-    borderWidth: 1,
-    borderColor: "rgba(254,202,202,0.2)",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  heroCopy: { flex: 1, gap: 4 },
-  heroTitle: { color: "#fff", fontSize: 24, fontWeight: "600", letterSpacing: -0.4 },
-  heroSubtitle: { color: "rgba(254,226,226,0.88)", fontSize: 13, fontWeight: "400", lineHeight: 18 },
-  heroMetaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(0,0,0,0.18)",
-    borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 8,
-    borderWidth: 1,
-    borderColor: "rgba(254,202,202,0.16)"
-  },
-  heroMetaPill: { flex: 1, alignItems: "center", gap: 2 },
-  heroMetaValue: { color: "#fff", fontSize: 20, fontWeight: "600" },
-  heroMetaDanger: { color: "#fca5a5" },
-  heroMetaLabel: { color: "rgba(254,226,226,0.78)", fontSize: 10, fontWeight: "500" },
-  heroMetaDivider: { width: 1, height: 28, backgroundColor: "rgba(254,202,202,0.22)" },
-  filtersCard: {
-    backgroundColor: RISK_THEME.surfaceTint,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: RISK_THEME.surfaceBorder,
-    padding: 12,
-    gap: 10,
-    marginBottom: 12
-  },
+  pressed: { opacity: 0.8 },
   searchFilterRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   searchWrap: {
     flex: 1,
+    minHeight: 46,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "#fff",
-    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)"),
-    paddingHorizontal: 12,
-    paddingVertical: 10
+    borderColor: colors.border,
+    paddingHorizontal: 12
   },
-  searchInput: { flex: 1, fontSize: 15, color: colors.text, padding: 0 },
+  searchInput: { flex: 1, fontSize: 14.5, color: colors.text, paddingVertical: 10 },
   filterBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
+    width: 46,
+    height: 46,
+    borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)"),
-    backgroundColor: "#fff",
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
     alignItems: "center",
     justifyContent: "center"
   },
-  filterBtnActive: { backgroundColor: RISK_THEME.filterActiveBg, borderColor: RISK_THEME.filterActiveBorder },
-  filterBtnPressed: { opacity: 0.88 },
+  filterBtnActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
   filterBadge: {
     position: "absolute",
     top: -4,
     right: -4,
     minWidth: 18,
     height: 18,
-    borderRadius: 999,
-    backgroundColor: RISK_THEME.heroBg,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 4
   },
-  filterBadgeText: { color: "#fff", fontSize: 10, fontWeight: "600" },
-  filtersPanel: { gap: 10, paddingTop: 4 },
+  filterBadgeText: { color: "#ffffff", fontSize: 10.5, fontWeight: "700" },
+  filtersPanel: {
+    gap: 10,
+    padding: 14,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface
+  },
   filterLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "600",
     color: colors.textMuted,
     textTransform: "uppercase",
-    letterSpacing: 0.4
+    letterSpacing: 0.5
   },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: "#fff",
+    minHeight: 40,
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)")
+    borderColor: colors.border,
+    backgroundColor: colors.surface
   },
-  chipActive: { backgroundColor: RISK_THEME.chipActiveBg, borderColor: RISK_THEME.chipActiveBorder },
-  chipText: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
-  chipTextActive: { color: RISK_THEME.chipActiveText },
-  clearFiltersBtn: { alignSelf: "flex-start", paddingVertical: 4 },
-  clearFiltersText: { fontSize: 13, fontWeight: "600", color: RISK_THEME.accent },
-  listHead: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 10
+  chipActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+  chipText: { fontSize: 13, fontWeight: "600", color: colors.textSecondary },
+  chipTextActive: { color: colors.primaryText },
+  clearFiltersBtn: { alignSelf: "flex-start", minHeight: 40, justifyContent: "center" },
+  clearFiltersText: { fontSize: 13.5, fontWeight: "600", color: colors.accent },
+  listHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 8 },
+  sectionTitle: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: colors.textMuted,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    paddingHorizontal: 4
   },
-  listTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  listTitleAccent: { width: 4, height: 18, borderRadius: 999, backgroundColor: RISK_THEME.accent },
-  listTitle: { fontSize: 15, fontWeight: "600", color: "#7f1d1d" },
-  listCount: { fontSize: 12, fontWeight: "600", color: themed("#b91c1c", "#fca5a5") },
+  listCount: { fontSize: 12.5, fontWeight: "500", color: colors.textMuted, paddingHorizontal: 4 },
   riskCard: {
-    borderRadius: 16,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
     borderWidth: 1,
+    borderColor: colors.border,
     borderLeftWidth: 4,
     padding: 14,
-    marginBottom: 8,
     gap: 12
   },
-  riskTop: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  riskTop: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
+    width: 40,
+    height: 40,
+    borderRadius: 13,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: themed("#fee2e2", "rgba(239, 68, 68, 0.14)"),
-    borderWidth: 1,
-    borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)")
+    backgroundColor: colors.dangerSoft
   },
-  avatarText: { fontSize: 14, fontWeight: "600", color: themed("#991b1b", "#fca5a5") },
+  avatarText: { fontSize: 14, fontWeight: "600", color: themed("#b91c1c", "#fca5a5") },
   riskMain: { flex: 1, gap: 4, minWidth: 0 },
-  studentName: { fontSize: 15, fontWeight: "600", color: "#450a0a" },
+  studentName: { fontSize: 15, lineHeight: 20, fontWeight: "600", color: colors.text },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   classBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    borderRadius: 999,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceAlt,
     borderWidth: 1,
-    borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)"),
-    backgroundColor: themed("#fff5f5", "rgba(239, 68, 68, 0.14)"),
+    borderColor: colors.border,
     paddingHorizontal: 8,
     paddingVertical: 3,
     maxWidth: "60%"
   },
-  classBadgeText: { fontSize: 10, fontWeight: "600", color: themed("#991b1b", "#fca5a5") },
-  dateText: { fontSize: 11, fontWeight: "500", color: themed("#991b1b", "#fca5a5"), opacity: 0.72 },
+  classBadgeText: { fontSize: 11.5, fontWeight: "600", color: colors.textSecondary },
+  dateText: { fontSize: 12.5, color: colors.textMuted },
   levelBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
-    borderRadius: 999,
+    gap: 6,
+    borderRadius: radius.pill,
     borderWidth: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 5
+    paddingHorizontal: 10,
+    minHeight: 28
   },
-  levelDot: { width: 6, height: 6, borderRadius: 999 },
-  levelText: { fontSize: 10, fontWeight: "600" },
-  riskBody: { gap: 6, paddingTop: 2, borderTopWidth: 1, borderTopColor: colors.border },
+  levelDot: { width: 7, height: 7, borderRadius: 4 },
+  levelText: { fontSize: 12, fontWeight: "600" },
+  riskBody: { gap: 6, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border },
   categoryRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  categoryText: { flex: 1, fontSize: 13, fontWeight: "600", color: "#7f1d1d" },
-  sourceCount: { fontSize: 11, fontWeight: "600", color: themed("#b91c1c", "#fca5a5") },
-  summaryText: { fontSize: 13, color: "#7f1d1d", lineHeight: 18, fontWeight: "400", opacity: 0.78 },
-  pagination: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 16,
-    marginTop: 8,
-    marginBottom: 8
-  },
+  categoryText: { flex: 1, fontSize: 13.5, fontWeight: "600", color: colors.text },
+  sourceCount: { fontSize: 12.5, fontWeight: "500", color: colors.textMuted },
+  summaryText: { fontSize: 13.5, lineHeight: 19, color: colors.textSecondary },
+  pagination: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 16, marginVertical: 8 },
   pageBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 44,
+    height: 44,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

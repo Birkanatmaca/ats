@@ -17,13 +17,13 @@ import (
 	guardianapp "ots/backend/internal/app/guardian"
 	guidanceapp "ots/backend/internal/app/guidance"
 	homeworkapp "ots/backend/internal/app/homework"
-	studentapp "ots/backend/internal/app/student"
 	identityapp "ots/backend/internal/app/identity"
 	lifeapp "ots/backend/internal/app/life"
 	observationapp "ots/backend/internal/app/observation"
 	pushapp "ots/backend/internal/app/push"
 	schedulingapp "ots/backend/internal/app/scheduling"
 	schoolapp "ots/backend/internal/app/school"
+	studentapp "ots/backend/internal/app/student"
 	studentimportapp "ots/backend/internal/app/studentimport"
 	superadminapp "ots/backend/internal/app/superadmin"
 	transportapp "ots/backend/internal/app/transport"
@@ -58,6 +58,8 @@ type Dependencies struct {
 	Announcements *announcementapp.Service
 	StudentImport *studentimportapp.Service
 	FileStorage   *storage.LocalStore
+	Delegation    DelegationStore
+	Staff         StaffStore
 	Clock         func() time.Time
 }
 
@@ -82,6 +84,8 @@ type Handler struct {
 	announcements *announcementapp.Service
 	studentImport *studentimportapp.Service
 	fileStorage   *storage.LocalStore
+	delegation    DelegationStore
+	staff         StaffStore
 	clock         func() time.Time
 }
 
@@ -107,6 +111,8 @@ func New(deps Dependencies) *Handler {
 		announcements: deps.Announcements,
 		studentImport: deps.StudentImport,
 		fileStorage:   deps.FileStorage,
+		delegation:    deps.Delegation,
+		staff:         deps.Staff,
 		clock:         deps.Clock,
 	}
 }
@@ -121,6 +127,8 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/auth/password/forgot", h.forgotPassword)
 	mux.HandleFunc("POST /api/v1/auth/password/reset", h.resetPassword)
 	mux.HandleFunc("GET /api/v1/me", h.me)
+	h.registerDelegationRoutes(mux)
+	h.registerStaffRoutes(mux)
 	h.registerProfileRoutes(mux)
 	mux.HandleFunc("GET /api/v1/tenants/current", h.currentTenant)
 	h.registerAnnouncementRoutes(mux)

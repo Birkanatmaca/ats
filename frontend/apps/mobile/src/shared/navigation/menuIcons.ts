@@ -3,6 +3,9 @@ import {
   Bell,
   BookOpen,
   Bus,
+  FolderOpen,
+  HeartHandshake,
+  IdCard,
   CalendarDays,
   ClipboardCheck,
   FileText,
@@ -37,7 +40,11 @@ export const MENU_ICONS: Record<string, LucideIcon> = {
   life: BookOpenCheck,
   billing: Wallet,
   service: Bus,
-  services: Bus
+  services: Bus,
+  "live-trips": Bus,
+  guardians: HeartHandshake,
+  staff: IdCard,
+  "guidance-cases": FolderOpen
 };
 
 export const MENU_FALLBACK_ICON: LucideIcon = GraduationCap;
@@ -59,5 +66,9 @@ export const MENU_ICON_TONES: Record<string, { bg: string; color: string }> = {
   life: { bg: themed("#fff7ed", "rgba(245, 158, 11, 0.14)"), color: themed("#d97706", "#fbbf24") },
   billing: { bg: themed("#ecfdf5", "rgba(16, 185, 129, 0.14)"), color: themed("#059669", "#34d399") },
   service: { bg: themed("#f0f9ff", "rgba(14, 165, 233, 0.14)"), color: themed("#0284c7", "#38bdf8") },
-  services: { bg: themed("#f0f9ff", "rgba(14, 165, 233, 0.14)"), color: themed("#0284c7", "#38bdf8") }
+  services: { bg: themed("#f0f9ff", "rgba(14, 165, 233, 0.14)"), color: themed("#0284c7", "#38bdf8") },
+  "live-trips": { bg: themed("#fff7ed", "rgba(245, 158, 11, 0.14)"), color: themed("#d97706", "#fbbf24") },
+  staff: { bg: themed("#fff6e0", "rgba(232, 147, 12, 0.16)"), color: themed("#c77a05", "#fbbf24") },
+  guardians: { bg: themed("#fdf2f8", "rgba(214, 64, 159, 0.16)"), color: themed("#db2777", "#f472b6") },
+  "guidance-cases": { bg: themed("#f1eaff", "rgba(124, 77, 219, 0.18)"), color: themed("#7c4ddb", "#b79cff") }
 };

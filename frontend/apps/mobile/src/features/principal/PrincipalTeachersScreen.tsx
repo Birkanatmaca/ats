@@ -15,13 +15,12 @@ import { PrincipalTeacherModal } from "@/features/principal/PrincipalTeacherModa
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import type { UserAccount } from "@/shared/api/types";
-import { colors } from "@/shared/theme/colors";
-import { DetailBackBar } from "@/shared/ui/DetailBackBar";
+import { colors, radius } from "@/shared/theme/colors";
+import { themed } from "@/shared/theme/dynamic";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
-import { platformShadow } from "@/shared/ui/platformShadow";
-import { themed } from "@/shared/theme/dynamic";
+import { PageSheet } from "@/shared/ui/PageSheet";
+import { SheetStats } from "@/shared/ui/SheetStats";
 
 const PAGE_SIZE = 12;
 
@@ -111,163 +110,156 @@ export function PrincipalTeachersScreen() {
   }
 
   return (
-    <Screen layout="stack" refreshing={query.isRefetching} topInsetExtra={6} onRefresh={() => void query.refetch()}>
-      <DetailBackBar label="Daha Fazla" />
-      <View style={styles.heroShell}>
-        <View
-          style={[
-            styles.hero,
-            platformShadow("0 14px 32px rgba(29, 78, 216,0.18)", {
-              shadowColor: colors.primary,
-              shadowOffset: { width: 0, height: 10 },
-              shadowOpacity: 0.16,
-              shadowRadius: 18,
-              elevation: 8
-            })
-          ]}
-        >
-          <View style={styles.heroTop}>
-            <View style={styles.heroIconWrap}>
-              <GraduationCap color="#fff" size={22} strokeWidth={2.2} />
-            </View>
-            <View style={styles.heroCopy}>
-              <Text style={styles.heroTitle}>Öğretmenler</Text>
-              <Text style={styles.heroSubtitle}>Hesap oluşturma ve şifre yönetimi</Text>
-            </View>
-          </View>
-
-          <View style={styles.heroMetaRow}>
-            <View style={styles.heroMetaPill}>
-              <Text style={styles.heroMetaValue}>{stats.total}</Text>
-              <Text style={styles.heroMetaLabel}>toplam öğretmen</Text>
-            </View>
-            <View style={styles.heroMetaDivider} />
-            <View style={styles.heroMetaPill}>
-              <Text style={styles.heroMetaValue}>%{activeRate}</Text>
-              <Text style={styles.heroMetaLabel}>aktif oran</Text>
-            </View>
-          </View>
-
-          <Pressable onPress={openCreate} style={({ pressed }) => [styles.heroAddBtn, pressed && styles.heroAddBtnPressed]}>
-            <Plus color="#fff" size={18} strokeWidth={2.4} />
-            <Text style={styles.heroAddBtnText}>Öğretmen ekle</Text>
+    <>
+      <PageSheet
+        header={
+          <SheetStats
+            items={[
+              { label: "Toplam", value: stats.total },
+              { label: "Aktif", value: stats.active },
+              { label: "Aktif oran", value: `%${activeRate}` }
+            ]}
+          />
+        }
+        layout="stack"
+        refreshing={query.isRefetching}
+        subtitle="Hesap oluşturma ve şifre yönetimi"
+        title="Öğretmenler"
+        trailing={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Öğretmen ekle"
+            hitSlop={8}
+            onPress={openCreate}
+            style={({ pressed }) => [styles.barBtn, pressed && styles.pressed]}
+          >
+            <Plus color="#ffffff" size={22} strokeWidth={2.3} />
           </Pressable>
-        </View>
-      </View>
+        }
+        onRefresh={() => void query.refetch()}
+      >
+        {query.isLoading ? <LoadingBlock /> : null}
+        {query.isError ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} /> : null}
 
-      {query.isLoading ? <LoadingBlock /> : null}
-      {query.isError ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} /> : null}
+        {!query.isLoading && !query.isError ? (
+          <>
+            <View style={styles.filtersCard}>
+              <View style={styles.searchFilterRow}>
+                <View style={styles.searchWrap}>
+                  <Search color={colors.textMuted} size={18} strokeWidth={2} />
+                  <TextInput
+                    accessibilityLabel="Öğretmen ara"
+                    onChangeText={setSearch}
+                    placeholder="Ad veya e-posta ara..."
+                    placeholderTextColor={colors.textMuted}
+                    style={styles.searchInput}
+                    value={search}
+                  />
+                </View>
 
-      {!query.isLoading && !query.isError ? (
-        <>
-          <View style={styles.filtersCard}>
-            <View style={styles.searchFilterRow}>
-              <View style={styles.searchWrap}>
-                <Search color={colors.textMuted} size={18} strokeWidth={2} />
-                <TextInput
-                  onChangeText={setSearch}
-                  placeholder="Ad veya e-posta ara..."
-                  placeholderTextColor={colors.textMuted}
-                  style={styles.searchInput}
-                  value={search}
-                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Filtreler"
+                  accessibilityState={{ expanded: filtersOpen }}
+                  onPress={() => setFiltersOpen((current) => !current)}
+                  style={({ pressed }) => [
+                    styles.filterBtn,
+                    filtersOpen && styles.filterBtnActive,
+                    pressed && styles.filterBtnPressed
+                  ]}
+                >
+                  <SlidersHorizontal color={filtersOpen || activeFilterCount > 0 ? colors.accent : colors.textMuted} size={18} strokeWidth={2.2} />
+                  {activeFilterCount > 0 ? (
+                    <View style={styles.filterBadge}>
+                      <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
+                    </View>
+                  ) : null}
+                </Pressable>
               </View>
 
-              <Pressable
-                onPress={() => setFiltersOpen((current) => !current)}
-                style={({ pressed }) => [
-                  styles.filterBtn,
-                  filtersOpen && styles.filterBtnActive,
-                  pressed && styles.filterBtnPressed
-                ]}
-              >
-                <SlidersHorizontal color={filtersOpen || activeFilterCount > 0 ? colors.accent : colors.textMuted} size={18} strokeWidth={2.2} />
-                {activeFilterCount > 0 ? (
-                  <View style={styles.filterBadge}>
-                    <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
+              {filtersOpen ? (
+                <View style={styles.filtersPanel}>
+                  <Text style={styles.filterLabel}>Durum</Text>
+                  <View style={styles.statusRow}>
+                    <FilterChip active={!filterStatus} label="Tümü" onPress={() => setFilterStatus("")} />
+                    <FilterChip active={filterStatus === "active"} label="Aktif" onPress={() => setFilterStatus("active")} />
+                    <FilterChip active={filterStatus === "passive"} label="Pasif" onPress={() => setFilterStatus("passive")} />
                   </View>
-                ) : null}
-              </Pressable>
+
+                  {hasActiveFilters ? (
+                    <Pressable accessibilityRole="button" onPress={clearFilters} style={styles.clearBtn}>
+                      <Text style={styles.clearBtnText}>Filtreleri temizle</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              ) : null}
             </View>
 
-            {filtersOpen ? (
-              <View style={styles.filtersPanel}>
-                <Text style={styles.filterLabel}>Durum</Text>
-                <View style={styles.statusRow}>
-                  <FilterChip active={!filterStatus} label="Tümü" onPress={() => setFilterStatus("")} />
-                  <FilterChip active={filterStatus === "active"} label="Aktif" onPress={() => setFilterStatus("active")} />
-                  <FilterChip active={filterStatus === "passive"} label="Pasif" onPress={() => setFilterStatus("passive")} />
-                </View>
-
-                {hasActiveFilters ? (
-                  <Pressable onPress={clearFilters} style={styles.clearBtn}>
-                    <Text style={styles.clearBtnText}>Filtreleri temizle</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            ) : null}
-          </View>
-
-          <View style={styles.listCard}>
-            <View style={styles.listHeader}>
-              <View style={styles.listHeaderCopy}>
-                <Text style={styles.listTitle}>Öğretmen listesi</Text>
-                <Text style={styles.listSubtitle}>
-                  {filtered.length} sonuç · sayfa {page}/{totalPages}
-                </Text>
-              </View>
-              <View style={styles.listCountBadge}>
-                <Text style={styles.listCountText}>{paginated.length}</Text>
-              </View>
-            </View>
-
-            {paginated.length === 0 ? (
-              <View style={styles.emptyWrap}>
-                <View style={styles.emptyIcon}>
-                  <GraduationCap color={colors.accent} size={22} strokeWidth={2} />
-                </View>
-                <Text style={styles.emptyTitle}>{stats.total === 0 ? "Henüz öğretmen yok" : "Öğretmen bulunamadı"}</Text>
-                <Text style={styles.emptyHint}>
-                  {stats.total === 0
-                    ? "İlk öğretmeni eklemek için yukarıdaki butonu kullanın."
-                    : "Arama veya filtre kriterlerini değiştirin."}
-                </Text>
-              </View>
-            ) : (
-              <View style={styles.rows}>
-                <TabletColumns>{paginated.map((teacher) => (
-                  <TeacherRow key={teacher.id} onOpen={() => openManage(teacher)} teacher={teacher} />
-                ))}</TabletColumns>
-              </View>
-            )}
-
-            {filtered.length > 0 ? (
-              <View style={styles.pagination}>
-                <Pressable
-                  disabled={page <= 1}
-                  onPress={() => setPage((current) => Math.max(1, current - 1))}
-                  style={[styles.pageBtn, page <= 1 && styles.pageBtnDisabled]}
-                >
-                  <ChevronLeft color={page <= 1 ? colors.textMuted : colors.accent} size={18} strokeWidth={2.4} />
-                </Pressable>
-                <View style={styles.pageCenter}>
-                  <Text style={styles.pageLabel}>
-                    Sayfa {page} / {totalPages}
+            <View style={styles.listCard}>
+              <View style={styles.listHeader}>
+                <View style={styles.listHeaderCopy}>
+                  <Text accessibilityRole="header" style={styles.listTitle}>Öğretmen listesi</Text>
+                  <Text style={styles.listSubtitle}>
+                    {filtered.length} sonuç · sayfa {page}/{totalPages}
                   </Text>
-                  <Text style={styles.pageMeta}>Her sayfada {PAGE_SIZE} öğretmen</Text>
                 </View>
-                <Pressable
-                  disabled={page >= totalPages}
-                  onPress={() => setPage((current) => Math.min(totalPages, current + 1))}
-                  style={[styles.pageBtn, page >= totalPages && styles.pageBtnDisabled]}
-                >
-                  <ChevronRight color={page >= totalPages ? colors.textMuted : colors.accent} size={18} strokeWidth={2.4} />
-                </Pressable>
+                <View style={styles.listCountBadge}>
+                  <Text style={styles.listCountText}>{paginated.length}</Text>
+                </View>
               </View>
-            ) : null}
-          </View>
-        </>
-      ) : null}
+
+              {paginated.length === 0 ? (
+                <View style={styles.emptyWrap}>
+                  <View style={styles.emptyIcon}>
+                    <GraduationCap color={colors.accent} size={22} strokeWidth={2} />
+                  </View>
+                  <Text style={styles.emptyTitle}>{stats.total === 0 ? "Henüz öğretmen yok" : "Öğretmen bulunamadı"}</Text>
+                  <Text style={styles.emptyHint}>
+                    {stats.total === 0
+                      ? "İlk öğretmeni eklemek için sağ üstteki artı düğmesini kullanın."
+                      : "Arama veya filtre kriterlerini değiştirin."}
+                  </Text>
+                </View>
+              ) : (
+                <View style={styles.rows}>
+                  <TabletColumns>{paginated.map((teacher) => (
+                    <TeacherRow key={teacher.id} onOpen={() => openManage(teacher)} teacher={teacher} />
+                  ))}</TabletColumns>
+                </View>
+              )}
+
+              {filtered.length > 0 ? (
+                <View style={styles.pagination}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Önceki sayfa"
+                    disabled={page <= 1}
+                    onPress={() => setPage((current) => Math.max(1, current - 1))}
+                    style={[styles.pageBtn, page <= 1 && styles.pageBtnDisabled]}
+                  >
+                    <ChevronLeft color={page <= 1 ? colors.textMuted : colors.accent} size={18} strokeWidth={2.4} />
+                  </Pressable>
+                  <View style={styles.pageCenter}>
+                    <Text style={styles.pageLabel}>
+                      Sayfa {page} / {totalPages}
+                    </Text>
+                    <Text style={styles.pageMeta}>Her sayfada {PAGE_SIZE} öğretmen</Text>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Sonraki sayfa"
+                    disabled={page >= totalPages}
+                    onPress={() => setPage((current) => Math.min(totalPages, current + 1))}
+                    style={[styles.pageBtn, page >= totalPages && styles.pageBtnDisabled]}
+                  >
+                    <ChevronRight color={page >= totalPages ? colors.textMuted : colors.accent} size={18} strokeWidth={2.4} />
+                  </Pressable>
+                </View>
+              ) : null}
+            </View>
+          </>
+        ) : null}
+      </PageSheet>
 
       <PrincipalTeacherModal
         mode={modalMode}
@@ -277,13 +269,13 @@ export function PrincipalTeachersScreen() {
         teacher={selectedTeacher}
         visible={modalOpen}
       />
-    </Screen>
+    </>
   );
 }
 
 function FilterChip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={[styles.chip, active && styles.chipActive]}>
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} onPress={onPress} style={[styles.chip, active && styles.chipActive]}>
       <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
     </Pressable>
   );
@@ -320,7 +312,7 @@ function TeacherRow({ teacher, onOpen }: { teacher: UserAccount; onOpen: () => v
         </View>
       </View>
 
-      <Pressable onPress={onOpen} style={({ pressed }) => [styles.openBtn, pressed && styles.openBtnPressed]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${teacher.fullName} hesabını aç`} onPress={onOpen} style={({ pressed }) => [styles.openBtn, pressed && styles.openBtnPressed]}>
         <Text style={styles.openBtnText}>Aç</Text>
         <ChevronRight color={colors.accent} size={14} strokeWidth={2.5} />
       </Pressable>
@@ -329,97 +321,18 @@ function TeacherRow({ teacher, onOpen }: { teacher: UserAccount; onOpen: () => v
 }
 
 const styles = StyleSheet.create({
-  heroShell: {
-    marginHorizontal: -4
-  },
-  hero: {
-    backgroundColor: colors.primary,
-    borderRadius: 22,
-    paddingHorizontal: 18,
-    paddingTop: 18,
-    paddingBottom: 16,
-    gap: 14
-  },
-  heroTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14
-  },
-  heroIconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.14)",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  heroCopy: {
-    flex: 1,
-    gap: 4
-  },
-  heroTitle: {
-    color: "#fff",
-    fontSize: 24,
-    fontWeight: "600",
-    letterSpacing: -0.4
-  },
-  heroSubtitle: {
-    color: "rgba(255,255,255,0.72)",
-    fontSize: 13,
-    fontWeight: "400",
-    lineHeight: 18
-  },
-  heroMetaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.1)",
-    borderRadius: 14,
-    paddingVertical: 10,
-    paddingHorizontal: 12
-  },
-  heroMetaPill: {
-    flex: 1,
-    alignItems: "center",
-    gap: 2
-  },
-  heroMetaDivider: {
-    width: 1,
-    height: 28,
-    backgroundColor: "rgba(255,255,255,0.16)"
-  },
-  heroMetaValue: {
-    color: "#fff",
-    fontSize: 18,
-    fontWeight: "600"
-  },
-  heroMetaLabel: {
-    color: "rgba(255,255,255,0.62)",
-    fontSize: 11,
-    fontWeight: "500"
-  },
-  heroAddBtn: {
-    flexDirection: "row",
+  pressed: { opacity: 0.8 },
+  barBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
-    backgroundColor: "rgba(255,255,255,0.14)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.22)",
-    borderRadius: 14,
-    paddingVertical: 13
-  },
-  heroAddBtnPressed: {
-    opacity: 0.9,
-    backgroundColor: "rgba(255,255,255,0.2)"
-  },
-  heroAddBtnText: {
-    color: "#fff",
-    fontWeight: "600",
-    fontSize: 15
+    backgroundColor: "rgba(255,255,255,0.18)"
   },
   filtersCard: {
     backgroundColor: colors.surface,
-    borderRadius: 18,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     padding: 14,
@@ -474,8 +387,9 @@ const styles = StyleSheet.create({
   },
   clearBtn: {
     alignSelf: "flex-start",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    minHeight: 40,
+    justifyContent: "center",
+    paddingHorizontal: 14,
     borderRadius: 999,
     backgroundColor: colors.background,
     borderWidth: 1,
@@ -505,10 +419,10 @@ const styles = StyleSheet.create({
     paddingVertical: 10
   },
   filterLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "600",
     color: colors.textMuted,
-    letterSpacing: 0.3,
+    letterSpacing: 0.5,
     textTransform: "uppercase"
   },
   statusRow: {
@@ -517,28 +431,20 @@ const styles = StyleSheet.create({
     gap: 8
   },
   chip: {
+    minHeight: 40,
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: colors.background
+    backgroundColor: colors.surface
   },
-  chipActive: {
-    backgroundColor: colors.accentLight,
-    borderColor: colors.accent
-  },
-  chipText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.textMuted
-  },
-  chipTextActive: {
-    color: colors.accent
-  },
+  chipActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+  chipText: { fontSize: 13, fontWeight: "600", color: colors.textSecondary },
+  chipTextActive: { color: colors.primaryText },
   listCard: {
     backgroundColor: colors.surface,
-    borderRadius: 18,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     overflow: "hidden"
@@ -660,7 +566,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accentLight
   },
   statusBadgePassive: {
-    backgroundColor: "#fdecec"
+    backgroundColor: colors.dangerSoft
   },
   statusBadgeText: {
     fontSize: 10,
@@ -673,6 +579,7 @@ const styles = StyleSheet.create({
     color: colors.danger
   },
   openBtn: {
+    minHeight: 40,
     flexDirection: "row",
     alignItems: "center",
     gap: 2,
@@ -731,9 +638,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background
   },
   pageBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.surface,

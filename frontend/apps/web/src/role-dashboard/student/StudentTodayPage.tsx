@@ -1,7 +1,8 @@
-import { ArrowRight, BookOpenCheck, CalendarDays, CheckCircle2, ClipboardCheck, Clock, Megaphone, Sparkles } from "lucide-react";
+import { ArrowRight, BookOpenCheck, CalendarDays, ClipboardCheck, Clock, Megaphone, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import { dueText, formatHomeworkDate, formatScore, homeworkStatusLabel } from "../homework/homeworkUtils";
 import type { StudentData } from "./StudentConsole";
+import { StudentDaySchedule } from "./StudentDaySchedule";
 import { attendanceSummary, lessonPhases, lessonsForDay, nowHHMM, todayDayOfWeek } from "./studentUtils";
 
 function greeting(hour: number) {
@@ -101,37 +102,7 @@ export function StudentTodayPage({ data, firstName }: { data: StudentData; first
       </div>
 
       <div className="st-grid">
-        <article className="st-card">
-          <header className="st-card__head">
-            <h2>Bugünkü derslerim</h2>
-            <Link to="/dashboard/schedule">
-              Tüm hafta <ArrowRight size={14} />
-            </Link>
-          </header>
-          {todayLessons.length === 0 ? (
-            <p className="st-empty">Bugün için programda ders görünmüyor.</p>
-          ) : (
-            <ol className="st-timeline">
-              {todayLessons.map((lesson, index) => (
-                <li key={lesson.id} className={`st-timeline__item is-${phases[index]}`}>
-                  <span className="st-timeline__time">
-                    {lesson.startTime}
-                    <small>{lesson.endTime}</small>
-                  </span>
-                  <span className="st-timeline__dot" aria-hidden />
-                  <div>
-                    <strong>{lesson.subjectName}</strong>
-                    <span>
-                      {lesson.teacherName}
-                      {lesson.room ? ` · ${lesson.room}` : ""}
-                    </span>
-                  </div>
-                  {phases[index] === "now" ? <em>Şimdi</em> : phases[index] === "done" ? <CheckCircle2 size={16} /> : null}
-                </li>
-              ))}
-            </ol>
-          )}
-        </article>
+        <StudentDaySchedule lessons={data.lessons} />
 
         <article className="st-card">
           <header className="st-card__head">

@@ -10,7 +10,9 @@ import {
   ShieldAlert,
   UserRound,
   Users,
-  type LucideIcon
+  type LucideIcon,
+  Megaphone,
+  Bell
 } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 import type { TabConfig } from "@/shared/navigation/roleTabs";
@@ -28,7 +30,9 @@ export const TAB_ICON_COMPONENTS: Record<TabConfig["icon"], LucideIcon> = {
   "alert-triangle": ShieldAlert,
   "file-text": NotebookPen,
   "user-round": UserRound,
-  homework: BookOpen
+  homework: BookOpen,
+  megaphone: Megaphone,
+  bell: Bell
 };
 
 export function RoleTabIcon({ icon, focused }: { icon: TabConfig["icon"]; focused: boolean }) {

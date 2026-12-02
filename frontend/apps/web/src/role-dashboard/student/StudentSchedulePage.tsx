@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Lesson } from "../../lib/api";
-import { dayNames, lessonsForDay, todayDayOfWeek } from "./studentUtils";
+import { dayNames, dayShortNames, lessonsForDay, todayDayOfWeek } from "./studentUtils";
 
 export function StudentSchedulePage({ lessons }: { lessons: Lesson[] }) {
   const today = todayDayOfWeek();
@@ -31,7 +31,7 @@ export function StudentSchedulePage({ lessons }: { lessons: Lesson[] }) {
                 className={`${activeDay === day ? "is-active" : ""}${day === today ? " is-today" : ""}`}
                 onClick={() => setActiveDay(day)}
               >
-                {dayNames[day - 1].slice(0, 3)}
+                {dayShortNames[day - 1]}
               </button>
             ))}
           </div>

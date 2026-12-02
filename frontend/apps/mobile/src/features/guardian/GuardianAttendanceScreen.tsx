@@ -1,17 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useGuardian } from "@/features/guardian/GuardianContext";
-import { GuardianHero } from "@/features/guardian/GuardianHero";
+import { GuardianPage } from "@/features/guardian/GuardianPage";
 import { AttendanceRecordGrid } from "@/features/shared/AttendanceRecordGrid";
-import { StudentHeroStat } from "@/features/student/StudentHero";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import type { GuardianAttendanceRecord } from "@/shared/api/types";
-import { colors } from "@/shared/theme/colors";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
+import { SheetStats } from "@/shared/ui/SheetStats";
 import { SearchBar } from "@/shared/ui/SearchBar";
 
 export function GuardianAttendanceScreen() {
@@ -40,13 +38,20 @@ export function GuardianAttendanceScreen() {
   const excused = count("excused");
 
   return (
-    <Screen refreshing={query.isRefetching} topInsetExtra={6} onRefresh={() => void query.refetch()}>
-      <GuardianHero title="Devamsızlık">
-        <StudentHeroStat label="gelmedi" tone={absent ? colors.danger : undefined} value={String(absent)} />
-        <StudentHeroStat label="geç kaldı" tone={late ? colors.warning : undefined} value={String(late)} />
-        <StudentHeroStat label="izinli" value={String(excused)} />
-      </GuardianHero>
-
+    <GuardianPage
+      header={
+        <SheetStats
+          items={[
+            { label: "Gelmedi", value: absent, alert: absent > 0 },
+            { label: "Geç kaldı", value: late },
+            { label: "İzinli", value: excused }
+          ]}
+        />
+      }
+      refreshing={query.isRefetching}
+      title="Devamsızlık"
+      onRefresh={() => void query.refetch()}
+    >
       {records.length > 4 ? <SearchBar onChangeText={setSearch} placeholder="Ders veya tarih ara..." value={search} /> : null}
       {query.isLoading ? <LoadingBlock /> : null}
       {query.isError ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} /> : null}
@@ -62,6 +67,6 @@ export function GuardianAttendanceScreen() {
       ) : null}
 
       <AttendanceRecordGrid records={filtered} />
-    </Screen>
+    </GuardianPage>
   );
 }

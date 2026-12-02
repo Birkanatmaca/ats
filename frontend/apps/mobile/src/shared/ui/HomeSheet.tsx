@@ -1,11 +1,12 @@
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { LinearGradient } from "expo-linear-gradient";
-import { StatusBar } from "expo-status-bar";
 import { useRef, useState, type ReactNode } from "react";
-import { Animated, Platform, RefreshControl, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import type { LucideIcon } from "lucide-react-native";
+import { Animated, Platform, Pressable, RefreshControl, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { tabBarClearance } from "@/shared/navigation/tabBarMetrics";
 import { colors } from "@/shared/theme/colors";
+import { useScreenStatusBar } from "@/shared/ui/statusBar";
 import { CONTENT_MAX_WIDTH, useResponsiveLayout } from "@/shared/ui/useResponsiveLayout";
 
 /** Klavye açılınca odaklı alanı görünür tutan, Animated ile sürülebilen kaydırma alanı. */
@@ -23,6 +24,20 @@ const SHEET_RADIUS = 30;
 
 export type HomeSheetStat = { label: string; value: string; alert?: boolean };
 
+/** Turuncu bölümün sağ üstündeki yuvarlak kısayol (ör. bildirimler). */
+export type HomeSheetAction = {
+  key: string;
+  /** Ekran okuyucu etiketi. */
+  label: string;
+  icon: LucideIcon;
+  /** Sıfırdan büyükse ikonun köşesinde sayı rozeti görünür. */
+  badge?: number;
+  onPress: () => void;
+};
+
+const ACTION_SIZE = 42;
+const ACTION_GAP = 8;
+
 type Props = {
   /** Selamlamanın üstündeki küçük satır (ör. tarih). */
   eyebrow?: string;
@@ -33,6 +48,8 @@ type Props = {
   leading?: ReactNode;
   /** Turuncu bölümde, selamlamanın altında duran kısa özet rakamları. */
   stats?: HomeSheetStat[];
+  /** Sağ üstte duran ikon düğmeleri; varsa tarih satırı onlarla aynı hizaya çıkar. */
+  actions?: HomeSheetAction[];
   refreshing?: boolean;
   onRefresh?: () => void;
   children: ReactNode;
@@ -44,7 +61,7 @@ type Props = {
  * turuncunun üstüne oturur ve kaydırıldıkça yukarı çıkıp selamlamayı örter.
  * Tüm kartlar beyaz alanın içindedir.
  */
-export function HomeSheet({ eyebrow, title, subtitle, leading, stats, refreshing, onRefresh, children }: Props) {
+export function HomeSheet({ eyebrow, title, subtitle, leading, stats, actions, refreshing, onRefresh, children }: Props) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const { isTablet, gutter } = useResponsiveLayout();
@@ -56,6 +73,10 @@ export function HomeSheet({ eyebrow, title, subtitle, leading, stats, refreshing
   const [expanded, setExpanded] = useState(false);
   // Tam açık konum: beyaz alanın üst kenarı durum çubuğunun hemen altına gelir.
   const expandedOffset = Math.max(headerHeight - insets.top, 1);
+  const hasActions = Boolean(actions && actions.length > 0);
+  const headerPaddingTop = insets.top + (isTablet ? 26 : hasActions ? 10 : 18);
+  const actionsWidth = hasActions ? actions!.length * ACTION_SIZE + (actions!.length - 1) * ACTION_GAP : 0;
+  useScreenStatusBar(expanded ? "content" : "brand");
 
   const bottomPadding = isTablet ? insets.bottom + 28 : tabBarClearance(insets.bottom) + 12;
   // Beyaz alan yukarı çıktıkça selamlama solar ve hafifçe geride kalır.
@@ -71,7 +92,6 @@ export function HomeSheet({ eyebrow, title, subtitle, leading, stats, refreshing
 
   return (
     <View style={styles.root}>
-      <StatusBar style={expanded ? "auto" : "light"} />
       <LinearGradient colors={[...HEADER_COLORS]} end={{ x: 0.5, y: 1 }} start={{ x: 0.5, y: 0 }} locations={[0, 0.3, 1]} style={StyleSheet.absoluteFill} />
 
       <Animated.View
@@ -79,14 +99,27 @@ export function HomeSheet({ eyebrow, title, subtitle, leading, stats, refreshing
         pointerEvents="box-none"
         style={[
           styles.header,
-          { paddingTop: insets.top + (isTablet ? 26 : 18), paddingHorizontal: gutter + 4, opacity: fade, transform: [{ translateY: drift }, { scale: shrink }] }
+          { paddingTop: headerPaddingTop, paddingHorizontal: gutter + 4, opacity: fade, transform: [{ translateY: drift }, { scale: shrink }] }
         ]}
       >
         <View style={[styles.headerInner, isTablet && styles.headerInnerTablet]}>
+          {hasActions ? (
+            // Düğmeler kaydırma alanının üstünde ayrıca çizilir (aşağıda); burada yalnızca yerleri ayrılır.
+            <View style={styles.topRow}>
+              {eyebrow ? (
+                <Text numberOfLines={1} style={[styles.eyebrow, styles.topRowEyebrow]}>
+                  {eyebrow}
+                </Text>
+              ) : (
+                <View style={styles.topRowEyebrow} />
+              )}
+              <View style={{ width: actionsWidth }} />
+            </View>
+          ) : null}
           <View style={styles.greetingRow}>
             {leading}
             <View style={styles.greetingCopy}>
-              {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
+              {eyebrow && !hasActions ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
               <Text accessibilityRole="header" numberOfLines={2} style={[styles.title, isTablet && styles.titleTablet]}>
                 {title}
               </Text>
@@ -166,6 +199,35 @@ export function HomeSheet({ eyebrow, title, subtitle, leading, stats, refreshing
           </View>
         </Animated.View>
       </AnimatedKeyboardScroll>
+
+      {hasActions ? (
+        // Selamlama kaydırma alanının arkasında kaldığı için dokunulabilir düğmeler en üstte çizilir.
+        <Animated.View
+          pointerEvents={expanded ? "none" : "box-none"}
+          style={[styles.actions, { top: headerPaddingTop, right: gutter + 4, opacity: fade }]}
+        >
+          {actions!.map(({ key, label, icon: Icon, badge, onPress }) => {
+            const count = badge ?? 0;
+            return (
+              <Pressable
+                key={key}
+                accessibilityLabel={count > 0 ? `${label}, ${count} okunmamış` : label}
+                accessibilityRole="button"
+                hitSlop={4}
+                onPress={onPress}
+                style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
+              >
+                <Icon color="#ffffff" size={21} strokeWidth={2.1} />
+                {count > 0 ? (
+                  <View style={styles.badge}>
+                    <Text style={styles.badgeText}>{count > 9 ? "9+" : count}</Text>
+                  </View>
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </Animated.View>
+      ) : null}
     </View>
   );
 }
@@ -191,8 +253,37 @@ const styles = StyleSheet.create({
   sheetTail: { position: "absolute", left: 0, right: 0, bottom: -900, height: 900, backgroundColor: colors.background },
   cap: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: colors.background },
   header: { position: "absolute", top: 0, left: 0, right: 0, paddingBottom: 26 },
-  headerInner: { width: "100%", gap: 18 },
+  headerInner: { width: "100%", gap: 14 },
   headerInnerTablet: { maxWidth: CONTENT_MAX_WIDTH - 48, alignSelf: "center" },
+  topRow: { flexDirection: "row", alignItems: "center", gap: 12, height: ACTION_SIZE },
+  topRowEyebrow: { flex: 1 },
+  actions: { position: "absolute", flexDirection: "row", gap: ACTION_GAP },
+  action: {
+    width: ACTION_SIZE,
+    height: ACTION_SIZE,
+    borderRadius: ACTION_SIZE / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.2)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.32)"
+  },
+  actionPressed: { backgroundColor: "rgba(255,255,255,0.34)" },
+  badge: {
+    position: "absolute",
+    top: -4,
+    right: -4,
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 5,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#ffffff",
+    borderWidth: 1.5,
+    borderColor: LOGO_ORANGE
+  },
+  badgeText: { fontSize: 11, lineHeight: 14, fontWeight: "700", color: ORANGE_DEEP },
   greetingRow: { flexDirection: "row", alignItems: "center", gap: 14 },
   greetingCopy: { flex: 1, minWidth: 0, gap: 4 },
   eyebrow: { fontSize: 12, fontWeight: "600", color: "rgba(255,255,255,0.86)", letterSpacing: 0.6, textTransform: "uppercase" },

@@ -43,6 +43,7 @@ export default function AppLayout() {
       <Stack.Screen name="student" />
       <Stack.Screen name="guidance" />
       <Stack.Screen name="driver" />
+      <Stack.Screen name="staff" />
       <Stack.Screen name="super-admin-blocked" options={{ headerShown: true, title: "Web panel" }} />
     </Stack>
   );

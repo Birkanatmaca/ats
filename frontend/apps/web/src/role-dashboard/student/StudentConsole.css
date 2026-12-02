@@ -338,84 +338,193 @@ a.st-stat:hover {
   text-align: center;
 }
 
-/* —— Bugünkü dersler zaman çizgisi —— */
-.st-timeline {
+/* —— Ana sayfadaki ders programı: gün şeridi + her ders tek satır —— */
+.st-day .st-card__head {
+  margin-bottom: 10px;
+}
+
+.st-day__summary {
+  margin: 2px 0 0;
+  color: var(--og-muted);
+  font-size: 0.86em;
+}
+
+.st-day__strip {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.st-day__strip button {
+  position: relative;
+  flex: 1;
+  min-height: 34px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--og-ink-2);
+  background: rgba(120, 124, 150, 0.12);
+  font: inherit;
+  font-size: 0.86em;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.st-day__strip button:hover {
+  background: var(--og-primary-soft);
+}
+
+.st-day__strip button:focus-visible {
+  outline: 2px solid var(--og-primary);
+  outline-offset: 2px;
+}
+
+.st-day__strip button.is-today::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 5px;
+  border-radius: 50%;
+  background: var(--og-accent);
+  vertical-align: middle;
+}
+
+.st-day__strip button.is-active {
+  color: #fff;
+  background: var(--og-primary);
+}
+
+.st-day__strip button.is-active.is-today::after {
+  background: #fff;
+}
+
+.st-day__list {
   display: grid;
-  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.st-timeline__item {
+.st-day__list > li + li .st-day__row {
+  border-top: 1px solid var(--og-line);
+}
+
+.st-day__row {
   display: grid;
-  grid-template-columns: 52px 14px minmax(0, 1fr) auto;
+  grid-template-columns: 16px 44px 3px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 14px;
+  gap: 10px;
+  min-height: 42px;
+  padding: 4px 8px;
 }
 
-.st-timeline__time {
-  font-weight: 600;
+.st-day__no {
+  color: var(--og-faint, var(--og-muted));
+  font-size: 0.8em;
+  font-weight: 700;
+  text-align: center;
+}
+
+.st-day__time {
+  color: var(--og-ink);
+  font-size: 0.88em;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--og-ink);
+  line-height: 1.2;
 }
 
-.st-timeline__time small {
+.st-day__time small {
   display: block;
-  color: var(--og-faint);
-  font-weight: 400;
-}
-
-.st-timeline__dot {
-  width: 12px;
-  height: 12px;
-  border: 2px solid var(--og-primary-border);
-  border-radius: 50%;
-  background: var(--og-surface);
-}
-
-.st-timeline__item strong {
-  display: block;
-  color: var(--og-ink);
-}
-
-.st-timeline__item span {
   color: var(--og-muted);
-  font-size: 0.9em;
+  font-size: 0.84em;
+  font-weight: 500;
 }
 
-.st-timeline__item.is-done {
-  opacity: 0.55;
+.st-day__stripe {
+  align-self: stretch;
+  margin: 5px 0;
+  border-radius: 2px;
 }
 
-.st-timeline__item.is-done svg {
-  color: var(--og-success);
+.st-day__copy {
+  min-width: 0;
+  line-height: 1.25;
 }
 
-.st-timeline__item.is-now {
+.st-day__copy strong,
+.st-day__copy small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-day__copy strong {
+  color: var(--og-ink);
+  font-size: 0.97em;
+  font-weight: 600;
+}
+
+.st-day__copy small {
+  color: var(--og-muted);
+  font-size: 0.8em;
+}
+
+.st-day__row em {
+  padding: 3px 9px;
+  border-radius: 999px;
+  color: var(--og-accent-strong);
+  background: var(--og-accent-soft);
+  font-size: 0.74em;
+  font-style: normal;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.st-day__list > li.is-done .st-day__row {
+  opacity: 0.5;
+}
+
+.st-day__list > li.is-now .st-day__row {
+  border-top-color: transparent;
+  border-radius: 10px;
   background: var(--og-primary-soft);
 }
 
-.st-timeline__item.is-now .st-timeline__dot {
-  border-color: var(--og-primary);
-  background: var(--og-primary);
-  box-shadow: 0 0 0 4px rgba(91, 95, 199, 0.2);
+.st-day__list > li.is-now + li .st-day__row {
+  border-top-color: transparent;
 }
 
-.st-timeline__item.is-next .st-timeline__dot {
-  border-color: var(--og-accent);
+.st-day__list > li.is-now .st-day__no,
+.st-day__list > li.is-now .st-day__time {
+  color: var(--og-primary-strong);
 }
 
-.st-timeline__item em {
-  padding: 3px 10px;
-  border-radius: 999px;
+.st-day__list > li.is-now .st-day__row em {
   color: #fff;
   background: var(--og-primary);
+}
+
+.st-day__lunch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 20px;
+  color: var(--og-muted);
   font-size: 0.76em;
-  font-style: normal;
-  font-weight: 600;
+  font-weight: 500;
+}
+
+.st-day__lunch::before,
+.st-day__lunch::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--og-line);
+}
+
+.st-day__lunch + .st-day__row {
+  border-top-color: transparent !important;
 }
 
 /* —— Listeler —— */

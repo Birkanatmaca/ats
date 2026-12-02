@@ -1,17 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { BookOpen, CalendarDays, ChevronRight, ClipboardCheck, Megaphone, TrendingUp } from "lucide-react-native";
+import { BookOpen, ChevronRight, ClipboardCheck, Megaphone, TrendingUp } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { HomeworkStatusPill } from "@/features/homework/HomeworkStatusPill";
 import {
   dueRelativeLabel,
-  focusLessonId,
   formatDueDate,
   homeworkStatusTone,
-  itemsForSegment,
-  lessonMoment
+  itemsForSegment
 } from "@/features/homework/homeworkUtils";
-import { StudentLessonRow } from "@/features/student/StudentLessonRow";
+import { StudentDaySchedule } from "@/features/student/StudentDaySchedule";
 import { StudentSectionCard } from "@/features/student/StudentSectionCard";
 import { useStudentProfile } from "@/features/student/useStudentProfile";
 import { api } from "@/shared/api/client";
@@ -60,7 +58,6 @@ export function StudentOverviewScreen() {
   const firstName = fullName.trim().split(/\s+/)[0] ?? "";
 
   const todayLessons = lessonsForDay(scheduleQ.data?.lessons ?? [], currentWeekday());
-  const focusId = focusLessonId(todayLessons, now);
 
   const todo = itemsForSegment(homeworkQ.data ?? [], "todo");
   const overdueCount = todo.filter((item) => item.status === "overdue").length;
@@ -98,33 +95,21 @@ export function StudentOverviewScreen() {
       {profileQ.isError ? <ErrorState message={profileQ.error.message} onRetry={() => void profileQ.refetch()} /> : null}
 
       <View style={styles.grid}>
-        <StudentSectionCard
-          actionLabel="Program"
-          icon={CalendarDays}
-          style={half}
-          title="Bugünkü derslerim"
-          tone={{ fg: colors.info, bg: colors.infoSoft }}
-          onAction={() => router.push("/(app)/student/schedule" as never)}
-        >
-          {scheduleQ.isLoading ? (
+        {scheduleQ.isLoading ? (
+          <View style={[styles.scheduleState, half]}>
             <LoadingBlock />
-          ) : scheduleQ.isError ? (
+          </View>
+        ) : scheduleQ.isError ? (
+          <View style={half}>
             <ErrorState message={scheduleQ.error.message} onRetry={() => void scheduleQ.refetch()} />
-          ) : todayLessons.length === 0 ? (
-            <Text style={styles.emptyText}>Bugün dersin yok. Keyfini çıkar!</Text>
-          ) : (
-            <View style={styles.list}>
-              {todayLessons.map((lesson) => (
-                <StudentLessonRow
-                  key={lesson.id}
-                  focused={lesson.id === focusId}
-                  lesson={lesson}
-                  moment={lessonMoment(lesson, now)}
-                />
-              ))}
-            </View>
-          )}
-        </StudentSectionCard>
+          </View>
+        ) : (
+          <StudentDaySchedule
+            lessons={scheduleQ.data?.lessons ?? []}
+            style={half}
+            onOpenWeek={() => router.push("/(app)/student/schedule" as never)}
+          />
+        )}
 
         <StudentSectionCard
           actionLabel="Ödevler"
@@ -266,6 +251,7 @@ export function StudentOverviewScreen() {
 const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12, alignItems: "flex-start" },
   list: { gap: 8 },
+  scheduleState: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
   emptyText: { fontSize: 14, color: colors.textMuted, fontWeight: "400", lineHeight: 20 },
   countRow: { flexDirection: "row", gap: 8 },
   countBox: { flex: 1, minWidth: 0, borderRadius: radius.md, paddingVertical: 10, paddingHorizontal: 12, gap: 2 },

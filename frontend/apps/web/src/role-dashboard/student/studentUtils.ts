@@ -1,6 +1,8 @@
 import type { GuardianAttendanceRecord, Lesson } from "../../lib/api";
 
 export const dayNames = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+/** Gün şeritleri için kısaltmalar; "Paz" Pazartesi ile karışmasın diye ilk üç harf kullanılmaz. */
+export const dayShortNames = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
 
 /** Program verisindeki gün numarası: 1 = Pazartesi … 7 = Pazar. */
 export function todayDayOfWeek(now = new Date()) {
