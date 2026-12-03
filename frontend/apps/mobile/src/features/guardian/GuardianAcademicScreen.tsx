@@ -7,7 +7,7 @@ export function GuardianAcademicScreen() {
 
   return (
     <GuardianPage title="Akademik durum">
-      {selectedChild ? <GuardianAcademicReportCard studentId={selectedChild.id} /> : null}
+      {selectedChild ? <GuardianAcademicReportCard standalone studentId={selectedChild.id} /> : null}
     </GuardianPage>
   );
 }

@@ -2,7 +2,8 @@ import { OgtaAiGlyph } from "@/features/ai/OgtaAiGlyph";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, History, Minus, Plus, Zap } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert } from "@/shared/ui/alert";
 import { sortClasses, sortSections } from "@/features/principal/classUtils";
 import {
   PrincipalScheduleCalendar,

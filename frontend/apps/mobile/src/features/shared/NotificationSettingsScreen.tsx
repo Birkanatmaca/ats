@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BellOff, BellRing, ChevronRight, Send, Smartphone } from "lucide-react-native";
-import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { Alert } from "@/shared/ui/alert";
 import { TOPIC_META } from "@/features/shared/notificationTopicMeta";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";

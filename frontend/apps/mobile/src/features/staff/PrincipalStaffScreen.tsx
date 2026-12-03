@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, Check, ChevronRight, KeyRound, Phone, Plus, Repeat, Search, Trash2, UserPlus, X } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert } from "@/shared/ui/alert";
 import { TeacherPagePermissions } from "@/features/delegation/TeacherPagePermissions";
 import { parseTurkishDateInput } from "@/features/homework/homeworkUtils";
 import {

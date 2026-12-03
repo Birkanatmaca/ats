@@ -3,20 +3,24 @@ import { Award, BookOpen } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
+import { EmptyState } from "@/shared/ui/EmptyState";
 import { colors } from "@/shared/theme/colors";
 
 function pct(value?: number) {
   return `${Math.round(value ?? 0)}%`;
 }
 
-export function GuardianAcademicReportCard({ studentId }: { studentId: string }) {
+/** `standalone`: kart kendi sayfasında tek başına duruyorsa veri yokken açıklama gösterir; özet ekranında gizlenir. */
+export function GuardianAcademicReportCard({ studentId, standalone = false }: { studentId: string; standalone?: boolean }) {
   const reportQ = useQuery({
     queryKey: queryKeys.guardianAcademicReport(studentId),
     queryFn: () => api.guardianAcademicReport(studentId),
     enabled: Boolean(studentId)
   });
 
-  if (reportQ.isError) return null;
+  if (reportQ.isError) {
+    return standalone ? <EmptyState message="Öğretmenler not girdikçe rapor burada oluşur." title="Akademik rapor yok" /> : null;
+  }
   const report = reportQ.data;
 
   return (

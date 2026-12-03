@@ -5,6 +5,7 @@ import { formatLiveStatus } from "@/features/transport/formatLiveStatus";
 import { ServiceLiveMap } from "@/features/transport/ServiceLiveMap";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
+import { EmptyState } from "@/shared/ui/EmptyState";
 import { colors } from "@/shared/theme/colors";
 
 const LIVE_POLL_MS = 12_000;
@@ -15,7 +16,8 @@ function directionLabel(value: string) {
   return "Sabah";
 }
 
-export function GuardianServiceCard({ studentId }: { studentId: string }) {
+/** `standalone`: kart kendi sayfasında tek başına duruyorsa veri yokken açıklama gösterir; özet ekranında gizlenir. */
+export function GuardianServiceCard({ studentId, standalone = false }: { studentId: string; standalone?: boolean }) {
   const serviceQ = useQuery({
     queryKey: queryKeys.guardianService(studentId),
     queryFn: () => api.guardianService(studentId),
@@ -27,7 +29,9 @@ export function GuardianServiceCard({ studentId }: { studentId: string }) {
     }
   });
 
-  if (serviceQ.isError) return null;
+  if (serviceQ.isError) {
+    return standalone ? <EmptyState message="Bu öğrenci bir servis rotasına atanmamış." title="Servis kaydı yok" /> : null;
+  }
   const summary = serviceQ.data;
   const route = summary?.routes?.[0];
   const assignment = summary?.assignments?.[0];

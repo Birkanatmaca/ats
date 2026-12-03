@@ -3,7 +3,6 @@ import { ChevronDown, CreditCard, Pencil, ReceiptText, UserX } from "lucide-reac
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,6 +10,7 @@ import {
   TextInput,
   View
 } from "react-native";
+import { Alert } from "@/shared/ui/alert";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import type { PrincipalRosterStudent, StudentFormPayload } from "@/shared/api/types";

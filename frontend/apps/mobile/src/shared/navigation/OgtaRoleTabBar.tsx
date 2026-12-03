@@ -587,7 +587,7 @@ const styles = StyleSheet.create({
   },
   hubLayer: { position: "absolute", justifyContent: "center", alignItems: "center" },
   hubMark: { width: 34, height: 40 },
-  option: { position: "absolute", width: OPTION_WIDTH, alignItems: "center" },
+  option: { position: "absolute", width: OPTION_WIDTH, alignItems: "center", overflow: "visible" },
   optionPress: { alignItems: "center", gap: 5 },
   optionPressed: { opacity: 0.8 },
   optionCircle: {
@@ -603,6 +603,7 @@ const styles = StyleSheet.create({
   optionAssistant: { backgroundColor: "#172554", borderColor: "#8db1ff" },
   optionSelected: { backgroundColor: "#e7efff" },
   // Yazı koyu zemine değil kendi beyaz etiketine yazılır; arkadaki sayfa ne olursa olsun okunur.
-  optionTag: { maxWidth: OPTION_WIDTH, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: "#ffffff" },
+  // Etiket düğmeden geniş olabilir ("Etüt & kulüp"); web'de yazı küçültme çalışmadığı için kesilmesin.
+  optionTag: { maxWidth: OPTION_WIDTH + 24, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: "#ffffff" },
   optionLabel: { color: "#111a33", fontSize: 12, lineHeight: 16, fontWeight: "700" }
 });

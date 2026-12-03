@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ActivityIndicator, Alert, Platform, StyleSheet, Switch, Text, View } from "react-native";
+import { ActivityIndicator, Platform, StyleSheet, Switch, Text, View } from "react-native";
+import { Alert } from "@/shared/ui/alert";
 import { DELEGATED_PAGES, teacherPagesKey } from "@/features/delegation/delegatedPages";
 import { api } from "@/shared/api/client";
 import type { DelegatedPage, DelegatedPagesResult } from "@/shared/api/types";

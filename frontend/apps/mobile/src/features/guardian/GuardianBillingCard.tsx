@@ -3,6 +3,7 @@ import { CreditCard, ReceiptText } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
+import { EmptyState } from "@/shared/ui/EmptyState";
 import { colors } from "@/shared/theme/colors";
 import { themed } from "@/shared/theme/dynamic";
 
@@ -10,14 +11,17 @@ function money(value?: number) {
   return `${Math.round(value ?? 0).toLocaleString("tr-TR")} TL`;
 }
 
-export function GuardianBillingCard({ studentId }: { studentId: string }) {
+/** `standalone`: kart kendi sayfasında tek başına duruyorsa veri yokken açıklama gösterir; özet ekranında gizlenir. */
+export function GuardianBillingCard({ studentId, standalone = false }: { studentId: string; standalone?: boolean }) {
   const billingQ = useQuery({
     queryKey: queryKeys.guardianBilling(studentId),
     queryFn: () => api.guardianBilling(studentId),
     enabled: Boolean(studentId)
   });
 
-  if (billingQ.isError) return null;
+  if (billingQ.isError) {
+    return standalone ? <EmptyState message="Bu öğrenci için okul henüz bir ödeme planı tanımlamamış." title="Ödeme planı yok" /> : null;
+  }
   const summary = billingQ.data;
 
   return (

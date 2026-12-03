@@ -38,6 +38,12 @@ WHERE lower(u.email) IN (
 
 UPDATE guardians SET email = 'veli@demo.com' WHERE lower(email) = 'veli@atlas.k12.tr';
 
+-- Rehber öğretmen yalnızca kapsamına alınan öğrencileri görür; tanıtımda tüm okul açılır.
+INSERT INTO user_scopes (tenant_id, user_id, scope_type)
+SELECT c.tenant_id, u.id, 'all'
+FROM demo_cfg c JOIN users u ON u.email = 'rehberlik@demo.com'
+WHERE NOT EXISTS (SELECT 1 FROM user_scopes us WHERE us.tenant_id = c.tenant_id AND us.user_id = u.id AND us.scope_type = 'all');
+
 -- 2) Personel hesabı: temizlik görevlisi, birkaç örnek görevle.
 INSERT INTO users (email, password_hash, full_name, is_active, must_change_password)
 SELECT 'personel@demo.com', password_hash, 'Hatice Yıldız', true, false FROM demo_cfg

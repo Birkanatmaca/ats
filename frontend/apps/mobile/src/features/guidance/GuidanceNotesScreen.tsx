@@ -12,7 +12,8 @@ import {
   UserRound
 } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert } from "@/shared/ui/alert";
 import { GuidanceNoteCreateSheet } from "@/features/guidance/GuidanceNoteCreateSheet";
 import { GuidanceNoteEditSheet } from "@/features/guidance/GuidanceNoteEditSheet";
 import { api } from "@/shared/api/client";

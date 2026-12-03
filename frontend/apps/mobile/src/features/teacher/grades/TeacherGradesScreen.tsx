@@ -2,7 +2,8 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { useRouter } from "expo-router";
 import { ChevronRight, Pencil, Plus, Trash2 } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert } from "@/shared/ui/alert";
 import {
   GRADE_TYPES,
   averageScore,
@@ -244,7 +245,9 @@ export function TeacherGradesScreen({ scope = "teacher" }: { scope?: GradeScope 
                   key={item.id}
                   accessibilityHint="Öğrenci notlarını girmek için dokunun"
                   accessibilityLabel={`${item.name}, ${meta.label}, ${graded} / ${total} not girildi`}
-                  accessibilityRole="button"
+                  // Kartın içinde düzenle ve sil düğmeleri var; kartın kendisi de "button" olursa
+                  // web'de iç içe <button> oluşur. Kart bir sayfaya götürdüğü için "link".
+                  accessibilityRole="link"
                   onPress={() => router.push(`/(app)/${scope}/grade-entry/${item.id}` as never)}
                   style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
                 >

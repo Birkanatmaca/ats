@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, Check, Repeat } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert } from "@/shared/ui/alert";
 import { sortTasks, staffKeys, staffRoleLine, taskDueLabel, taskRepeatLabel } from "@/features/staff/staffMeta";
 import { api } from "@/shared/api/client";
 import type { StaffTask } from "@/shared/api/types";

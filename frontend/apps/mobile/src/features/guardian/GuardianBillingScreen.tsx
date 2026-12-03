@@ -6,6 +6,6 @@ export function GuardianBillingScreen() {
   const { selectedChild } = useGuardian();
 
   return (
-    <GuardianPage title="Tahsilat">{selectedChild ? <GuardianBillingCard studentId={selectedChild.id} /> : null}</GuardianPage>
+    <GuardianPage title="Tahsilat">{selectedChild ? <GuardianBillingCard standalone studentId={selectedChild.id} /> : null}</GuardianPage>
   );
 }

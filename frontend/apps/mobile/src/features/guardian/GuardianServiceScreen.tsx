@@ -14,7 +14,7 @@ export function GuardianServiceScreen() {
         // Menüde gizlenir; bildirimden ya da eski bir bağlantıdan gelinirse sayfa boş kalmasın.
         <EmptyState message="Okulunuz için servis takibi şu an kullanılamıyor." title="Servis bölümü kapalı" />
       ) : selectedChild ? (
-        <GuardianServiceCard studentId={selectedChild.id} />
+        <GuardianServiceCard standalone studentId={selectedChild.id} />
       ) : null}
     </GuardianPage>
   );

@@ -1,7 +1,8 @@
 import { GraduationCap, KeyRound, Mail, UserRound } from "lucide-react-native";
 import { TeacherPagePermissions } from "@/features/delegation/TeacherPagePermissions";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert } from "@/shared/ui/alert";
 import type { UserAccount } from "@/shared/api/types";
 import { colors } from "@/shared/theme/colors";
 import { BottomSheet } from "@/shared/ui/BottomSheet";

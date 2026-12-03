@@ -1,5 +1,6 @@
 import * as ImagePicker from "expo-image-picker";
-import { Alert, Linking, Platform } from "react-native";
+import { Linking, Platform } from "react-native";
+import { Alert } from "@/shared/ui/alert";
 
 const MAX_AVATAR_LENGTH = 300_000;
 
