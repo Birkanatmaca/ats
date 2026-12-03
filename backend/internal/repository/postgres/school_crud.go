@@ -832,13 +832,22 @@ func (s *Store) ProvisionTeacher(ctx context.Context, tenantID string, input sch
 		return schooldomain.ProvisionTeacherResult{}, err
 	}
 
-	teacher, err := s.CreateTeacher(ctx, tenantID, schooldomain.CreateTeacherInput{
-		UserID: cred.User.ID,
-		Title:  title,
-	})
+	// Hesap açılırken öğretmen kaydı da oluşturulur (createRoleProfile); burada yalnızca unvanı
+	// işlenir. Kayıt yoksa (eski veride) yeni oluşturulur.
+	var teacher schooldomain.Teacher
+	err = s.db.QueryRowContext(ctx, `
+UPDATE teachers SET title = NULLIF($3, '')
+WHERE tenant_id = $1 AND user_id = $2::uuid
+RETURNING id::text, tenant_id::text, user_id::text, COALESCE(title, '')`,
+		tenantID, cred.User.ID, title,
+	).Scan(&teacher.ID, &teacher.TenantID, &teacher.UserID, &teacher.Title)
+	if errors.Is(err, sql.ErrNoRows) {
+		teacher, err = s.CreateTeacher(ctx, tenantID, schooldomain.CreateTeacherInput{UserID: cred.User.ID, Title: title})
+	}
 	if err != nil {
 		return schooldomain.ProvisionTeacherResult{}, err
 	}
+	teacher.FullName = fullName
 
 	return schooldomain.ProvisionTeacherResult{
 		Teacher:           teacher,

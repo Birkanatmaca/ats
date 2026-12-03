@@ -327,3 +327,21 @@ func TestHandlerJSONDecoderRejectsUnknownFieldsOnObservation(t *testing.T) {
 		t.Fatalf("unknown field error code = %q, want VALIDATION_ERROR", code)
 	}
 }
+
+// Sunucu ortamlarında sıfırlama kodu yanıtta dönmemelidir; dönerse e-postayı bilen herkes
+// o hesabın şifresini değiştirebilir.
+func TestForgotPasswordHidesResetTokenOutsideDevelopment(t *testing.T) {
+	for _, env := range []string{"staging", "production"} {
+		t.Setenv("APP_ENV", env)
+		server := newHandlerTestServer()
+		rec := server.request(http.MethodPost, "/api/v1/auth/password/forgot", "", map[string]string{
+			"email": "veli@atlas.k12.tr",
+		})
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s: forgot status = %d", env, rec.Code)
+		}
+		if strings.Contains(rec.Body.String(), "resetToken") {
+			t.Fatalf("%s: reset token leaked in response: %s", env, rec.Body.String())
+		}
+	}
+}

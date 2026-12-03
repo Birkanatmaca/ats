@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -1797,7 +1798,23 @@ func (h *Handler) forgotPassword(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusInternalServerError, "PASSWORD_FORGOT_FAILED", "Şifre sıfırlama isteği işlenemedi.", nil)
 		return
 	}
+	// Sıfırlama kodu yalnızca yerel geliştirmede yanıtta döner. Başka her ortamda kod yanıtta
+	// dönerse e-postasını bilen herkes o hesabın şifresini değiştirebilir.
+	if !resetTokenPreviewAllowed() {
+		result.ResetToken = ""
+	}
 	httpx.WriteJSON(w, http.StatusOK, result, nil)
+}
+
+// resetTokenPreviewAllowed yalnızca yerel geliştirmede doğrudur. APP_ENV tanımsızsa yapılandırmanın
+// varsayılanı gibi "development" sayılır; sunucu kurulumları (staging, production) APP_ENV'i açıkça verir.
+func resetTokenPreviewAllowed() bool {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("APP_ENV"))) {
+	case "", "development", "local":
+		return true
+	default:
+		return false
+	}
 }
 
 func (h *Handler) resetPassword(w http.ResponseWriter, r *http.Request) {

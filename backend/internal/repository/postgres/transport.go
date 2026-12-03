@@ -443,7 +443,7 @@ WHERE st.tenant_id = $1 AND st.id = $2::uuid AND st.deleted_at IS NULL`, tenantI
 func (s *Store) DriverServiceSummary(ctx context.Context, tenantID, userID string) (transportdomain.DriverServiceSummary, bool, error) {
 	var summary transportdomain.DriverServiceSummary
 	row := s.db.QueryRowContext(ctx, `
-SELECT id::text, COALESCE(user_id::text, ''), full_name, phone, role, status, sharing_status, last_seen_at, created_at, updated_at
+SELECT id::text, tenant_id::text, COALESCE(user_id::text, ''), full_name, phone, role, status, sharing_status, last_seen_at, created_at, updated_at
 FROM service_staff
 WHERE tenant_id = $1 AND user_id = $2::uuid AND role = 'driver' AND status <> 'archived'`, tenantID, userID)
 	staff, ok := scanServiceStaff(row)

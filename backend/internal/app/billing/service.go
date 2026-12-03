@@ -317,6 +317,17 @@ func (s *Service) RecordPayment(ctx context.Context, tenantID, installmentID, ac
 		now := s.clock()
 		input.PaidAt = &now
 	}
+	// Taksitte kalandan fazla ödeme alınamaz; fazlası hesapta karşılıksız bir alacak yaratır.
+	current, found, err := s.repo.GetBillingInstallment(ctx, tenantID, strings.TrimSpace(installmentID))
+	if err != nil {
+		return billingdomain.PaymentInstallment{}, err
+	}
+	if !found {
+		return billingdomain.PaymentInstallment{}, ErrBillingNotFound
+	}
+	if input.Amount > current.RemainingAmount+0.005 {
+		return billingdomain.PaymentInstallment{}, ErrInvalidBilling
+	}
 	payment, err := s.repo.CreateInstallmentPayment(ctx, tenantID, strings.TrimSpace(installmentID), actorUserID, input)
 	if err != nil {
 		if isBillingNotFoundError(err) {
