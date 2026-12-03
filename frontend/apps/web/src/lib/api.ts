@@ -1,4 +1,19 @@
-export type Role = "super_admin" | "system_admin" | "principal" | "guidance" | "teacher" | "guardian" | "driver" | "student";
+export type Role = "super_admin" | "system_admin" | "principal" | "guidance" | "teacher" | "guardian" | "driver" | "student" | "staff";
+
+/** Öğretmen dışındaki okul personeli (temizlik, yemekhane, güvenlik…) ve müdürün verdiği görevler. */
+export type StaffMember = { userId: string; fullName: string; email: string; phone: string; status: "active" | "passive"; tag: string; title: string; openTasks: number; doneTasks: number };
+
+export type StaffTask = {
+  id: string;
+  assigneeId: string;
+  title: string;
+  description: string;
+  dueDate: string;
+  repeat: "" | "daily" | "weekly";
+  status: "todo" | "done";
+  completedAt?: string;
+  createdAt: string;
+};
 
 export type Principal = {
   userId: string;
@@ -2845,6 +2860,10 @@ export const api = {
     }),
   guardianStudentHomework: (studentId: string) =>
     request<StudentHomeworkItem[] | null>(`/api/v1/guardian/students/${studentId}/homework`).then(asArray),
+  staffMe: () => request<StaffMember>("/api/v1/staff/me"),
+  myStaffTasks: () => request<StaffTask[] | null>("/api/v1/staff/tasks").then(asArray),
+  setMyStaffTaskStatus: (taskId: string, status: "todo" | "done") =>
+    request<StaffTask>(`/api/v1/staff/tasks/${taskId}`, { method: "PATCH", body: JSON.stringify({ status }) }),
   studentMe: () => request<StudentProfile>("/api/v1/student/me"),
   studentSchedule: () => request<GuardianStudentSchedule>("/api/v1/student/schedule"),
   studentAttendance: () => request<GuardianStudentAttendance>("/api/v1/student/attendance"),

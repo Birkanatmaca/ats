@@ -4,6 +4,7 @@ import { RoleDashboardShell } from "../role-dashboard/RoleDashboardShell";
 import { GuidanceConsole } from "../role-dashboard/guidance/GuidanceConsole";
 import { GuardianConsole } from "../role-dashboard/guardian/GuardianConsole";
 import { PrincipalConsole } from "../role-dashboard/principal/PrincipalConsole";
+import { StaffConsole } from "../role-dashboard/staff/StaffConsole";
 import { StudentConsole } from "../role-dashboard/student/StudentConsole";
 import { TeacherConsole } from "../role-dashboard/teacher/TeacherConsole";
 import type { AuthSession } from "../lib/api";
@@ -40,6 +41,10 @@ export function RoleDashboardPage({
 
   if (session.principal.role === "guidance") {
     return <GuidanceConsole session={session} onLogout={onLogout} onSessionUpdate={onSessionUpdate} />;
+  }
+
+  if (session.principal.role === "staff") {
+    return <StaffConsole session={session} onLogout={onLogout} />;
   }
 
   return <RoleDashboardShell session={session} onLogout={onLogout} />;

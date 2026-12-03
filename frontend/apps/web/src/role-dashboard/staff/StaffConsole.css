@@ -1,0 +1,136 @@
+.staff-console {
+  min-height: 100vh;
+  background: var(--og-bg, #f5f5f5);
+}
+
+.staff-console .st-main {
+  width: min(100%, 760px);
+}
+
+.staff-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.staff-logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--og-line);
+  border-radius: 12px;
+  color: var(--og-ink-2);
+  background: var(--og-surface);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.staff-logout:hover {
+  border-color: var(--og-primary-border);
+}
+
+.staff-count {
+  min-width: 28px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  color: var(--og-primary-strong);
+  background: var(--og-primary-soft);
+  font-size: 0.86em;
+  font-weight: 700;
+  text-align: center;
+}
+
+.staff-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.staff-task {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 4px;
+}
+
+.staff-task + .staff-task {
+  border-top: 1px solid var(--og-line);
+}
+
+.staff-task__check {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 12px;
+  color: var(--og-primary);
+  background: transparent;
+  cursor: pointer;
+}
+
+.staff-task__check:hover {
+  background: var(--og-primary-soft);
+}
+
+.staff-task__check:focus-visible {
+  outline: 2px solid var(--og-primary);
+  outline-offset: 2px;
+}
+
+.staff-task.is-done .staff-task__check {
+  color: var(--og-success, #12a67c);
+}
+
+.staff-task__copy {
+  min-width: 0;
+  padding-top: 8px;
+}
+
+.staff-task__copy strong {
+  display: block;
+  color: var(--og-ink);
+}
+
+.staff-task.is-done .staff-task__copy strong {
+  color: var(--og-muted);
+  text-decoration: line-through;
+}
+
+.staff-task__copy p {
+  margin: 4px 0 0;
+  color: var(--og-ink-2);
+  font-size: 0.94em;
+}
+
+.staff-task__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 6px;
+  color: var(--og-muted);
+  font-size: 0.86em;
+}
+
+.staff-task__meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.staff-task__meta .is-overdue {
+  color: var(--og-danger, #c4314b);
+  font-weight: 600;
+}
+
+.staff-note {
+  margin: 0;
+  color: var(--og-muted);
+  font-size: 0.9em;
+}
