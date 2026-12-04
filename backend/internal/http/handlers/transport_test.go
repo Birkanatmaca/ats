@@ -71,7 +71,7 @@ func newHandlerTestServer() handlerTestServer {
 	h.Register(mux)
 
 	return handlerTestServer{
-		handler: middleware.Chain(middleware.JWTAuth(jwtIssuer), middleware.StudentAccess())(mux),
+		handler: middleware.Chain(middleware.JWTAuth(jwtIssuer, nil), middleware.StudentAccess())(mux),
 	}
 }
 
@@ -96,6 +96,26 @@ func (s handlerTestServer) request(method, path, token string, body any) *httpte
 	rec := httptest.NewRecorder()
 	s.handler.ServeHTTP(rec, req)
 	return rec
+}
+
+// completeFirstLogin geçici şifreyle açılan oturumda şifreyi değiştirir ve yeni token'ı döndürür.
+// Ayrıca şifre değişmeden başka uçların kapalı olduğunu doğrular.
+func (s handlerTestServer) completeFirstLogin(t *testing.T, token string) string {
+	t.Helper()
+	if rec := s.request(http.MethodGet, "/api/v1/notifications", token, nil); rec.Code != http.StatusForbidden {
+		t.Fatalf("temporary password session reached an endpoint: status = %d", rec.Code)
+	}
+	rec := s.request(http.MethodPost, "/api/v1/auth/password/first-login", token, map[string]string{"newPassword": "YeniSifre!2026x"})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("first login status = %d, body = %s", rec.Code, rec.Body.String())
+	}
+	session := decodeData[struct {
+		AccessToken string `json:"accessToken"`
+	}](t, rec)
+	if session.AccessToken == "" {
+		t.Fatal("first login did not return a token")
+	}
+	return session.AccessToken
 }
 
 func (s handlerTestServer) login(t *testing.T, email, password string) string {
@@ -270,7 +290,7 @@ func TestTransportHandlersProvisionedDriverCanUseDriverEndpoints(t *testing.T) {
 		t.Fatalf("incomplete driver credential: %+v", credential)
 	}
 
-	driverToken := server.login(t, email, credential.TemporaryPassword)
+	driverToken := server.completeFirstLogin(t, server.login(t, email, credential.TemporaryPassword))
 	summaryRec := server.request(http.MethodGet, "/api/v1/driver/me", driverToken, nil)
 	if summaryRec.Code != http.StatusOK {
 		t.Fatalf("driver summary status = %d, body = %s", summaryRec.Code, summaryRec.Body.String())

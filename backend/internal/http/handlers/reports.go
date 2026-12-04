@@ -202,7 +202,8 @@ func (h *Handler) generateStudentDevelopmentReportPDF(w http.ResponseWriter, r *
 		httpx.WriteError(w, http.StatusServiceUnavailable, "REPORTS_DISABLED", "Rapor servisi aktif değil.", nil)
 		return
 	}
-	principal, ok := requirePrincipal(w, r)
+	// Öğretmen ve rehber notu içeren okul belgesi: veli, öğrenci, şoför ve personel üretemez.
+	principal, ok := requirePrincipalRole(w, r, identity.RolePrincipal, identity.RoleSystemAdmin, identity.RoleTeacher, identity.RoleGuidance)
 	if !ok {
 		return
 	}

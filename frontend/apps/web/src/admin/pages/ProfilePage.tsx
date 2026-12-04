@@ -1,10 +1,18 @@
-import { KeyRound, Loader2, Mail, Save, ShieldCheck, UserRound } from "lucide-react";
+import { KeyRound, Loader2, LogOut, Mail, Save, ShieldCheck, UserRound } from "lucide-react";
 import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
 import type { AuthSession, UserProfile } from "../../lib/api";
-import { api, storeAuthSession } from "../../lib/api";
+import { LOGOUT_ALL_CONFIRM_MESSAGE, logoutAllDevices } from "../../auth/handleLogout";
+import { ApiError, api, storeAuthSession } from "../../lib/api";
 import { roleLabel } from "../utils/labels";
 import "./ProfilePage.css";
+
+function isCurrentPasswordError(error: unknown): error is ApiError {
+  return (
+    error instanceof ApiError &&
+    (error.code === "INVALID_CURRENT_PASSWORD" || error.code === "CURRENT_PASSWORD_REQUIRED")
+  );
+}
 
 export function ProfilePage({
   session,
@@ -27,6 +35,14 @@ export function ProfilePage({
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [passwordNotice, setPasswordNotice] = useState<string | null>(null);
+  const [currentPasswordError, setCurrentPasswordError] = useState<string | null>(null);
+  const [emailPassword, setEmailPassword] = useState("");
+  const [emailPasswordError, setEmailPasswordError] = useState<string | null>(null);
+  const [loggingOutAll, setLoggingOutAll] = useState(false);
+
+  // E-posta değişiyorsa sunucu mevcut şifreyi ister.
+  const savedEmail = (profile?.email ?? session.principal.email ?? "").trim();
+  const emailChanged = email.trim() !== savedEmail;
 
   useEffect(() => {
     let active = true;
@@ -59,16 +75,23 @@ export function ProfilePage({
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (emailChanged && !emailPassword) {
+      setEmailPasswordError("E-postayı değiştirmek için mevcut şifrenizi girin.");
+      return;
+    }
     setSaving(true);
     setError(null);
     setNotice(null);
+    setEmailPasswordError(null);
     try {
       const updated = await api.updateProfile({
         fullName: fullName.trim(),
         email: email.trim(),
+        ...(emailChanged ? { currentPassword: emailPassword } : {}),
         phone: phone.trim()
       });
       setProfile(updated);
+      setEmailPassword("");
       const nextSession: AuthSession = {
         ...session,
         principal: {
@@ -81,7 +104,11 @@ export function ProfilePage({
       onSessionUpdate(nextSession);
       setNotice("Profil kaydedildi.");
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Profil kaydedilemedi.");
+      if (isCurrentPasswordError(saveError)) {
+        setEmailPasswordError(saveError.message);
+      } else {
+        setError(saveError instanceof Error ? saveError.message : "Profil kaydedilemedi.");
+      }
     } finally {
       setSaving(false);
     }
@@ -91,6 +118,7 @@ export function ProfilePage({
     event.preventDefault();
     setPasswordError(null);
     setPasswordNotice(null);
+    setCurrentPasswordError(null);
     if (newPassword.length < 12) {
       setPasswordError("Yeni şifre en az 12 karakter olmalı.");
       return;
@@ -109,15 +137,8 @@ export function ProfilePage({
     }
     setPasswordSaving(true);
     try {
-      // Mevcut şifre, yönetim kapısından yeniden giriş denenerek doğrulanır.
-      await api.login({ email: (profile?.email ?? session.principal.email ?? "").trim(), password: currentPassword, portal: "admin" });
-    } catch {
-      setPasswordSaving(false);
-      setPasswordError("Mevcut şifre hatalı.");
-      return;
-    }
-    try {
-      const nextSession = await api.changePassword({ newPassword });
+      // Mevcut şifreyi sunucu doğrular; hatalıysa INVALID_CURRENT_PASSWORD döner.
+      const nextSession = await api.changePassword({ newPassword, currentPassword });
       storeAuthSession(nextSession);
       onSessionUpdate(nextSession);
       setCurrentPassword("");
@@ -125,10 +146,23 @@ export function ProfilePage({
       setRepeatPassword("");
       setPasswordNotice("Şifre değiştirildi.");
     } catch (changeError) {
-      setPasswordError(changeError instanceof Error ? changeError.message : "Şifre değiştirilemedi.");
+      if (isCurrentPasswordError(changeError)) {
+        setCurrentPasswordError(changeError.message);
+      } else {
+        setPasswordError(changeError instanceof Error ? changeError.message : "Şifre değiştirilemedi.");
+      }
     } finally {
       setPasswordSaving(false);
     }
+  }
+
+  async function logoutAll() {
+    if (!window.confirm(LOGOUT_ALL_CONFIRM_MESSAGE)) {
+      return;
+    }
+    setLoggingOutAll(true);
+    // Yerel oturum silinince App yönetim girişine döner; bu sayfa o anda kaldırılır.
+    await logoutAllDevices();
   }
 
   const strength = [newPassword.length >= 12, /[a-zçğıöşü]/.test(newPassword) && /[A-ZÇĞİÖŞÜ]/.test(newPassword), /[0-9]/.test(newPassword), /[^A-Za-z0-9çğıöşüÇĞİÖŞÜ]/.test(newPassword)].filter(Boolean).length;
@@ -184,6 +218,35 @@ export function ProfilePage({
                   <input onChange={(event) => setEmail(event.target.value)} required type="email" value={email} />
                 </div>
               </label>
+              {emailChanged ? (
+                <label>
+                  Mevcut şifre
+                  <div className="prf-field">
+                    <KeyRound size={16} />
+                    <input
+                      aria-describedby="prf-email-password-note"
+                      aria-invalid={emailPasswordError ? true : undefined}
+                      autoComplete="current-password"
+                      onChange={(event) => {
+                        setEmailPassword(event.target.value);
+                        setEmailPasswordError(null);
+                      }}
+                      required
+                      type="password"
+                      value={emailPassword}
+                    />
+                  </div>
+                  {emailPasswordError ? (
+                    <small className="prf-field-error" id="prf-email-password-note" role="alert">
+                      {emailPasswordError}
+                    </small>
+                  ) : (
+                    <small className="prf-hint" id="prf-email-password-note">
+                      E-posta adresini değiştirmek için mevcut şifreniz gerekir.
+                    </small>
+                  )}
+                </label>
+              ) : null}
               <label>
                 Telefon
                 <input onChange={(event) => setPhone(event.target.value)} placeholder="05xx xxx xx xx" value={phone} />
@@ -218,6 +281,21 @@ export function ProfilePage({
             </p>
           </article>
 
+          <article className="prf-card prf-card--sessions">
+            <div className="prf-card-head">
+              <div>
+                <h2>Oturumlar</h2>
+                <p className="prf-note">
+                  Hesabı başka bir cihazda açık bıraktıysanız tüm oturumları kapatın. Bu cihazdan da çıkış yapılır.
+                </p>
+              </div>
+            </div>
+            <button className="prf-btn prf-btn--danger" disabled={loggingOutAll} onClick={() => void logoutAll()} type="button">
+              {loggingOutAll ? <Loader2 className="spin" size={16} /> : <LogOut size={16} />}
+              Tüm cihazlardan çıkış yap
+            </button>
+          </article>
+
           <article className="prf-card prf-card--password">
             <div className="prf-card-head">
               <div>
@@ -232,8 +310,24 @@ export function ProfilePage({
                 Mevcut şifre
                 <div className="prf-field">
                   <KeyRound size={16} />
-                  <input autoComplete="current-password" onChange={(event) => setCurrentPassword(event.target.value)} required type="password" value={currentPassword} />
+                  <input
+                    aria-describedby={currentPasswordError ? "prf-current-password-error" : undefined}
+                    aria-invalid={currentPasswordError ? true : undefined}
+                    autoComplete="current-password"
+                    onChange={(event) => {
+                      setCurrentPassword(event.target.value);
+                      setCurrentPasswordError(null);
+                    }}
+                    required
+                    type="password"
+                    value={currentPassword}
+                  />
                 </div>
+                {currentPasswordError ? (
+                  <small className="prf-field-error" id="prf-current-password-error" role="alert">
+                    {currentPasswordError}
+                  </small>
+                ) : null}
               </label>
               <label>
                 Yeni şifre
@@ -260,6 +354,7 @@ export function ProfilePage({
                 {passwordSaving ? <Loader2 className="spin" size={16} /> : <ShieldCheck size={16} />}
                 Şifreyi güncelle
               </button>
+              <small className="prf-hint">Şifre değişince diğer cihazlardaki oturumlar kapanır.</small>
             </form>
           </article>
         </div>

@@ -164,6 +164,10 @@ func (h *Handler) writeHomeworkSubmission(w http.ResponseWriter, r *http.Request
 	// Dosya ekleri bu fazda kapalı: fileKey istemciden kabul edilmez.
 	input.FileKey = ""
 	submission, err := h.homework.SubmitAssignment(r.Context(), principal.TenantID, assignmentID, input.StudentID, input)
+	if errors.Is(err, homeworkdomain.ErrSubmissionGraded) {
+		httpx.WriteError(w, http.StatusConflict, "HOMEWORK_ALREADY_GRADED", "Bu ödev notlandığı için yeniden teslim edilemez.", nil)
+		return
+	}
 	if errors.Is(err, homeworkapp.ErrInvalidInput) {
 		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Teslim metni boş olamaz.", nil)
 		return

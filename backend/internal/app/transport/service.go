@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 	"time"
@@ -215,6 +216,11 @@ func (s *Service) CreateRoute(ctx context.Context, tenantID, actorUserID string,
 	input.AttendantID = strings.TrimSpace(input.AttendantID)
 	input.Status = normalizeStatus(input.Status)
 	input.Stops = normalizeStops(input.Stops)
+	path, err := normalizePath(input.Path)
+	if err != nil {
+		return transportdomain.Route{}, err
+	}
+	input.Path = path
 	if input.Name == "" {
 		return transportdomain.Route{}, ErrInvalidInput
 	}
@@ -258,6 +264,11 @@ func (s *Service) UpdateRoute(ctx context.Context, tenantID, routeID, actorUserI
 		stops := normalizeStops(*input.Stops)
 		input.Stops = &stops
 	}
+	path, err := normalizePath(input.Path)
+	if err != nil {
+		return transportdomain.Route{}, err
+	}
+	input.Path = path
 	route, err := s.repo.UpdateServiceRoute(ctx, tenantID, strings.TrimSpace(routeID), input)
 	if err != nil {
 		return transportdomain.Route{}, mapNotFound(err)
@@ -440,7 +451,33 @@ func (s *Service) GuardianSummary(ctx context.Context, tenantID, guardianUserID,
 		summary.LiveStatus = buildServiceLiveStatus(&trip, stopLat, stopLng, s.clock())
 	}
 	summary.UpdatedAt = s.clock()
+	// Veli yalnızca kendi çocuğunun atamasını görür; aynı servisteki diğer öğrenciler gösterilmez.
+	for index := range summary.Routes {
+		summary.Routes[index].Assignments = assignmentsForStudent(summary.Routes[index].Assignments, studentID)
+	}
 	return summary, nil
+}
+
+func assignmentsForStudent(items []transportdomain.Assignment, studentID string) []transportdomain.Assignment {
+	out := make([]transportdomain.Assignment, 0, 1)
+	for _, item := range items {
+		if item.StudentID == studentID {
+			out = append(out, item)
+		}
+	}
+	return out
+}
+
+// eventsForStudent başka bir öğrenciye ait biniş/iniş olaylarını ayıklar.
+func eventsForStudent(items []transportdomain.TripEvent, studentID string) []transportdomain.TripEvent {
+	out := make([]transportdomain.TripEvent, 0, len(items))
+	for _, item := range items {
+		if other, ok := item.Payload["studentId"].(string); ok && other != "" && other != studentID {
+			continue
+		}
+		out = append(out, item)
+	}
+	return out
 }
 
 func guardianStopCoordinates(summary transportdomain.GuardianServiceSummary) (*float64, *float64) {
@@ -556,7 +593,7 @@ func (s *Service) GuardianLive(ctx context.Context, tenantID, guardianUserID, st
 	result.ActiveTrip = &trip
 	result.LiveStatus = trip.LiveStatus
 	result.Locations = locations
-	result.Events = events
+	result.Events = eventsForStudent(events, studentID)
 	result.UpdatedAt = s.clock()
 	return result, nil
 }
@@ -931,6 +968,64 @@ func normalizeStops(input []transportdomain.RouteStopInput) []transportdomain.Ro
 		out = append(out, item)
 	}
 	return out
+}
+
+const (
+	maxPathPoints = 6000
+	maxPathVia    = 60
+)
+
+// normalizePath güzergahı doğrular; geçersiz koordinat ya da aşırı büyük veri reddedilir.
+func normalizePath(path *transportdomain.RoutePath) (*transportdomain.RoutePath, error) {
+	if path == nil {
+		return nil, nil
+	}
+	out := &transportdomain.RoutePath{}
+	var err error
+	if out.Outbound, err = normalizePathLeg(path.Outbound); err != nil {
+		return nil, err
+	}
+	if out.Return, err = normalizePathLeg(path.Return); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func normalizePathLeg(leg *transportdomain.PathLeg) (*transportdomain.PathLeg, error) {
+	if leg == nil || len(leg.Points) < 2 {
+		return nil, nil
+	}
+	if len(leg.Points) > maxPathPoints || len(leg.Via) > maxPathVia {
+		return nil, ErrInvalidInput
+	}
+	round := func(value float64) float64 { return math.Round(value*1e6) / 1e6 }
+	out := &transportdomain.PathLeg{Points: make([][2]float64, 0, len(leg.Points))}
+	for _, point := range leg.Points {
+		if !validCoordinate(point[0], point[1]) {
+			return nil, ErrInvalidInput
+		}
+		out.Points = append(out.Points, [2]float64{round(point[0]), round(point[1])})
+	}
+	for _, via := range leg.Via {
+		if via.AfterStop < 0 || !validCoordinate(via.Latitude, via.Longitude) {
+			return nil, ErrInvalidInput
+		}
+		out.Via = append(out.Via, transportdomain.PathVia{AfterStop: via.AfterStop, Latitude: round(via.Latitude), Longitude: round(via.Longitude)})
+	}
+	if leg.DistanceMeters > 0 && !math.IsInf(leg.DistanceMeters, 0) {
+		out.DistanceMeters = math.Round(leg.DistanceMeters)
+	}
+	if leg.DurationSeconds > 0 && !math.IsInf(leg.DurationSeconds, 0) {
+		out.DurationSeconds = math.Round(leg.DurationSeconds)
+	}
+	return out, nil
+}
+
+func validCoordinate(latitude, longitude float64) bool {
+	if math.IsNaN(latitude) || math.IsNaN(longitude) {
+		return false
+	}
+	return latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180
 }
 
 func mapNotFound(err error) error {

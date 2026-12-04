@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { useSearchParams } from "react-router-dom";
 import { roleLabel, statusLabel } from "../../admin/utils/labels";
 import type { AuthSession, Role, UserAccount, UserProfile } from "../../lib/api";
-import { api, storeAuthSession } from "../../lib/api";
+import { ApiError, api, storeAuthSession } from "../../lib/api";
+import { ProfileSecurityCard } from "./ProfileSecurityCard";
 import "../guidance/GuidanceDataPage.css";
 import "./ProfilePage.css";
 
@@ -81,8 +82,15 @@ export function ProfilePage({
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [currentPasswordError, setCurrentPasswordError] = useState<string | null>(null);
 
   const editingSelf = selectedUserId === session.principal.userId;
+  // Öğrenciler ad ve e-postalarını değiştiremez; bu alanları okul yönetimi günceller.
+  const isStudent = session.principal.role === "student";
+  // Kendi e-postasını /profile üzerinden değiştiren kullanıcıdan mevcut şifre istenir.
+  const savedEmail = (ownProfile?.email ?? session.principal.email ?? "").trim();
+  const emailChanged = !isManager && editingSelf && !isStudent && form.email.trim() !== savedEmail;
   const canEditDetails = isManager || editingSelf;
   const canEditVisual = isManager || editingSelf;
 
@@ -194,9 +202,14 @@ export function ProfilePage({
       setError("Profil görseli yüklenirken kaydetmeyin.");
       return;
     }
+    if (emailChanged && !currentPassword) {
+      setCurrentPasswordError("E-postayı değiştirmek için mevcut şifrenizi girin.");
+      return;
+    }
     setSaving(true);
     setError(null);
     setMessage(null);
+    setCurrentPasswordError(null);
     try {
       if (isManager && !editingSelf) {
         await api.updatePrincipalUser(selectedUserId, {
@@ -235,13 +248,14 @@ export function ProfilePage({
         setMessage("Profiliniz güncellendi.");
       } else {
         const updated = await api.updateProfile({
-          fullName: form.fullName.trim(),
-          email: form.email.trim(),
+          ...(isStudent ? {} : { fullName: form.fullName.trim(), email: form.email.trim() }),
+          ...(emailChanged ? { currentPassword } : {}),
           phone: form.phone.trim(),
           avatarUrl: form.avatarUrl || null,
           profileAccent: form.profileAccent
         });
         setOwnProfile(updated);
+        setCurrentPassword("");
         const nextSession: AuthSession = {
           ...session,
           principal: {
@@ -255,7 +269,14 @@ export function ProfilePage({
         setMessage("Profiliniz güncellendi.");
       }
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Kayıt başarısız.");
+      if (
+        submitError instanceof ApiError &&
+        (submitError.code === "INVALID_CURRENT_PASSWORD" || submitError.code === "CURRENT_PASSWORD_REQUIRED")
+      ) {
+        setCurrentPasswordError(submitError.message);
+      } else {
+        setError(submitError instanceof Error ? submitError.message : "Kayıt başarısız.");
+      }
     } finally {
       setSaving(false);
     }
@@ -378,7 +399,7 @@ export function ProfilePage({
                 <input
                   value={form.fullName}
                   onChange={(event) => setForm({ ...form, fullName: event.target.value })}
-                  disabled={!canEditDetails}
+                  disabled={!canEditDetails || isStudent}
                   required
                 />
               </label>
@@ -388,10 +409,39 @@ export function ProfilePage({
                   type="email"
                   value={form.email}
                   onChange={(event) => setForm({ ...form, email: event.target.value })}
-                  disabled={!canEditDetails}
+                  disabled={!canEditDetails || isStudent}
                   required
                 />
               </label>
+              {isStudent ? (
+                <p className="profile-field-hint">Ad ve e-posta bilgilerinizi okul yönetimi günceller.</p>
+              ) : null}
+              {emailChanged ? (
+                <label className="field">
+                  <span>Mevcut şifre</span>
+                  <input
+                    type="password"
+                    autoComplete="current-password"
+                    value={currentPassword}
+                    onChange={(event) => {
+                      setCurrentPassword(event.target.value);
+                      setCurrentPasswordError(null);
+                    }}
+                    aria-invalid={currentPasswordError ? true : undefined}
+                    aria-describedby="profile-current-password-note"
+                    required
+                  />
+                  {currentPasswordError ? (
+                    <small className="profile-field-error" id="profile-current-password-note" role="alert">
+                      {currentPasswordError}
+                    </small>
+                  ) : (
+                    <small className="profile-field-hint" id="profile-current-password-note">
+                      E-posta adresini değiştirmek için mevcut şifreniz gerekir.
+                    </small>
+                  )}
+                </label>
+              ) : null}
               <label className="field">
                 <span>Telefon</span>
                 <input
@@ -439,6 +489,8 @@ export function ProfilePage({
           </article>
         </form>
       )}
+
+      {!loading && editingSelf ? <ProfileSecurityCard session={session} onSessionUpdate={onSessionUpdate} /> : null}
     </section>
   );
 }

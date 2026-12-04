@@ -6,7 +6,7 @@ import { GuidanceMetricGrid } from "../../guidance/components/GuidanceMetricGrid
 import { GuidanceSectionPanel } from "../../guidance/components/GuidanceSectionPanel";
 import "../../guidance/GuidanceOverview.css";
 import "../../guidance/GuidanceSurface.css";
-import { api } from "../../../lib/api";
+import { api, plannedPathFor } from "../../../lib/api";
 import type { GuardianServiceLive, GuardianServiceSummary, ServiceLiveStatus } from "../../../lib/api";
 import { ServiceLiveMap } from "../../components/ServiceLiveMap";
 import { GuardianAttendanceList } from "../components/GuardianAttendanceList";
@@ -46,7 +46,7 @@ function formatLiveStatus(status?: ServiceLiveStatus | null) {
     parts.push(`${status.distanceKm.toFixed(1)} km`);
   }
   if (typeof status.speedKph === "number" && status.speedKph > 0) {
-    parts.push(`${Math.round(status.speedKph)} km/s`);
+    parts.push(`${Math.round(status.speedKph)} km/sa`);
   }
   if (status.lastLocationAt) {
     parts.push(new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit" }).format(new Date(status.lastLocationAt)));
@@ -123,6 +123,7 @@ function GuardianServicePanel({ studentId }: { studentId: string }) {
       <p className="guardian-service-status">{formatLiveStatus(liveStatus)}</p>
 
       <ServiceLiveMap
+        plannedPath={plannedPathFor(route, live?.activeTrip?.direction ?? assignment?.direction)}
         lastLocation={live?.activeTrip?.lastLocation}
         locations={live?.locations ?? []}
         stale={liveStatus?.locationStale}

@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Bus, Radio } from "lucide-react-native";
-import { StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { formatLiveStatus } from "@/features/transport/formatLiveStatus";
+import { plannedPathFor } from "@/features/transport/liveMapShared";
 import { ServiceLiveMap } from "@/features/transport/ServiceLiveMap";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
@@ -25,7 +27,13 @@ export function PrincipalLiveTripsScreen() {
     refetchInterval: LIVE_POLL_MS
   });
 
+  // Planlanan güzergah rota kaydında durur; odaklanılan seferin çizgisi haritada gösterilir.
+  const routesQ = useQuery({ queryKey: queryKeys.serviceRoutes, queryFn: () => api.serviceRoutes() });
   const trips = tripsQ.data ?? [];
+  const [focusId, setFocusId] = useState<string | undefined>(undefined);
+  const located = trips.filter((trip) => trip.lastLocation);
+  const activeFocus = located.some((trip) => trip.id === focusId) ? focusId : undefined;
+  const plannedTrip = located.find((trip) => trip.id === activeFocus) ?? (located.length === 1 ? located[0] : undefined);
 
   return (
     <PageSheet
@@ -59,27 +67,55 @@ export function PrincipalLiveTripsScreen() {
         </View>
       ) : null}
 
-      {trips.map((trip) => (
-        <View key={trip.id} style={styles.tripCard}>
-          <View style={styles.tripHead}>
-            <Text style={styles.tripTitle}>{trip.routeName ?? "Servis rotası"}</Text>
-            <Text style={styles.tripMeta}>
-              {trip.driverName ?? "Şoför"} · {directionLabel(trip.direction)}
+      {trips.length > 0 ? (
+        <ServiceLiveMap
+          emptyText="Seferler başladı, ilk konumlar bekleniyor…"
+          focusId={activeFocus}
+          plannedPath={plannedTrip ? plannedPathFor(routesQ.data?.find((route) => route.id === plannedTrip.routeId), plannedTrip.direction) : undefined}
+          height={320}
+          vehicles={located.map((trip) => ({
+            id: trip.id,
+            latitude: trip.lastLocation?.latitude,
+            longitude: trip.lastLocation?.longitude,
+            headingDegrees: trip.lastLocation?.headingDegrees,
+            label: trip.routeName ?? trip.driverName,
+            stale: trip.liveStatus?.locationStale
+          }))}
+        />
+      ) : null}
+
+      {trips.map((trip) => {
+        const focused = activeFocus === trip.id;
+        return (
+          <Pressable
+            key={trip.id}
+            accessibilityHint="Haritada bu servise odaklanır"
+            accessibilityRole="button"
+            accessibilityState={{ selected: focused }}
+            disabled={!trip.lastLocation}
+            onPress={() => setFocusId(focused ? undefined : trip.id)}
+            style={[styles.tripCard, focused && styles.tripCardFocused]}
+          >
+            <View style={styles.tripHead}>
+              <Text style={styles.tripTitle}>{trip.routeName ?? "Servis rotası"}</Text>
+              <Text style={styles.tripMeta}>
+                {trip.driverName ?? "Şoför"} · {directionLabel(trip.direction)}
+              </Text>
+            </View>
+            <Text style={styles.liveStatus}>{formatLiveStatus(trip.liveStatus)}</Text>
+            <Text style={styles.tripHint}>
+              {!trip.lastLocation ? "Konum bekleniyor" : focused ? "Haritada gösteriliyor · tüm servisler için tekrar dokunun" : "Haritada göstermek için dokunun"}
             </Text>
-          </View>
-          <Text style={styles.liveStatus}>{formatLiveStatus(trip.liveStatus)}</Text>
-          <ServiceLiveMap
-            label="Konumu haritada aç"
-            latitude={trip.lastLocation?.latitude}
-            longitude={trip.lastLocation?.longitude}
-          />
-        </View>
-      ))}
+          </Pressable>
+        );
+      })}
     </PageSheet>
   );
 }
 
 const styles = StyleSheet.create({
+  tripCardFocused: { borderColor: accents.blue.fg, borderWidth: 2 },
+  tripHint: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
   liveBar: {
     flexDirection: "row",
     alignItems: "center",

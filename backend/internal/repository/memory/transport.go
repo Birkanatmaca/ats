@@ -411,6 +411,7 @@ func (s *Store) CreateServiceRoute(_ context.Context, tenantID string, input tra
 		DriverID:    input.DriverID,
 		AttendantID: input.AttendantID,
 		Status:      input.Status,
+		Path:        storedRoutePath(input.Path),
 		CreatedAt:   now,
 		UpdatedAt:   now,
 	}
@@ -464,6 +465,9 @@ func (s *Store) UpdateServiceRoute(_ context.Context, tenantID, routeID string, 
 		}
 		if input.Stops != nil {
 			s.replaceServiceRouteStopsLocked(tenantID, routeID, *input.Stops)
+		}
+		if input.Path != nil {
+			s.serviceRoutes[index].Path = storedRoutePath(input.Path)
 		}
 		s.serviceRoutes[index].UpdatedAt = s.clock()
 		return s.serviceRouteSnapshotLocked(s.serviceRoutes[index]), nil
@@ -936,4 +940,12 @@ func (s *Store) recordServiceTripEventLocked(tenantID, tripID, eventType string,
 			s.serviceTripApproachAlerts[tenantID+":"+tripID+":"+stopID] = struct{}{}
 		}
 	}
+}
+
+// storedRoutePath boş güzergahı "güzergah yok" olarak saklar.
+func storedRoutePath(path *transportdomain.RoutePath) *transportdomain.RoutePath {
+	if path == nil || (path.Outbound == nil && path.Return == nil) {
+		return nil
+	}
+	return path
 }

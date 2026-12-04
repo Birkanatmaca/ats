@@ -288,7 +288,10 @@ func (h *Handler) listFiles(w http.ResponseWriter, r *http.Request) {
 	}
 
 	category := strings.TrimSpace(r.URL.Query().Get("category"))
-	if !h.canReadFileResource(r.Context(), principal, storage.FileMeta{
+	// Sahiplik temelli kaynaklarda liste açılır ama aşağıda yalnızca kullanıcının kendi dosyaları döner.
+	ownedOnly := (resourceType == "support_ticket" || resourceType == "homework_submission") &&
+		principal.Role != identity.RolePrincipal && principal.Role != identity.RoleSystemAdmin
+	if !ownedOnly && !h.canReadFileResource(r.Context(), principal, storage.FileMeta{
 		Category:     normalizeUploadCategory(category),
 		ResourceType: resourceType,
 		ResourceID:   resourceID,
@@ -307,6 +310,15 @@ func (h *Handler) listFiles(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		httpx.WriteError(w, http.StatusInternalServerError, "FILE_LIST_FAILED", "Dosya listesi alınamadı.", nil)
 		return
+	}
+	if ownedOnly {
+		own := items[:0]
+		for _, item := range items {
+			if item.UploadedBy == principal.UserID {
+				own = append(own, item)
+			}
+		}
+		items = own
 	}
 	httpx.WriteJSON(w, http.StatusOK, items, nil)
 }
@@ -399,7 +411,8 @@ func (h *Handler) canReadFileResource(ctx context.Context, principal identity.Pr
 	case "homework_submission":
 		return meta.UploadedBy == principal.UserID
 	case "support_ticket":
-		return true
+		// Destek talebi ekleri yalnızca yükleyene (ve yukarıda yönetime) açıktır.
+		return meta.UploadedBy != "" && meta.UploadedBy == principal.UserID
 	default:
 		return false
 	}
@@ -435,7 +448,8 @@ func (h *Handler) generateGuidanceNotePDF(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	principal, ok := requirePrincipal(w, r)
+	// Okul adına belge üretir: yalnızca okul personeli (müdür, öğretmen, rehber) kullanabilir.
+	principal, ok := requirePrincipalRole(w, r, identity.RolePrincipal, identity.RoleSystemAdmin, identity.RoleTeacher, identity.RoleGuidance)
 	if !ok {
 		return
 	}
@@ -503,7 +517,8 @@ func (h *Handler) generateProgressReportPDF(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	principal, ok := requirePrincipal(w, r)
+	// Okul adına belge üretir: yalnızca okul personeli (müdür, öğretmen, rehber) kullanabilir.
+	principal, ok := requirePrincipalRole(w, r, identity.RolePrincipal, identity.RoleSystemAdmin, identity.RoleTeacher, identity.RoleGuidance)
 	if !ok {
 		return
 	}

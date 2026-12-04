@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import "../../guidance/GuidanceDataPage.css";
 import { ServiceLiveTrackingPanel } from "../components/ServiceLiveTrackingPanel";
-import { ServiceRouteStopsPanel } from "../components/ServiceRouteStopsPanel";
+import { ServiceRouteEditor } from "../components/ServiceRouteEditor";
 import { api } from "../../../lib/api";
 import type { ServiceRoute } from "../../../lib/api";
 
@@ -83,7 +83,7 @@ export function PrincipalServiceDriversPage() {
   return (
     <section className="principal-page-stack guidance-data-page">
       <ServiceLiveTrackingPanel />
-      <ServiceRouteStopsPanel />
+      <ServiceRouteEditor />
 
       <article className="guidance-data-card">
         <header className="guidance-data-card-head">

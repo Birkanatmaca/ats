@@ -71,6 +71,12 @@ func main() {
 	var delegationStore httphandlers.DelegationStore = memoryStore
 	var staffStore httphandlers.StaffStore = memoryStore
 
+	// Üretimde varsayılan imza anahtarıyla çalışmak, herkesin istediği hesap için token üretebilmesi demektir.
+	if cfg.Environment == "production" && (strings.TrimSpace(cfg.JWTSecret) == "" || cfg.JWTSecret == config.DefaultJWTSecret || len(cfg.JWTSecret) < 32) {
+		logger.Error("JWT_SECRET üretimde en az 32 karakterlik rastgele bir değer olmalıdır; varsayılan anahtarla başlatılmaz")
+		os.Exit(1)
+	}
+
 	postgresStore, err := postgres.NewStore(context.Background(), cfg.DatabaseURL, time.Now)
 	if err != nil {
 		if cfg.Environment == "production" || !cfg.AllowInMemoryFallback {
@@ -84,6 +90,14 @@ func main() {
 				logger.Warn("postgres close failed", slog.String("error", err.Error()))
 			}
 		}()
+		// Varsayılan süper admin şifresi migration ile kapatıldıysa ilk şifre ortam değişkeninden atanır.
+		if initial := os.Getenv("SUPERADMIN_INITIAL_PASSWORD"); initial != "" {
+			if set, err := postgresStore.BootstrapSuperAdmin(context.Background(), initial); err != nil {
+				logger.Error("süper admin ilk şifresi atanamadı", slog.String("error", err.Error()))
+			} else if set {
+				logger.Warn("süper admin ilk şifresi atandı; ilk girişte değiştirilecek. SUPERADMIN_INITIAL_PASSWORD artık kaldırılabilir")
+			}
+		}
 		identityRepo = postgresStore
 		superAdminRepo = postgresStore
 		schoolRepo = postgresStore
@@ -172,8 +186,9 @@ func main() {
 		Registry:       fileRegistry,
 	})
 
+	identityService := identityapp.NewService(identityRepo, jwtIssuer, time.Now)
 	handlers := httphandlers.New(httphandlers.Dependencies{
-		Identity:      identityapp.NewService(identityRepo, jwtIssuer, time.Now),
+		Identity:      identityService,
 		School:        schoolService,
 		Scheduling:    schedulingapp.NewService(schedulingRepo),
 		Academic:      academicService,
@@ -278,8 +293,11 @@ func main() {
 		middleware.Recoverer(logger),
 		middleware.RequestID(),
 		middleware.Logger(logger),
+		middleware.SecurityHeaders(),
 		middleware.CORS(cfg.CORSAllowedOrigins),
-		middleware.JWTAuth(jwtIssuer),
+		// JSON istekleri 1 MB, dosya yüklemeleri yükleme sınırı + 1 MB ile sınırlıdır.
+		middleware.BodyLimit(1<<20, (int64(cfg.FileUploadMaxMB)+1)<<20),
+		middleware.JWTAuth(jwtIssuer, identityService),
 		// Rol denetimlerinden önce: müdürün sayfa yetkisi verdiği öğretmen o sayfada müdür gibi çalışır.
 		middleware.DelegatedAccess(delegationStore),
 		middleware.SuspendedModules(),
@@ -295,9 +313,15 @@ func main() {
 	middlewares = append(middlewares, middleware.OperationalAudit(auditWriter))
 	stack := middleware.Chain(middlewares...)
 
+	var router http.Handler = mux
+	if postgresStore != nil {
+		// Kimlikler yalnızca PostgreSQL'de UUID'dir; bellek içi geliştirme deposu kısa kimlik kullanır.
+		router = middleware.PathIDs(mux)
+	}
+
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           stack(mux),
+		Handler:           stack(router),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      20 * time.Second,

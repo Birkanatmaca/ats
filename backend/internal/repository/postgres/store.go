@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/subtle"
 	"database/sql"
 	"encoding/base32"
 	"encoding/hex"
@@ -13,7 +14,8 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
-	"sync"
+
+	"golang.org/x/crypto/bcrypt"
 	"time"
 
 	"ots/backend/internal/domain/identity"
@@ -28,14 +30,6 @@ const systemTenantID = "00000000-0000-0000-0000-000000000001"
 type Store struct {
 	db    *sql.DB
 	clock func() time.Time
-
-	resetMu     sync.Mutex
-	resetTokens map[string]passwordResetEntry
-}
-
-type passwordResetEntry struct {
-	userID  string
-	expires time.Time
 }
 
 func NewStore(ctx context.Context, databaseURL string, clock func() time.Time) (*Store, error) {
@@ -57,7 +51,7 @@ func NewStore(ctx context.Context, databaseURL string, clock func() time.Time) (
 		return nil, err
 	}
 
-	return &Store{db: db, clock: clock, resetTokens: map[string]passwordResetEntry{}}, nil
+	return &Store{db: db, clock: clock}, nil
 }
 
 func (s *Store) Close() error {
@@ -126,7 +120,132 @@ LIMIT 1`
 	principal.Role = identity.Role(roleCode)
 
 	_, _ = s.db.ExecContext(ctx, `UPDATE users SET last_login_at = now(), updated_at = now() WHERE id = $1`, principal.UserID)
+	// Eski biçimde saklanan özet, şifre elimizdeyken bcrypt'e çevrilir (oturumlar etkilenmez).
+	if passwordNeedsRehash(passwordHash) {
+		if upgraded, hashErr := hashPassword(password); hashErr == nil {
+			_, _ = s.db.ExecContext(ctx, `UPDATE users SET password_hash = $1 WHERE id = $2 AND password_hash = $3`, upgraded, principal.UserID, passwordHash)
+		}
+	}
 	return principal, true, nil
+}
+
+func (s *Store) VerifyUserPassword(ctx context.Context, userID string, password string) (bool, error) {
+	var stored string
+	err := s.db.QueryRowContext(ctx, `SELECT password_hash FROM users WHERE id::text = $1 AND is_active = true`, userID).Scan(&stored)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return verifyPassword(stored, password), nil
+}
+
+func (s *Store) SessionsValidAfter(ctx context.Context, userID string) (time.Time, error) {
+	var validAfter sql.NullTime
+	err := s.db.QueryRowContext(ctx, `SELECT sessions_valid_after FROM users WHERE id::text = $1`, userID).Scan(&validAfter)
+	if errors.Is(err, sql.ErrNoRows) {
+		return time.Time{}, nil
+	}
+	if err != nil {
+		return time.Time{}, err
+	}
+	if !validAfter.Valid {
+		return time.Time{}, nil
+	}
+	return validAfter.Time, nil
+}
+
+func (s *Store) RevokeSessions(ctx context.Context, userID string) error {
+	// Bir saniye ileri: aynı saniyede üretilmiş token'lar da geçersiz kalsın.
+	if _, err := s.db.ExecContext(ctx, `UPDATE users SET sessions_valid_after = now() + interval '1 second' WHERE id::text = $1`, userID); err != nil {
+		return err
+	}
+	_, err := s.db.ExecContext(ctx, `UPDATE auth_sessions SET revoked_at = now() WHERE user_id::text = $1 AND revoked_at IS NULL`, userID)
+	return err
+}
+
+func (s *Store) CreateSession(ctx context.Context, sessionID, userID, refreshID string) error {
+	// Süresi çoktan dolmuş oturum satırları birikmesin (yenileme token'ı 7 gün yaşar).
+	_, _ = s.db.ExecContext(ctx, `DELETE FROM auth_sessions WHERE user_id::text = $1 AND last_used_at < now() - interval '30 days'`, userID)
+	_, err := s.db.ExecContext(ctx, `
+INSERT INTO auth_sessions (id, user_id, refresh_id) VALUES ($1::uuid, $2::uuid, $3)`, sessionID, userID, refreshID)
+	return err
+}
+
+func (s *Store) RotateSession(ctx context.Context, sessionID, userID, presentedRefreshID, nextRefreshID string, grace time.Duration) (string, bool, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return "", false, err
+	}
+	defer rollback(tx)
+	var current, previous string
+	var rotatedAt sql.NullTime
+	var revokedAt sql.NullTime
+	var now time.Time
+	err = tx.QueryRowContext(ctx, `
+SELECT refresh_id, prev_refresh_id, rotated_at, revoked_at, now()
+FROM auth_sessions WHERE id::text = $1 AND user_id::text = $2 FOR UPDATE`, sessionID, userID).Scan(&current, &previous, &rotatedAt, &revokedAt, &now)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	if revokedAt.Valid {
+		return "", false, nil
+	}
+	switch {
+	case presentedRefreshID == current:
+		if _, err := tx.ExecContext(ctx, `
+UPDATE auth_sessions SET prev_refresh_id = refresh_id, refresh_id = $2, rotated_at = now(), last_used_at = now()
+WHERE id::text = $1`, sessionID, nextRefreshID); err != nil {
+			return "", false, err
+		}
+		return nextRefreshID, true, tx.Commit()
+	case presentedRefreshID != "" && presentedRefreshID == previous && rotatedAt.Valid && now.Sub(rotatedAt.Time) <= grace:
+		return current, true, tx.Commit()
+	default:
+		// Eski bir yenileme token'ı yeniden kullanıldı: token çalınmış olabilir, oturum kapatılır.
+		if _, err := tx.ExecContext(ctx, `UPDATE auth_sessions SET revoked_at = now() WHERE id::text = $1`, sessionID); err != nil {
+			return "", false, err
+		}
+		return "", false, tx.Commit()
+	}
+}
+
+func (s *Store) SessionActive(ctx context.Context, sessionID string) (bool, error) {
+	var active bool
+	err := s.db.QueryRowContext(ctx, `SELECT revoked_at IS NULL FROM auth_sessions WHERE id::text = $1`, sessionID).Scan(&active)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return active, err
+}
+
+func (s *Store) RevokeSession(ctx context.Context, sessionID, userID string) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE auth_sessions SET revoked_at = now() WHERE id::text = $1 AND user_id::text = $2 AND revoked_at IS NULL`, sessionID, userID)
+	return err
+}
+
+// BootstrapSuperAdmin, süper admin hesabı kapalıysa (varsayılan şifre migration ile iptal edildiğinde)
+// verilen ilk şifreyi atar ve ilk girişte değiştirilmesini zorunlu kılar. Hesap zaten kullanılabiliyorsa dokunmaz.
+func (s *Store) BootstrapSuperAdmin(ctx context.Context, password string) (bool, error) {
+	if len(strings.TrimSpace(password)) < 12 {
+		return false, errors.New("SUPERADMIN_INITIAL_PASSWORD en az 12 karakter olmalıdır")
+	}
+	hash, err := hashPassword(password)
+	if err != nil {
+		return false, err
+	}
+	result, err := s.db.ExecContext(ctx, `
+UPDATE users SET password_hash = $1, must_change_password = true, sessions_valid_after = now(), updated_at = now()
+WHERE email = 'superadmin@ots.local' AND password_hash = 'disabled$seed'`, hash)
+	if err != nil {
+		return false, err
+	}
+	affected, _ := result.RowsAffected()
+	return affected > 0, nil
 }
 
 func (s *Store) RecordAuthenticationAudit(ctx context.Context, principal identity.Principal, action string, metadata string) {
@@ -145,7 +264,7 @@ func (s *Store) SetPassword(ctx context.Context, userID string, newPassword stri
 
 	result, err := s.db.ExecContext(ctx, `
 UPDATE users
-SET password_hash = $1, must_change_password = false, updated_at = now()
+SET password_hash = $1, must_change_password = false, sessions_valid_after = now() - interval '2 seconds', updated_at = now()
 WHERE id = $2 AND is_active = true`, passwordHash, userID)
 	if err != nil {
 		return identity.Principal{}, false, err
@@ -730,7 +849,7 @@ func (s *Store) UpdateUser(ctx context.Context, actor identity.Principal, userID
 	if _, err := tx.ExecContext(ctx, `
 UPDATE users
 SET email = $1, full_name = $2, phone = NULLIF($3, ''), avatar_url = NULLIF($4, ''), profile_accent = $5,
-    is_active = $6, must_change_password = false, updated_at = now()
+    is_active = $6, updated_at = now()
 WHERE id = $7`, email, fullName, phone, avatarURL, profileAccent, isActive, userID); err != nil {
 		return superadmindomain.UserAccount{}, false, err
 	}
@@ -1265,23 +1384,39 @@ func (s *Store) weeklyUsage(ctx context.Context) ([]superadmindomain.UsagePoint,
 	return points, nil
 }
 
-func hashPassword(password string) (string, error) {
-	saltBytes := make([]byte, 12)
-	if _, err := rand.Read(saltBytes); err != nil {
-		return "", err
-	}
-	salt := hex.EncodeToString(saltBytes)
-	sum := sha256.Sum256([]byte(salt + ":" + password))
-	return "sha256$" + salt + "$" + hex.EncodeToString(sum[:]), nil
+// bcryptCost: tek doğrulama ~200-300 ms sürer; çevrim dışı kırmayı pahalı kılar.
+const bcryptCost = 12
+
+// passwordDigest, bcrypt'in 72 bayt sınırına takılmamak için şifreyi önce sabit uzunluğa indirir.
+func passwordDigest(password string) []byte {
+	sum := sha256.Sum256([]byte(password))
+	return []byte(hex.EncodeToString(sum[:]))
 }
 
+func hashPassword(password string) (string, error) {
+	hash, err := bcrypt.GenerateFromPassword(passwordDigest(password), bcryptCost)
+	if err != nil {
+		return "", err
+	}
+	return string(hash), nil
+}
+
+// verifyPassword bcrypt özetlerini ve eski tek turluk "sha256$tuz$özet" biçimini doğrular.
 func verifyPassword(stored string, password string) bool {
+	if strings.HasPrefix(stored, "$2") {
+		return bcrypt.CompareHashAndPassword([]byte(stored), passwordDigest(password)) == nil
+	}
 	parts := strings.Split(stored, "$")
 	if len(parts) != 3 || parts[0] != "sha256" {
 		return false
 	}
 	sum := sha256.Sum256([]byte(parts[1] + ":" + password))
-	return parts[2] == hex.EncodeToString(sum[:])
+	return subtle.ConstantTimeCompare([]byte(parts[2]), []byte(hex.EncodeToString(sum[:]))) == 1
+}
+
+// passwordNeedsRehash eski biçimdeki özetin bir sonraki başarılı girişte bcrypt'e çevrilmesi gerektiğini söyler.
+func passwordNeedsRehash(stored string) bool {
+	return !strings.HasPrefix(stored, "$2")
 }
 
 func temporaryPassword() (string, error) {
@@ -1790,14 +1925,26 @@ func (s *Store) RequestPasswordReset(ctx context.Context, email string) (string,
 	if err != nil {
 		return "", err
 	}
-	token, err := temporaryPassword()
-	if err != nil {
+	raw := make([]byte, 32)
+	if _, err := rand.Read(raw); err != nil {
 		return "", err
 	}
-	s.resetMu.Lock()
-	s.resetTokens[token] = passwordResetEntry{userID: userID, expires: s.clock().Add(30 * time.Minute)}
-	s.resetMu.Unlock()
+	token := hex.EncodeToString(raw)
+	// Kullanıcının önceki kodları ve süresi dolmuş tüm kodlar temizlenir; aynı anda tek geçerli kod kalır.
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM password_reset_tokens WHERE user_id = $1::uuid OR expires_at < $2`, userID, s.clock()); err != nil {
+		return "", err
+	}
+	if _, err := s.db.ExecContext(ctx, `
+INSERT INTO password_reset_tokens (token_hash, user_id, expires_at) VALUES ($1, $2::uuid, $3)`,
+		resetTokenHash(token), userID, s.clock().Add(30*time.Minute)); err != nil {
+		return "", err
+	}
 	return token, nil
+}
+
+func resetTokenHash(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(sum[:])
 }
 
 func (s *Store) ResetPasswordWithToken(ctx context.Context, token string, newPassword string) error {
@@ -1805,21 +1952,27 @@ func (s *Store) ResetPasswordWithToken(ctx context.Context, token string, newPas
 	if token == "" || len(strings.TrimSpace(newPassword)) < 8 {
 		return identity.ErrWeakPassword
 	}
-	s.resetMu.Lock()
-	entry, ok := s.resetTokens[token]
-	if ok {
-		delete(s.resetTokens, token)
-	}
-	s.resetMu.Unlock()
-	if !ok || s.clock().After(entry.expires) {
+	// Kod tek kullanımlıktır: silme ile okuma aynı sorguda yapılır, eşzamanlı iki istekten yalnızca biri geçer.
+	var userID string
+	var expires time.Time
+	err := s.db.QueryRowContext(ctx, `
+DELETE FROM password_reset_tokens WHERE token_hash = $1 RETURNING user_id::text, expires_at`, resetTokenHash(token)).Scan(&userID, &expires)
+	if errors.Is(err, sql.ErrNoRows) {
 		return identity.ErrInvalidResetToken
 	}
+	if err != nil {
+		return err
+	}
+	if s.clock().After(expires) {
+		return identity.ErrInvalidResetToken
+	}
+	entry := struct{ userID string }{userID}
 	hash, err := hashPassword(newPassword)
 	if err != nil {
 		return err
 	}
 	res, err := s.db.ExecContext(ctx, `
-UPDATE users SET password_hash = $1, must_change_password = false, updated_at = now()
+UPDATE users SET password_hash = $1, must_change_password = false, sessions_valid_after = now() - interval '2 seconds', updated_at = now()
 WHERE id = $2::uuid`, hash, entry.userID)
 	if err != nil {
 		return err

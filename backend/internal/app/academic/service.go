@@ -86,7 +86,8 @@ func (s *Service) CreateAssessment(ctx context.Context, actor identity.Principal
 	if !validAssessmentInput(input.Name, input.SubjectID, input.AssessmentType, input.MaxScore, input.AssessmentDate) {
 		return domain.Assessment{}, ErrInvalidInput
 	}
-	if actor.Role == identity.RoleTeacher && !s.repo.TeacherCanManageClassSubject(ctx, actor.TenantID, actor.UserID, input.ClassID, input.SubjectID) {
+	// Öğretmen sınıfsız (tüm okula açık) ölçme açamaz; aksi halde kapsamı dışındaki öğrencilere not girebilirdi.
+	if actor.Role == identity.RoleTeacher && (input.ClassID == "" || !s.repo.TeacherCanManageClassSubject(ctx, actor.TenantID, actor.UserID, input.ClassID, input.SubjectID)) {
 		return domain.Assessment{}, ErrForbidden
 	}
 	created, err := s.repo.CreateAcademicAssessment(ctx, actor.TenantID, actor.UserID, input)
@@ -110,7 +111,7 @@ func (s *Service) UpdateAssessment(ctx context.Context, actor identity.Principal
 	if input.SubjectID != nil {
 		nextSubjectID = strings.TrimSpace(*input.SubjectID)
 	}
-	if actor.Role == identity.RoleTeacher && !s.repo.TeacherCanManageClassSubject(ctx, actor.TenantID, actor.UserID, nextClassID, nextSubjectID) {
+	if actor.Role == identity.RoleTeacher && (nextClassID == "" || nextSubjectID == "" || !s.repo.TeacherCanManageClassSubject(ctx, actor.TenantID, actor.UserID, nextClassID, nextSubjectID)) {
 		return domain.Assessment{}, ErrForbidden
 	}
 	updated, err := s.repo.UpdateAcademicAssessment(ctx, actor.TenantID, current.ID, normalizeUpdateAssessment(input))
@@ -146,7 +147,7 @@ func (s *Service) SaveResults(ctx context.Context, actor identity.Principal, ass
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.validResultRows(ctx, actor.TenantID, assessment, input.Results)
+	rows, err := s.validResultRows(ctx, actor, assessment, input.Results)
 	if err != nil {
 		return nil, err
 	}
@@ -180,6 +181,9 @@ func (s *Service) ImportResults(ctx context.Context, actor identity.Principal, i
 		}
 		if ok && assessment.ClassID != "" && student.ClassID != assessment.ClassID {
 			errors = append(errors, "Öğrenci bu assessment sınıfında değil.")
+		}
+		if ok && s.teacherOutOfScope(ctx, actor, assessment, student.ID) {
+			errors = append(errors, "Bu öğrenci için not girme yetkiniz yok.")
 		}
 		if ok {
 			if previous, exists := seen[student.ID]; exists {
@@ -288,7 +292,16 @@ func (s *Service) ClassSummary(ctx context.Context, actor identity.Principal, cl
 	return BuildClassSummary(dataset), nil
 }
 
-func (s *Service) validResultRows(ctx context.Context, tenantID string, assessment domain.Assessment, rows []domain.ResultInput) ([]domain.ResultInput, error) {
+// teacherOutOfScope: yönetimin açtığı sınıfsız ölçmelerde öğretmen yalnızca kendi öğrencilerine not girebilir.
+func (s *Service) teacherOutOfScope(ctx context.Context, actor identity.Principal, assessment domain.Assessment, studentID string) bool {
+	if actor.Role != identity.RoleTeacher || assessment.ClassID != "" {
+		return false
+	}
+	return !s.repo.TeacherCanObserveStudent(ctx, actor.TenantID, actor.UserID, studentID)
+}
+
+func (s *Service) validResultRows(ctx context.Context, actor identity.Principal, assessment domain.Assessment, rows []domain.ResultInput) ([]domain.ResultInput, error) {
+	tenantID := actor.TenantID
 	out := make([]domain.ResultInput, 0, len(rows))
 	seen := map[string]struct{}{}
 	for _, row := range rows {
@@ -301,6 +314,9 @@ func (s *Service) validResultRows(ctx context.Context, tenantID string, assessme
 		}
 		if assessment.ClassID != "" && student.ClassID != assessment.ClassID {
 			return nil, ErrInvalidInput
+		}
+		if s.teacherOutOfScope(ctx, actor, assessment, student.ID) {
+			return nil, ErrForbidden
 		}
 		if _, duplicate := seen[student.ID]; duplicate {
 			return nil, ErrInvalidInput

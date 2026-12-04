@@ -1,19 +1,4 @@
-import {
-  AlertTriangle,
-  ArrowLeft,
-  BookOpenCheck,
-  CalendarDays,
-  CheckCircle2,
-  Clock3,
-  Gauge,
-  Plus,
-  RefreshCw,
-  Save,
-  Sparkles,
-  Trash2,
-  UsersRound,
-  Wand2
-} from "lucide-react";
+import { AlertTriangle, ArrowLeft, BookOpen, BookOpenCheck, CalendarDays, CalendarPlus, CheckCircle2, Clock3, Gauge, Plus, RefreshCw, Save, Trash2, UsersRound } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Lesson, ScheduleChangeLog, ScheduleConflictsResult } from "../../../lib/api";
@@ -780,7 +765,7 @@ export function PrincipalSchedulePage({
               onClick={() => void generateDraft()}
               disabled={sectionOptions.length === 0 || activeSubjectPlans.length === 0 || apiGenerating}
             >
-              <Wand2 size={16} />
+              <CalendarPlus size={16} />
               {apiGenerating ? "Üretiliyor…" : "Otomatik program oluştur"}
             </button>
             {builderMessage ? <p className="principal-schedule-builder-message">{builderMessage}</p> : null}
@@ -794,7 +779,7 @@ export function PrincipalSchedulePage({
                 <span>Ders yükleri</span>
                 <h2>Öğretmen, ders sayısı ve haftalık saat</h2>
               </div>
-              <Sparkles size={18} />
+              <BookOpen size={18} />
             </div>
             <button className="ghost-action principal-schedule-add" type="button" onClick={addSubjectPlan} disabled={teachers.length === 0}>
               <Plus size={15} />

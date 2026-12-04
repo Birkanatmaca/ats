@@ -185,6 +185,26 @@
   cursor: not-allowed;
 }
 
+.prf-btn--danger {
+  background: #b42318;
+}
+
+.prf-card--sessions {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.prf-form--password > .prf-hint {
+  grid-column: 1 / -1;
+}
+
+.prf-field-error {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tx-812c2b);
+}
+
 .prf-meta {
   display: grid;
   gap: 10px;

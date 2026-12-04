@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpenCheck, CalendarDays, ClipboardCheck, Clock, Megaphone, Sparkles } from "lucide-react";
+import { ArrowRight, BarChart3, BookOpenCheck, CalendarDays, ClipboardCheck, Clock, Megaphone } from "lucide-react";
 import { Link } from "react-router-dom";
 import { dueText, formatHomeworkDate, formatScore, homeworkStatusLabel } from "../homework/homeworkUtils";
 import type { StudentData } from "./StudentConsole";
@@ -95,7 +95,7 @@ export function StudentTodayPage({ data, firstName }: { data: StudentData; first
           <span>Derse katılım</span>
         </Link>
         <Link className="st-stat st-stat--info" to="/dashboard/grades">
-          <Sparkles size={18} />
+          <BarChart3 size={18} />
           <strong>{average === null ? "—" : `%${average}`}</strong>
           <span>Not ortalaması</span>
         </Link>

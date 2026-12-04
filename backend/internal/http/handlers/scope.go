@@ -31,8 +31,11 @@ func (h *Handler) filterObservationsForRole(ctx context.Context, principal ident
 			}
 		}
 		return filtered
-	default:
+	case identity.RolePrincipal, identity.RoleSystemAdmin:
 		return items
+	default:
+		// Veli, öğrenci, şoför, personel: gözlem kayıtları gösterilmez.
+		return []observationDomain.Observation{}
 	}
 }
 
@@ -47,8 +50,10 @@ func (h *Handler) canReadObservation(ctx context.Context, principal identity.Pri
 		return h.observation.TeacherCanObserveStudent(ctx, principal.TenantID, principal.UserID, item.StudentID)
 	case identity.RoleGuidance:
 		return h.guidance.CanAccessStudent(ctx, principal.TenantID, principal.UserID, item.StudentID)
-	default:
+	case identity.RolePrincipal, identity.RoleSystemAdmin:
 		return true
+	default:
+		return false
 	}
 }
 

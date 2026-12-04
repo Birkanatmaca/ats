@@ -3,8 +3,10 @@ package handlers
 import (
 	"context"
 	"errors"
+	"net"
 	"net/http"
 	"os"
+	"ots/backend/internal/platform/ratelimit"
 	"strconv"
 	"strings"
 	"time"
@@ -88,33 +90,43 @@ type Handler struct {
 	delegation    DelegationStore
 	staff         StaffStore
 	clock         func() time.Time
+
+	// Giriş denemesi sınırları (bkz. loginThrottled).
+	loginByAccountIP *ratelimit.Attempts
+	loginByAccount   *ratelimit.Attempts
+	loginByIP        *ratelimit.Attempts
+	forgotByIP       *ratelimit.Attempts
 }
 
 func New(deps Dependencies) *Handler {
 	return &Handler{
-		identity:      deps.Identity,
-		school:        deps.School,
-		scheduling:    deps.Scheduling,
-		academic:      deps.Academic,
-		attendance:    deps.Attendance,
-		observation:   deps.Observation,
-		guardian:      deps.Guardian,
-		guidance:      deps.Guidance,
-		homework:      deps.Homework,
-		student:       deps.Student,
-		dashboard:     deps.Dashboard,
-		superAdmin:    deps.SuperAdmin,
-		billing:       deps.Billing,
-		transport:     deps.Transport,
-		life:          deps.Life,
-		ai:            deps.AI,
-		push:          deps.Push,
-		announcements: deps.Announcements,
-		studentImport: deps.StudentImport,
-		fileStorage:   deps.FileStorage,
-		delegation:    deps.Delegation,
-		staff:         deps.Staff,
-		clock:         deps.Clock,
+		loginByAccountIP: ratelimit.NewAttempts(8, 15*time.Minute, deps.Clock),
+		loginByAccount:   ratelimit.NewAttempts(40, 15*time.Minute, deps.Clock),
+		loginByIP:        ratelimit.NewAttempts(60, 15*time.Minute, deps.Clock),
+		forgotByIP:       ratelimit.NewAttempts(10, 15*time.Minute, deps.Clock),
+		identity:         deps.Identity,
+		school:           deps.School,
+		scheduling:       deps.Scheduling,
+		academic:         deps.Academic,
+		attendance:       deps.Attendance,
+		observation:      deps.Observation,
+		guardian:         deps.Guardian,
+		guidance:         deps.Guidance,
+		homework:         deps.Homework,
+		student:          deps.Student,
+		dashboard:        deps.Dashboard,
+		superAdmin:       deps.SuperAdmin,
+		billing:          deps.Billing,
+		transport:        deps.Transport,
+		life:             deps.Life,
+		ai:               deps.AI,
+		push:             deps.Push,
+		announcements:    deps.Announcements,
+		studentImport:    deps.StudentImport,
+		fileStorage:      deps.FileStorage,
+		delegation:       deps.Delegation,
+		staff:            deps.Staff,
+		clock:            deps.Clock,
 	}
 }
 
@@ -124,6 +136,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/auth/login", h.login)
 	mux.HandleFunc("POST /api/v1/auth/refresh", h.refresh)
 	mux.HandleFunc("POST /api/v1/auth/logout", h.logout)
+	mux.HandleFunc("POST /api/v1/auth/logout-all", h.logoutAll)
 	mux.HandleFunc("POST /api/v1/auth/password/first-login", h.changePassword)
 	mux.HandleFunc("POST /api/v1/auth/password/forgot", h.forgotPassword)
 	mux.HandleFunc("POST /api/v1/auth/password/reset", h.resetPassword)
@@ -267,10 +280,33 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Şifre tahminini sınırla: aynı adresten aynı hesaba 8, bir hesaba toplam 40, bir adresten toplam 60
+	// başarısız deneme 15 dakikalık kilide yol açar. Hesap+adres sınırı dar tutulur ki başkası
+	// yanlış şifre girerek kullanıcıyı kendi cihazından kilitleyemesin.
+	ip := requestIP(r)
+	account := strings.ToLower(strings.TrimSpace(input.Email))
+	keys := []struct {
+		limiter *ratelimit.Attempts
+		key     string
+	}{{h.loginByAccountIP, account + "|" + ip}, {h.loginByAccount, account}, {h.loginByIP, ip}}
+	for _, item := range keys {
+		if blocked, wait := item.limiter.Blocked(item.key); blocked {
+			w.Header().Set("Retry-After", strconv.Itoa(int(wait.Seconds())+1))
+			httpx.WriteError(w, http.StatusTooManyRequests, "TOO_MANY_ATTEMPTS", "Çok fazla hatalı giriş denemesi yapıldı. Lütfen bir süre sonra tekrar deneyin.", nil)
+			return
+		}
+	}
+
 	session, err := h.identity.Login(r.Context(), input)
 	if errors.Is(err, identityapp.ErrInvalidCredentials) {
+		for _, item := range keys {
+			item.limiter.Fail(item.key)
+		}
 		httpx.WriteError(w, http.StatusUnauthorized, "INVALID_CREDENTIALS", "E-posta veya şifre hatalı.", nil)
 		return
+	}
+	if err == nil {
+		h.loginByAccountIP.Reset(account + "|" + ip)
 	}
 	if errors.Is(err, identityapp.ErrModuleSuspended) {
 		httpx.WriteError(w, http.StatusForbidden, "MODULE_SUSPENDED", "Bu hesap türü şu an askıda. Okul yönetiminizle iletişime geçin.", nil)
@@ -310,6 +346,15 @@ func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"}, nil)
 }
 
+// logoutAll kullanıcının tüm cihazlardaki oturumlarını kapatır.
+func (h *Handler) logoutAll(w http.ResponseWriter, r *http.Request) {
+	if err := h.identity.LogoutAll(r.Context()); err != nil {
+		httpx.WriteError(w, http.StatusInternalServerError, "LOGOUT_FAILED", "Çıkış yapılamadı.", nil)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"}, nil)
+}
+
 func (h *Handler) changePassword(w http.ResponseWriter, r *http.Request) {
 	principal, ok := requirePrincipal(w, r)
 	if !ok {
@@ -324,6 +369,9 @@ func (h *Handler) changePassword(w http.ResponseWriter, r *http.Request) {
 	session, err := h.identity.ChangePassword(r.Context(), principal, input)
 	if errors.Is(err, identityapp.ErrWeakPassword) {
 		httpx.WriteError(w, http.StatusBadRequest, "WEAK_PASSWORD", "Şifre en az 8 karakter olmalıdır.", nil)
+		return
+	}
+	if writeCurrentPasswordError(w, err) {
 		return
 	}
 	if errors.Is(err, identityapp.ErrUserNotFound) {
@@ -461,7 +509,8 @@ func (h *Handler) guardianNotificationDelete(w http.ResponseWriter, r *http.Requ
 }
 
 func (h *Handler) principalSummary(w http.ResponseWriter, r *http.Request) {
-	principal, ok := requirePrincipal(w, r)
+	// Okul geneli özet: veli, öğrenci, şoför ve personel göremez.
+	principal, ok := requirePrincipalRole(w, r, identity.RolePrincipal, identity.RoleSystemAdmin, identity.RoleGuidance, identity.RoleTeacher)
 	if !ok {
 		return
 	}
@@ -509,7 +558,7 @@ func (h *Handler) principalReportOverview(w http.ResponseWriter, r *http.Request
 }
 
 func (h *Handler) classSummary(w http.ResponseWriter, r *http.Request) {
-	principal, ok := requirePrincipal(w, r)
+	principal, ok := requirePrincipalRole(w, r, identity.RolePrincipal, identity.RoleSystemAdmin, identity.RoleGuidance, identity.RoleTeacher)
 	if !ok {
 		return
 	}
@@ -1012,6 +1061,10 @@ func (h *Handler) mySupportTickets(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusInternalServerError, "SUPPORT_TICKETS_FAILED", "Destek talepleri alınamadı.", nil)
 		return
 	}
+	// İç not platform ekibine aittir; talebi açan kullanıcıya gösterilmez.
+	for index := range tickets {
+		tickets[index].InternalNote = ""
+	}
 	httpx.WriteJSON(w, http.StatusOK, tickets, nil)
 }
 
@@ -1083,6 +1136,11 @@ func (h *Handler) currentSchedule(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	// Tüm okulun ders programı: şoför ve personel hesaplarına açık değildir.
+	if principal.Role == identity.RoleDriver || principal.Role == identity.RoleStaff {
+		httpx.WriteError(w, http.StatusForbidden, "FORBIDDEN", "Bu işlem için yetkiniz yok.", nil)
+		return
+	}
 	schedule, found := h.scheduling.CurrentSchedule(r.Context(), principal.TenantID)
 	if !found {
 		httpx.WriteError(w, http.StatusNotFound, "SCHEDULE_NOT_FOUND", "Aktif ders programı bulunamadı.", nil)
@@ -1144,7 +1202,7 @@ func (h *Handler) saveTeacherAvailabilities(w http.ResponseWriter, r *http.Reque
 }
 
 func (h *Handler) getSchedule(w http.ResponseWriter, r *http.Request) {
-	principal, ok := requirePrincipal(w, r)
+	principal, ok := requirePrincipalRole(w, r, identity.RolePrincipal, identity.RoleSystemAdmin, identity.RoleTeacher, identity.RoleGuidance)
 	if !ok {
 		return
 	}
@@ -1665,6 +1723,16 @@ func (h *Handler) createObservation(w http.ResponseWriter, r *http.Request) {
 			httpx.WriteError(w, http.StatusForbidden, "STUDENT_OUT_OF_SCOPE", "Bu öğrenci için gözlem kaydı oluşturamazsınız.", nil)
 			return
 		}
+	case identity.RolePrincipal, identity.RoleSystemAdmin:
+	default:
+		// Veli, öğrenci, şoför ve personel gözlem yazamaz.
+		httpx.WriteError(w, http.StatusForbidden, "FORBIDDEN", "Bu işlem için yetkiniz yok.", nil)
+		return
+	}
+	// Hangi rol olursa olsun öğrenci bu kuruma ait olmalı; başka kurumun öğrencisine kayıt açılamaz.
+	if strings.TrimSpace(input.StudentID) != "" && !h.studentInTenant(r.Context(), principal.TenantID, input.StudentID) {
+		httpx.WriteError(w, http.StatusForbidden, "STUDENT_OUT_OF_SCOPE", "Bu öğrenci için gözlem kaydı oluşturamazsınız.", nil)
+		return
 	}
 	created, err := h.observation.Create(r.Context(), principal.TenantID, principal.UserID, input)
 	if errors.Is(err, observationapp.ErrInvalidObservation) {
@@ -1775,6 +1843,43 @@ func requirePrincipal(w http.ResponseWriter, r *http.Request) (identity.Principa
 	return principal, true
 }
 
+// writeCurrentPasswordError mevcut şifre eksik ya da yanlışsa yanıtı yazar ve true döner.
+func writeCurrentPasswordError(w http.ResponseWriter, err error) bool {
+	switch {
+	case errors.Is(err, identityapp.ErrCurrentPasswordRequired):
+		httpx.WriteError(w, http.StatusBadRequest, "CURRENT_PASSWORD_REQUIRED", "Bu işlem için mevcut şifrenizi girmelisiniz.", nil)
+	case errors.Is(err, identityapp.ErrInvalidCurrentPassword):
+		httpx.WriteError(w, http.StatusForbidden, "INVALID_CURRENT_PASSWORD", "Mevcut şifre hatalı.", nil)
+	default:
+		return false
+	}
+	return true
+}
+
+// denyDelegated, hesap şifresi üreten ya da hesap açan uçlarda devredilmiş yetkiyi reddeder.
+// Müdür bir sayfayı öğretmene ya da personele devrettiğinde o kişi kayıtları yönetebilir ama
+// başkasının giriş bilgisini alamaz; bunu yalnızca müdürün kendisi yapar.
+func denyDelegated(w http.ResponseWriter, principal identity.Principal) bool {
+	if !principal.Delegated {
+		return false
+	}
+	httpx.WriteError(w, http.StatusForbidden, "FORBIDDEN", "Hesap ve şifre işlemlerini yalnızca okul yöneticisi yapabilir.", nil)
+	return true
+}
+
+// requestIP istemcinin adresini döner; ters vekil arkasında X-Forwarded-For'un ilk değeri kullanılır.
+func requestIP(r *http.Request) string {
+	if forwarded := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); forwarded != "" {
+		if first := strings.TrimSpace(strings.Split(forwarded, ",")[0]); first != "" {
+			return first
+		}
+	}
+	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+		return host
+	}
+	return r.RemoteAddr
+}
+
 func requireSuperAdmin(w http.ResponseWriter, r *http.Request) (identity.Principal, bool) {
 	principal, ok := requirePrincipal(w, r)
 	if !ok {
@@ -1793,6 +1898,14 @@ func (h *Handler) forgotPassword(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "E-posta bilgisi okunamadı.", nil)
 		return
 	}
+	// Herkese açık uç: aynı adresten 15 dakikada en fazla 10 istek.
+	ip := requestIP(r)
+	if blocked, wait := h.forgotByIP.Blocked(ip); blocked {
+		w.Header().Set("Retry-After", strconv.Itoa(int(wait.Seconds())+1))
+		httpx.WriteError(w, http.StatusTooManyRequests, "TOO_MANY_ATTEMPTS", "Çok fazla istek yapıldı. Lütfen bir süre sonra tekrar deneyin.", nil)
+		return
+	}
+	h.forgotByIP.Fail(ip)
 	result, err := h.identity.ForgotPassword(r.Context(), input)
 	if err != nil {
 		httpx.WriteError(w, http.StatusInternalServerError, "PASSWORD_FORGOT_FAILED", "Şifre sıfırlama isteği işlenemedi.", nil)
@@ -1909,6 +2022,9 @@ func (h *Handler) provisionPrincipalGuardian(w http.ResponseWriter, r *http.Requ
 	if !ok {
 		return
 	}
+	if denyDelegated(w, principal) {
+		return
+	}
 	var input schoolDomain.ProvisionGuardianInput
 	if err := httpx.DecodeJSON(r, &input); err != nil {
 		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Veli bilgileri okunamadı.", nil)
@@ -1963,6 +2079,9 @@ func (h *Handler) provisionPrincipalServiceDriver(w http.ResponseWriter, r *http
 func (h *Handler) resetTeacherPassword(w http.ResponseWriter, r *http.Request) {
 	principal, ok := requireSchoolOperator(w, r)
 	if !ok {
+		return
+	}
+	if denyDelegated(w, principal) {
 		return
 	}
 	tempPassword, err := h.school.ResetTeacherPassword(r.Context(), principal.TenantID, r.PathValue("id"))

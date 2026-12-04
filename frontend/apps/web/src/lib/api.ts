@@ -1411,6 +1411,28 @@ export type ServiceAssignment = {
   updatedAt: string;
 };
 
+/** Güzergahı elle düzeltmek için eklenen ara nokta; `afterStop` o ayaktaki durak sırasıdır (0 tabanlı). */
+export type ServicePathVia = { afterStop: number; latitude: number; longitude: number };
+
+/** Bir yöndeki yol üzerinden çizilmiş güzergah; `points` [enlem, boylam] çiftleridir. */
+export type ServicePathLeg = {
+  points: [number, number][];
+  via?: ServicePathVia[];
+  distanceMeters?: number;
+  durationSeconds?: number;
+};
+
+/** Gidiş (duraklar sırayla) ve dönüş (duraklar ters sırayla) güzergahı. */
+export type ServiceRoutePath = { outbound?: ServicePathLeg; return?: ServicePathLeg };
+
+/** Seferin yönüne uyan planlanan güzergah: akşam seferinde dönüş, diğerlerinde gidiş. */
+export function plannedPathFor(route: { path?: ServiceRoutePath } | null | undefined, direction?: string): [number, number][] | undefined {
+  const path = route?.path;
+  if (!path) return undefined;
+  const leg = direction === "evening" ? path.return ?? path.outbound : path.outbound ?? path.return;
+  return leg?.points;
+}
+
 export type ServiceRoute = {
   id: string;
   tenantId: string;
@@ -1429,6 +1451,7 @@ export type ServiceRoute = {
   attendantPhone?: string;
   status: ServiceStatus;
   stops: ServiceRouteStop[];
+  path?: ServiceRoutePath;
   assignments: ServiceAssignment[];
   capacityWarning?: string;
   createdAt: string;
@@ -1450,6 +1473,7 @@ export type ServiceRouteInput = {
     latitude?: number;
     longitude?: number;
   }>;
+  path?: ServiceRoutePath;
 };
 
 export type ServiceDelayNotification = {
@@ -1991,6 +2015,30 @@ export function clearAuthSession() {
   window.localStorage.removeItem(AUTH_STORAGE_KEY);
 }
 
+/** Oturum bu sekmenin dışında sonlandığında (başka cihazdan kapatma, süresi dolan yenileme) yayılır. */
+export const SESSION_ENDED_EVENT = "ots:session-ended";
+
+/**
+ * Yerel oturumu siler ve uygulamaya haber verir; App bu olayı dinleyip giriş ekranına döner.
+ * Yalnızca `clearAuthSession` çağrılırsa depolama temizlenir ama açık sayfa oturum varmış gibi kalır.
+ */
+export function endLocalSession() {
+  clearAuthSession();
+  window.dispatchEvent(new Event(SESSION_ENDED_EVENT));
+}
+
+export class ApiError extends Error {
+  status: number;
+  code?: string;
+
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
 function filePublicURL(key: string) {
   return `${API_BASE_URL}/api/v1/files/public/${key.replace(/^\/+/, "")}`;
 }
@@ -2022,20 +2070,23 @@ async function refreshSession(): Promise<AuthSession | null> {
           body: JSON.stringify({ refreshToken: session.refreshToken })
         });
         if (!response.ok) {
-          clearAuthSession();
+          // Oturum yalnızca sunucu yenileme token'ını reddettiğinde biter; geçici sunucu hatasında korunur.
+          if (response.status === 400 || response.status === 401 || response.status === 403) {
+            endLocalSession();
+          }
           return null;
         }
         const envelope = (await response.json()) as Envelope<AuthSession>;
         const next = envelope.data;
         if (!next?.accessToken || !next.principal?.role) {
-          clearAuthSession();
+          endLocalSession();
           return null;
         }
         next.principal.mustChangePassword = Boolean(next.principal.mustChangePassword);
         storeAuthSession(next);
         return next;
       } catch {
-        clearAuthSession();
+        // Bağlantı hatası: oturum silinmez, bağlantı gelince yeniden denenir.
         return null;
       } finally {
         refreshInFlight = null;
@@ -2073,7 +2124,7 @@ async function request<T>(path: string, init?: RequestInit, retried = false): Pr
   if (!response.ok) {
     const payload = await response.json().catch(() => null);
     const message = payload?.error?.message ?? `API request failed: ${response.status}`;
-    throw new Error(message);
+    throw new ApiError(message, response.status, payload?.error?.code as string | undefined);
   }
 
   if (response.status === 204) {
@@ -2104,7 +2155,7 @@ async function requestBlob(path: string, init?: RequestInit, retried = false): P
   if (!response.ok) {
     const payload = await response.json().catch(() => null);
     const message = payload?.error?.message ?? `API request failed: ${response.status}`;
-    throw new Error(message);
+    throw new ApiError(message, response.status, payload?.error?.code as string | undefined);
   }
 
   return response.blob();
@@ -2120,7 +2171,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload)
     }),
-  changePassword: (payload: { newPassword: string }) =>
+  /** `currentPassword` yalnızca zorunlu ilk giriş (mustChangePassword) durumunda atlanabilir. */
+  changePassword: (payload: { newPassword: string; currentPassword?: string }) =>
     request<AuthSession>("/api/v1/auth/password/first-login", {
       method: "POST",
       body: JSON.stringify(payload)
@@ -2130,8 +2182,15 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload)
     }),
+  /** Yalnızca bu cihazdaki oturumu kapatır. */
   logout: () =>
     request<{ ok: boolean }>("/api/v1/auth/logout", {
+      method: "POST",
+      body: "{}"
+    }),
+  /** Kullanıcının bu cihaz dahil tüm cihazlardaki oturumlarını kapatır. */
+  logoutAll: () =>
+    request<{ ok: boolean }>("/api/v1/auth/logout-all", {
       method: "POST",
       body: "{}"
     }),
@@ -2284,6 +2343,8 @@ export const api = {
   updateProfile: (payload: {
     fullName?: string;
     email?: string;
+    /** E-posta değişiyorsa zorunlu. */
+    currentPassword?: string;
     phone?: string;
     avatarUrl?: string | null;
     profileAccent?: string;

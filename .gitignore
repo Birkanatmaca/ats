@@ -23,3 +23,10 @@ dist/
 
 # Deploy artifacts (too large for GitHub)
 .deploy-bundle.tar.gz
+
+# Otomasyon tarayıcı profilleri ve dağıtım arşivleri depoya girmez.
+.codex-run/
+/.frontend-deploy.tgz
+/.frontend-dist.tgz
+/.landing-src.tgz
+backend/uploads/

@@ -179,7 +179,7 @@ func TestPrincipalProvisionsStudentAccount(t *testing.T) {
 		t.Fatalf("linked student status = %d, want 409", rec.Code)
 	}
 
-	newToken := server.login(t, "ogrenci.yeni@atlas.k12.tr", password)
+	newToken := server.completeFirstLogin(t, server.login(t, "ogrenci.yeni@atlas.k12.tr", password))
 	meRec := server.request(http.MethodGet, "/api/v1/student/me", newToken, nil)
 	if meRec.Code != http.StatusOK {
 		t.Fatalf("new student me status = %d, body = %s", meRec.Code, meRec.Body.String())

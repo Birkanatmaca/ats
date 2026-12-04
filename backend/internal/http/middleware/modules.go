@@ -13,7 +13,7 @@ import (
 func SuspendedModules() Middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if isPublicPath(r.URL.Path) || r.URL.Path == "/api/v1/auth/logout" {
+			if isPublicPath(r.URL.Path) || r.URL.Path == "/api/v1/auth/logout" || r.URL.Path == "/api/v1/auth/logout-all" {
 				next.ServeHTTP(w, r)
 				return
 			}

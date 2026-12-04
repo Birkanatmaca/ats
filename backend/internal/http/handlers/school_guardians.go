@@ -106,6 +106,9 @@ func (h *Handler) resetPrincipalGuardianPassword(w http.ResponseWriter, r *http.
 	if !ok {
 		return
 	}
+	if denyDelegated(w, principal) {
+		return
+	}
 	tempPassword, err := h.school.ResetManagedGuardianPassword(r.Context(), principal.TenantID, r.PathValue("id"))
 	if errors.Is(err, schoolapp.ErrGuardianNotFound) {
 		httpx.WriteError(w, http.StatusNotFound, "GUARDIAN_NOT_FOUND", "Veli kaydı bulunamadı.", nil)

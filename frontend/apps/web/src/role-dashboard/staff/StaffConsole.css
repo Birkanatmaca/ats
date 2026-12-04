@@ -134,3 +134,60 @@
   color: var(--og-muted);
   font-size: 0.9em;
 }
+
+.staff-head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.staff-security {
+  min-width: 0;
+}
+
+/* Güvenlik kartları profil sayfasından gelir; personel ekranının kart görünümüne uydurulur. */
+.staff-security .profile-security-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.staff-security .guidance-data-card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--og-line);
+  border-radius: var(--og-radius-lg);
+  background: var(--og-surface);
+  box-shadow: var(--og-shadow-sm);
+}
+
+.staff-security .guidance-data-card h2 {
+  margin: 0 0 12px;
+  font-size: 1.05em;
+}
+
+.staff-security .profile-details-body {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+}
+
+.staff-security .profile-details-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.staff-security .field,
+.staff-security .field input {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 760px) {
+  .staff-security .profile-security-layout {
+    grid-template-columns: 1fr;
+  }
+}

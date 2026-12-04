@@ -1,8 +1,8 @@
 import { FileText, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { api } from "../../../lib/api";
+import { api, plannedPathFor } from "../../../lib/api";
 import type { FormEvent } from "react";
-import type { ServiceTrip, ServiceTripEvent, ServiceTripLive, ServiceTripLocation, ServiceTripTimelineItem } from "../../../lib/api";
+import type { ServiceRoute, ServiceTrip, ServiceTripEvent, ServiceTripLive, ServiceTripLocation, ServiceTripTimelineItem } from "../../../lib/api";
 import { ServiceLiveMap } from "../../components/ServiceLiveMap";
 import { ResourceFileManager } from "../../components/ResourceFileManager";
 
@@ -41,7 +41,7 @@ function formatLiveStatus(trip: ServiceTrip) {
     parts.push(`${status.distanceKm.toFixed(1)} km`);
   }
   if (typeof status.speedKph === "number" && status.speedKph > 0) {
-    parts.push(`${Math.round(status.speedKph)} km/s`);
+    parts.push(`${Math.round(status.speedKph)} km/sa`);
   }
   return parts.length > 0 ? parts.join(" · ") : "Canlı konum alınıyor";
 }
@@ -66,7 +66,7 @@ function formatDateTime(value?: string) {
 function locationSummary(location: ServiceTripLocation) {
   const parts = [`${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}`];
   if (typeof location.speedKph === "number" && location.speedKph > 0) {
-    parts.push(`${Math.round(location.speedKph)} km/s`);
+    parts.push(`${Math.round(location.speedKph)} km/sa`);
   }
   if (typeof location.accuracyMeters === "number" && location.accuracyMeters > 0) {
     parts.push(`±${Math.round(location.accuracyMeters)} m`);
@@ -120,6 +120,7 @@ async function loadTripDetail(tripId: string) {
 
 export function ServiceLiveTrackingPanel() {
   const [trips, setTrips] = useState<ServiceTrip[]>([]);
+  const [routes, setRoutes] = useState<ServiceRoute[]>([]);
   const [selectedTripId, setSelectedTripId] = useState("");
   const [liveDetail, setLiveDetail] = useState<ServiceTripLive | null>(null);
   const [timeline, setTimeline] = useState<ServiceTripTimelineItem[]>([]);
@@ -133,6 +134,22 @@ export function ServiceLiveTrackingPanel() {
   const [reportMessage, setReportMessage] = useState<string | null>(null);
   const [reportRefresh, setReportRefresh] = useState(0);
   const [error, setError] = useState<string | null>(null);
+
+  // Planlanan güzergahlar: canlı haritada aracın izinin altında kesikli çizgiyle gösterilir.
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .serviceRoutes()
+      .then((items) => {
+        if (!cancelled) setRoutes(items ?? []);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [trips.length]);
+
+  const plannedFor = (trip: ServiceTrip) => plannedPathFor(routes.find((route) => route.id === trip.routeId), trip.direction);
 
   useEffect(() => {
     let cancelled = false;
@@ -290,6 +307,7 @@ export function ServiceLiveTrackingPanel() {
               </div>
               <ServiceLiveMap
                 compact
+                plannedPath={plannedFor(trip)}
                 lastLocation={trip.lastLocation}
                 locations={trip.lastLocation ? [trip.lastLocation] : []}
                 stale={trip.liveStatus?.locationStale}
@@ -330,6 +348,7 @@ export function ServiceLiveTrackingPanel() {
             </div>
 
             <ServiceLiveMap
+              plannedPath={plannedFor(selectedTrip)}
               lastLocation={selectedTrip.lastLocation}
               locations={selectedLiveDetail?.locations ?? (selectedTrip.lastLocation ? [selectedTrip.lastLocation] : [])}
               stale={selectedLiveStatus?.locationStale}

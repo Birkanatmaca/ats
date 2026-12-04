@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	transportdomain "ots/backend/internal/domain/transport"
@@ -236,6 +237,9 @@ RETURNING id::text`,
 	if err := replaceServiceStopsTx(ctx, tx, tenantID, id, input.Stops); err != nil {
 		return transportdomain.Route{}, err
 	}
+	if err := saveServiceRoutePathTx(ctx, tx, tenantID, id, input.Path); err != nil {
+		return transportdomain.Route{}, err
+	}
 	if err := tx.Commit(); err != nil {
 		return transportdomain.Route{}, err
 	}
@@ -301,6 +305,9 @@ WHERE tenant_id = $1 AND id = $2::uuid AND status <> 'archived'`,
 		if err := replaceServiceStopsTx(ctx, tx, tenantID, routeID, *input.Stops); err != nil {
 			return transportdomain.Route{}, err
 		}
+	}
+	if err := saveServiceRoutePathTx(ctx, tx, tenantID, routeID, input.Path); err != nil {
+		return transportdomain.Route{}, err
 	}
 	if err := tx.Commit(); err != nil {
 		return transportdomain.Route{}, err
@@ -756,6 +763,17 @@ func (s *Store) hydrateServiceRoute(ctx context.Context, tenantID string, route 
 	if err != nil {
 		return err
 	}
+	var rawPath []byte
+	if err := s.db.QueryRowContext(ctx, `
+SELECT path FROM service_routes WHERE tenant_id = $1 AND id = $2::uuid`, tenantID, route.ID).Scan(&rawPath); err != nil {
+		return err
+	}
+	if len(rawPath) > 0 {
+		var path transportdomain.RoutePath
+		if err := json.Unmarshal(rawPath, &path); err == nil && (path.Outbound != nil || path.Return != nil) {
+			route.Path = &path
+		}
+	}
 	route.Stops = stops
 	route.Assignments = assignments
 	if route.VehicleCapacity > 0 && len(assignments) > route.VehicleCapacity {
@@ -815,24 +833,45 @@ ORDER BY st.full_name, ssa.direction`), tenantID, lookupID)
 	return out, rows.Err()
 }
 
+// replaceServiceStopsTx rotanın duraklarını verilen listeyle eşitler. Kimliği gelen durak yerinde
+// güncellenir (öğrenci atamaları durağa bağlı kaldığı için silinip yeniden oluşturulmaz),
+// kimliksiz durak eklenir, listede olmayan durak silinir.
 func replaceServiceStopsTx(ctx context.Context, tx *sql.Tx, tenantID, routeID string, stops []transportdomain.RouteStopInput) error {
-	if _, err := tx.ExecContext(ctx, `
-DELETE FROM service_route_stops
-WHERE tenant_id = $1 AND route_id = $2::uuid`, tenantID, routeID); err != nil {
-		return err
-	}
+	kept := make([]string, 0, len(stops))
 	for index, stop := range stops {
 		sortOrder := stop.SortOrder
 		if sortOrder <= 0 {
 			sortOrder = index + 1
 		}
-		if _, err := tx.ExecContext(ctx, `
+		if stop.ID != "" {
+			var id string
+			err := tx.QueryRowContext(ctx, `
+UPDATE service_route_stops
+SET name = $4, planned_time = $5::time, sort_order = $6, latitude = $7, longitude = $8
+WHERE tenant_id = $1 AND route_id = $2::uuid AND id::text = $3
+RETURNING id::text`, tenantID, routeID, stop.ID, stop.Name, stop.PlannedTime, sortOrder, stop.Latitude, stop.Longitude).Scan(&id)
+			if err == nil {
+				kept = append(kept, id)
+				continue
+			}
+			if !errors.Is(err, sql.ErrNoRows) {
+				return err
+			}
+			// Bu rotaya ait olmayan ya da silinmiş bir kimlik: yeni durak olarak eklenir.
+		}
+		var id string
+		if err := tx.QueryRowContext(ctx, `
 INSERT INTO service_route_stops (tenant_id, route_id, name, planned_time, sort_order, latitude, longitude)
-VALUES ($1::uuid, $2::uuid, $3, $4::time, $5, $6, $7)`, tenantID, routeID, stop.Name, stop.PlannedTime, sortOrder, stop.Latitude, stop.Longitude); err != nil {
+VALUES ($1::uuid, $2::uuid, $3, $4::time, $5, $6, $7)
+RETURNING id::text`, tenantID, routeID, stop.Name, stop.PlannedTime, sortOrder, stop.Latitude, stop.Longitude).Scan(&id); err != nil {
 			return err
 		}
+		kept = append(kept, id)
 	}
-	return nil
+	_, err := tx.ExecContext(ctx, `
+DELETE FROM service_route_stops
+WHERE tenant_id = $1 AND route_id = $2::uuid AND NOT (id::text = ANY($3::text[]))`, tenantID, routeID, "{"+strings.Join(kept, ",")+"}")
+	return err
 }
 
 func (s *Store) ensureTransportNotification(ctx context.Context, tenantID, userID, title, body, kind string) (bool, error) {
@@ -1151,5 +1190,24 @@ func (s *Store) RecordServiceTripEvent(ctx context.Context, tenantID, tripID, ev
 	_, err = s.db.ExecContext(ctx, `
 INSERT INTO service_trip_events (tenant_id, trip_id, event_type, payload)
 VALUES ($1::uuid, $2::uuid, $3, $4::jsonb)`, tenantID, tripID, eventType, raw)
+	return err
+}
+
+// saveServiceRoutePathTx güzergahı yazar. nil "dokunma", boş güzergah "sil" demektir.
+func saveServiceRoutePathTx(ctx context.Context, tx *sql.Tx, tenantID, routeID string, path *transportdomain.RoutePath) error {
+	if path == nil {
+		return nil
+	}
+	var value any
+	if path.Outbound != nil || path.Return != nil {
+		encoded, err := json.Marshal(path)
+		if err != nil {
+			return err
+		}
+		value = string(encoded)
+	}
+	_, err := tx.ExecContext(ctx, `
+UPDATE service_routes SET path = $3::jsonb, updated_at = now()
+WHERE tenant_id = $1 AND id = $2::uuid`, tenantID, routeID, value)
 	return err
 }

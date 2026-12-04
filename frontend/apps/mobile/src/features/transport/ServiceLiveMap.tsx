@@ -1,74 +1,58 @@
-import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
-import { Image } from "react-native";
-import { colors } from "@/shared/theme/colors";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { View } from "react-native";
+import { WebView } from "react-native-webview";
+import { liveMapHtml } from "@/features/transport/liveMapHtml";
+import {
+  MAP_TILE_ATTRIBUTION,
+  MAP_TILE_URL,
+  MapLink,
+  MapPlaceholder,
+  mapMessage,
+  mapStyles,
+  toMapData,
+  type ServiceLiveMapProps
+} from "@/features/transport/liveMapShared";
 
-function staticMapUrl(latitude: number, longitude: number) {
-  const zoom = 15;
-  const size = "640x280";
-  return `https://staticmap.openstreetmap.de/staticmap.php?center=${latitude},${longitude}&zoom=${zoom}&size=${size}&markers=${latitude},${longitude},red-pushpin`;
-}
+/** Servis araçlarını canlı haritada gösterir (yerel uygulama: WebView içinde Leaflet). */
+export function ServiceLiveMap(props: ServiceLiveMapProps) {
+  const { height = 220, linkLabel, emptyText } = props;
+  const webview = useRef<WebView>(null);
+  // Her "hazır" mesajında artar; harita yeniden yüklendiğinde veri tekrar gönderilir.
+  const [ready, setReady] = useState(0);
+  const html = useMemo(() => liveMapHtml({ tileUrl: MAP_TILE_URL, attribution: MAP_TILE_ATTRIBUTION }), []);
+  const data = toMapData(props);
+  const message = mapMessage(data);
 
-function mapsLink(latitude: number, longitude: number) {
-  return `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
-}
+  useEffect(() => {
+    if (!ready) return;
+    webview.current?.injectJavaScript(`window.__ogtaRender && window.__ogtaRender(${JSON.stringify(data)}); true;`);
+    // `message` veriyi tümüyle temsil eder; nesne kimliği her çizimde değiştiği için ona bağlanıyoruz.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, message]);
 
-export function ServiceLiveMap({
-  latitude,
-  longitude,
-  label
-}: {
-  latitude?: number;
-  longitude?: number;
-  label?: string;
-}) {
-  if (typeof latitude !== "number" || typeof longitude !== "number") {
-    return (
-      <View style={styles.placeholder}>
-        <Text style={styles.placeholderText}>Canlı konum henüz paylaşılmadı.</Text>
-      </View>
-    );
-  }
+  if (data.vehicles.length === 0) return <MapPlaceholder text={emptyText} />;
 
   return (
-    <View style={styles.wrap}>
-      <Image accessibilityLabel="Servis canlı harita" source={{ uri: staticMapUrl(latitude, longitude) }} style={styles.map} />
-      <Pressable
-        onPress={() => {
-          void Linking.openURL(mapsLink(latitude, longitude));
-        }}
-        style={styles.link}
-      >
-        <Text style={styles.linkText}>{label ?? "Haritada aç"}</Text>
-      </Pressable>
+    <View style={mapStyles.wrap}>
+      <View accessibilityLabel="Servis canlı harita" style={[mapStyles.frame, { height }]}>
+        <WebView
+          ref={webview}
+          // Karo sunucuları kaynağı belli olmayan istekleri reddedebildiği için bir temel adres veriyoruz.
+          source={{ html, baseUrl: "https://mobile.ogtasis.com/" }}
+          originWhitelist={["https://mobile.ogtasis.com"]}
+          javaScriptEnabled
+          domStorageEnabled
+          scrollEnabled={false}
+          nestedScrollEnabled
+          setSupportMultipleWindows={false}
+          onMessage={(event) => {
+            if (event.nativeEvent.data.includes("ogta-map-ready")) setReady((tick) => tick + 1);
+          }}
+          onShouldStartLoadWithRequest={(request) => request.url.startsWith("https://mobile.ogtasis.com") || request.url === "about:blank"}
+          style={{ flex: 1, backgroundColor: "transparent" }}
+        />
+      </View>
+      <MapLink data={data} label={linkLabel} />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: { gap: 8 },
-  map: {
-    width: "100%",
-    height: 160,
-    borderRadius: 14,
-    backgroundColor: colors.border
-  },
-  link: {
-    alignSelf: "flex-start",
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 999,
-    backgroundColor: colors.accentLight
-  },
-  linkText: { color: colors.accent, fontSize: 12, fontWeight: "600" },
-  placeholder: {
-    minHeight: 120,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 16,
-    backgroundColor: colors.surface
-  },
-  placeholderText: { color: colors.textMuted, fontSize: 12, fontWeight: "600", textAlign: "center" }
-});

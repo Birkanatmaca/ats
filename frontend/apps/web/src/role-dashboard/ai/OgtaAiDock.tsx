@@ -1,4 +1,4 @@
-import { Bot, Loader2, SendHorizontal, Sparkles, X } from "lucide-react";
+import { Bot, Loader2, MessageCircle, SendHorizontal, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AiCandidate, AiMessage, AiPendingActionSummary, AiUsageSummary } from "../../lib/api";
 import { api } from "../../lib/api";
@@ -154,7 +154,7 @@ export function OgtaAiDock({ onActionCompleted }: { onActionCompleted?: () => vo
   return (
     <>
       <button className="ogta-ai-fab" type="button" onClick={() => setOpen(true)} aria-label="ogta.ai asistanını aç">
-        <Sparkles size={18} />
+        <MessageCircle size={18} />
         <span>ogta.ai</span>
       </button>
 

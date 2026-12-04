@@ -3,6 +3,7 @@ package handlers
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	superadminapp "ots/backend/internal/app/superadmin"
 	"ots/backend/internal/domain/identity"
@@ -44,6 +45,32 @@ func (h *Handler) updateProfile(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Profil güncellemesi okunamadı.", nil)
 		return
 	}
+	// Öğrenci adı ve e-postası okul kaydıdır; öğrenci kendisi değiştiremez.
+	if principal.Role == identity.RoleStudent && (input.FullName != nil || input.Email != nil) {
+		httpx.WriteError(w, http.StatusForbidden, "PROFILE_LOCKED", "Ad ve e-posta bilgilerinizi okul yönetimi günceller.", nil)
+		return
+	}
+	// Giriş e-postasını değiştirmek hesabı devralmak demektir: mevcut şifre istenir.
+	if input.Email != nil {
+		current, found, err := h.identity.GetPrincipal(r.Context(), principal.UserID)
+		if err != nil || !found {
+			httpx.WriteError(w, http.StatusInternalServerError, "PROFILE_UPDATE_FAILED", "Profil güncellenemedi.", nil)
+			return
+		}
+		if !strings.EqualFold(strings.TrimSpace(*input.Email), strings.TrimSpace(current.Email)) {
+			password := ""
+			if input.CurrentPassword != nil {
+				password = *input.CurrentPassword
+			}
+			if err := h.identity.CheckCurrentPassword(r.Context(), principal.UserID, password); err != nil {
+				if !writeCurrentPasswordError(w, err) {
+					httpx.WriteError(w, http.StatusInternalServerError, "PROFILE_UPDATE_FAILED", "Profil güncellenemedi.", nil)
+				}
+				return
+			}
+		}
+	}
+	input.CurrentPassword = nil
 	profile, err := h.superAdmin.UpdateSelfProfile(r.Context(), principal, input)
 	if errors.Is(err, superadminapp.ErrInvalidUser) {
 		httpx.WriteError(w, http.StatusBadRequest, "INVALID_PROFILE", "Ad, e-posta veya görsel ayarlar geçersiz.", nil)

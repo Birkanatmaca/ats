@@ -44,7 +44,7 @@ export function RoleDashboardPage({
   }
 
   if (session.principal.role === "staff") {
-    return <StaffConsole session={session} onLogout={onLogout} />;
+    return <StaffConsole session={session} onLogout={onLogout} onSessionUpdate={onSessionUpdate} />;
   }
 
   return <RoleDashboardShell session={session} onLogout={onLogout} />;

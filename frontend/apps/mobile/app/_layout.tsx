@@ -6,6 +6,8 @@ import { useEffect } from "react";
 import "react-native-reanimated";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+// Arka plan konum görevi, uygulama arka planda yeniden başlatıldığında da tanımlı olmalı.
+import "@/features/transport/driverLocationTask";
 import { AuthProvider } from "@/shared/auth/AuthContext";
 import { PushNotificationsProvider } from "@/shared/push/PushNotificationsProvider";
 import { colors } from "@/shared/theme/colors";

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"strings"
 	"time"
 
@@ -129,6 +130,7 @@ DO UPDATE SET
     graded_at    = NULL,
     graded_by    = NULL,
     updated_at   = now()
+WHERE homework_submissions.graded_at IS NULL
 RETURNING id::text`,
 		sub.TenantID,
 		sub.AssignmentID,
@@ -137,6 +139,10 @@ RETURNING id::text`,
 		sub.FileKey,
 		sub.SubmittedAt,
 	).Scan(&newID)
+	if errors.Is(err, sql.ErrNoRows) {
+		// Öğretmen notladıktan sonra yeniden teslim, notu ve geri bildirimi silemez.
+		return domain.Submission{}, domain.ErrSubmissionGraded
+	}
 	if err != nil {
 		return domain.Submission{}, err
 	}

@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MapPin, PauseCircle, PlayCircle } from "lucide-react-native";
+import { useRouter } from "expo-router";
+import { ChevronRight, MapPin, PauseCircle, PlayCircle, UserRound } from "lucide-react-native";
 import { useMemo } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { formatLiveStatus } from "@/features/transport/formatLiveStatus";
+import { plannedPathFor } from "@/features/transport/liveMapShared";
 import { ServiceLiveMap } from "@/features/transport/ServiceLiveMap";
-import { useDriverLocationSharing } from "@/features/transport/useDriverLocationSharing";
+import { driverSharingRunsInBackground, useDriverLocationSharing } from "@/features/transport/useDriverLocationSharing";
 import { useAuth } from "@/shared/auth/AuthContext";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
@@ -25,6 +27,7 @@ function formatLocation(latitude?: number, longitude?: number) {
 
 export function DriverTrackingScreen() {
   const { session } = useAuth();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const sessionQ = useQuery({
     queryKey: queryKeys.driverSession,
@@ -58,7 +61,7 @@ export function DriverTrackingScreen() {
   const route = summary?.routes?.[0];
   const sharingActive = summary?.isSharing ?? summary?.staff.sharingStatus === "active";
   const busy = startMut.isPending || stopMut.isPending;
-  const locationShare = useDriverLocationSharing(sharingActive, activeTrip?.id);
+  const locationShare = useDriverLocationSharing(summary ? sharingActive : undefined, activeTrip?.id);
 
   const routeLabel = useMemo(() => {
     if (activeTrip?.routeName) return activeTrip.routeName;
@@ -92,6 +95,17 @@ export function DriverTrackingScreen() {
         <Text style={styles.copy}>{routeLabel}</Text>
       </View>
 
+      <Pressable
+        accessibilityHint="Şifre değiştirme ve çıkış"
+        accessibilityRole="button"
+        onPress={() => router.push("/(app)/driver/profile" as never)}
+        style={({ pressed }) => [styles.profileLink, pressed && styles.profileLinkPressed]}
+      >
+        <UserRound color={colors.accent} size={18} strokeWidth={2.2} />
+        <Text style={styles.profileLinkText}>Profil ve hesap güvenliği</Text>
+        <ChevronRight color={colors.textMuted} size={18} strokeWidth={2} />
+      </Pressable>
+
       <View style={styles.routeCard}>
         <View style={styles.routeHead}>
           <View style={[styles.statusDot, sharingActive && styles.statusDotActive]} />
@@ -114,10 +128,39 @@ export function DriverTrackingScreen() {
         ) : null}
 
         {sharingActive ? (
-          <ServiceLiveMap label="Son konumu haritada aç" latitude={lastLocation?.latitude} longitude={lastLocation?.longitude} />
+          <ServiceLiveMap
+            emptyText="İlk konum bekleniyor…"
+            linkLabel="Son konumu haritada aç"
+            plannedPath={plannedPathFor(
+              summary?.routes?.find((item) => item.id === activeTrip?.routeId) ?? route,
+              activeTrip?.direction
+            )}
+            vehicles={[
+              {
+                id: activeTrip?.id ?? "driver",
+                latitude: lastLocation?.latitude,
+                longitude: lastLocation?.longitude,
+                headingDegrees: lastLocation?.headingDegrees,
+                label: route?.vehiclePlate
+              }
+            ]}
+          />
+        ) : null}
+
+        {sharingActive ? (
+          <Text style={styles.shareMeta}>
+            {driverSharingRunsInBackground
+              ? "Telefonu kilitleseniz ya da başka uygulamaya geçseniz de paylaşım sürer. Sefer bitince takibi durdurun."
+              : "Tarayıcıda paylaşım yalnızca bu sayfa açıkken sürer. Kesintisiz takip için mobil uygulamayı kullanın."}
+          </Text>
         ) : null}
 
         {locationShare.error ? <Text style={styles.shareError}>{locationShare.error}</Text> : null}
+        {locationShare.permissionDenied && driverSharingRunsInBackground ? (
+          <Pressable accessibilityRole="button" onPress={() => void Linking.openSettings()} style={styles.settingsButton}>
+            <Text style={styles.settingsButtonText}>Ayarlardan konum iznini aç</Text>
+          </Pressable>
+        ) : null}
         {locationShare.lastSentAt ? (
           <Text style={styles.shareMeta}>Son GPS gönderimi: {formatSeenAt(locationShare.lastSentAt)}</Text>
         ) : null}
@@ -163,6 +206,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border
   },
+  profileLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minHeight: 48,
+    paddingHorizontal: 16,
+    borderRadius: 16,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border
+  },
+  profileLinkPressed: { opacity: 0.7 },
+  profileLinkText: { flex: 1, color: colors.text, fontSize: 14, fontWeight: "600" },
   kicker: { color: colors.accent, fontSize: 12, fontWeight: "700", letterSpacing: 0.8, textTransform: "uppercase" },
   title: { color: colors.text, fontSize: 22, fontWeight: "700" },
   copy: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
@@ -184,6 +240,8 @@ const styles = StyleSheet.create({
   tripMetaText: { color: "rgba(255,255,255,0.72)", flex: 1, fontSize: 11, fontWeight: "600" },
   liveStatus: { color: colors.success, fontSize: 12, fontWeight: "600" },
   shareError: { color: colors.danger, fontSize: 12, fontWeight: "600" },
+  settingsButton: { alignSelf: "flex-start", paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.14)" },
+  settingsButtonText: { color: "#fff", fontSize: 13, fontWeight: "700" },
   shareMeta: { color: "rgba(255,255,255,0.65)", fontSize: 11, fontWeight: "600" },
   stopRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.08)" },
   stopIndex: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.12)" },

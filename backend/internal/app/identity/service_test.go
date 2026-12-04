@@ -91,3 +91,25 @@ func TestLoginPortalsAreSeparate(t *testing.T) {
 		}
 	}
 }
+
+func (r *loginAuditRepo) SessionsValidAfter(context.Context, string) (time.Time, error) {
+	return time.Time{}, nil
+}
+
+func (r *loginAuditRepo) RevokeSessions(context.Context, string) error {
+	return nil
+}
+
+func (r *loginAuditRepo) CreateSession(context.Context, string, string, string) error { return nil }
+
+func (r *loginAuditRepo) RotateSession(_ context.Context, _, _, _, next string, _ time.Duration) (string, bool, error) {
+	return next, true, nil
+}
+
+func (r *loginAuditRepo) SessionActive(context.Context, string) (bool, error) { return true, nil }
+
+func (r *loginAuditRepo) RevokeSession(context.Context, string, string) error { return nil }
+
+func (r *loginAuditRepo) VerifyUserPassword(context.Context, string, string) (bool, error) {
+	return true, nil
+}

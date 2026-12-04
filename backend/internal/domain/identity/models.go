@@ -30,6 +30,8 @@ type Principal struct {
 	// Delegated: istek, müdürün öğretmene devrettiği bir sayfa yetkisiyle müdür rolünde yürütülüyor.
 	// Token'da taşınmaz; her istekte DelegatedAccess ara katmanı belirler.
 	Delegated bool `json:"-"`
+	// SessionID: token'ın ait olduğu cihaz oturumu. Çıkışta yalnızca bu oturum kapatılır.
+	SessionID string `json:"-"`
 }
 
 // LoginPortalAdmin, platform yönetimi giriş kapısıdır (web: /securityadmin).
@@ -45,6 +47,8 @@ type LoginInput struct {
 
 type PasswordChangeInput struct {
 	NewPassword string `json:"newPassword"`
+	// CurrentPassword, hesap "ilk girişte şifre değiştir" durumunda değilse zorunludur.
+	CurrentPassword string `json:"currentPassword,omitempty"`
 }
 
 type PasswordForgotInput struct {

@@ -1,7 +1,10 @@
-import { CalendarClock, CheckCircle2, Circle, Loader2, LogOut, Repeat } from "lucide-react";
+import { CalendarClock, CheckCircle2, Circle, Loader2, LogOut, Repeat, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AuthSession, StaffMember, StaffTask } from "../../lib/api";
 import { api } from "../../lib/api";
+import { ProfileSecurityCard } from "../pages/ProfileSecurityCard";
+import "../guidance/GuidanceDataPage.css";
+import "../pages/ProfilePage.css";
 import "../../styles/super-admin-app.css";
 import "../student/StudentConsole.css";
 import "./StaffConsole.css";
@@ -35,7 +38,16 @@ function dueLabel(task: StaffTask) {
  * Personelin web ekranı: müdürün verdiği görevler. Yönetim sayfaları ve bildirimler mobil
  * uygulamadadır; burada yalnızca görev listesi ve tamamlama vardır.
  */
-export function StaffConsole({ session, onLogout }: { session: AuthSession; onLogout: () => void }) {
+export function StaffConsole({
+  session,
+  onLogout,
+  onSessionUpdate
+}: {
+  session: AuthSession;
+  onLogout: () => void;
+  onSessionUpdate: (session: AuthSession) => void;
+}) {
+  const [securityOpen, setSecurityOpen] = useState(false);
   const [me, setMe] = useState<StaffMember | null>(null);
   const [tasks, setTasks] = useState<StaffTask[]>([]);
   const [loading, setLoading] = useState(true);
@@ -121,10 +133,27 @@ export function StaffConsole({ session, onLogout }: { session: AuthSession; onLo
               <h1>Merhaba, {session.principal.name.split(" ")[0]}</h1>
               <p>{role}</p>
             </div>
-            <button type="button" className="staff-logout" onClick={onLogout}>
-              <LogOut size={17} /> Çıkış
-            </button>
+            <div className="staff-head__actions">
+              <button
+                type="button"
+                className="staff-logout"
+                aria-expanded={securityOpen}
+                aria-controls="staff-security"
+                onClick={() => setSecurityOpen((open) => !open)}
+              >
+                <ShieldCheck size={17} /> Hesap güvenliği
+              </button>
+              <button type="button" className="staff-logout" onClick={onLogout}>
+                <LogOut size={17} /> Çıkış
+              </button>
+            </div>
           </header>
+
+          {securityOpen ? (
+            <div className="profile-page staff-security" id="staff-security">
+              <ProfileSecurityCard session={session} onSessionUpdate={onSessionUpdate} />
+            </div>
+          ) : null}
 
           {error ? (
             <div className="st-alert st-alert--error" role="alert">

@@ -10,9 +10,8 @@ import (
 
 func (h *Handler) registerMobileGuardianRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/mobile/guardian/dashboard", h.mobileGuardianDashboard)
-	mux.HandleFunc("GET /api/v1/mobile/guardian/students/{studentId}/documents", h.mobileGuardianStudentDocuments)
-	mux.HandleFunc("GET /api/v1/mobile/guardian/students/{studentId}/attendance", h.mobileGuardianStudentAttendance)
-	mux.HandleFunc("GET /api/v1/mobile/guardian/students/{studentId}/guidance", h.mobileGuardianStudentGuidance)
+	// Öğrenci bazlı üç deneme ucu kaldırıldı: her kimlik için sabit, uydurma veri dönüyor ve velinin
+	// öğrenciyle ilişkisini denetlemiyordu. Gerçek veriler /api/v1/guardian/students/{id}/... altındadır.
 }
 
 func (h *Handler) mobileGuardianDashboard(w http.ResponseWriter, r *http.Request) {

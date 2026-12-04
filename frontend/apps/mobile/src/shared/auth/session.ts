@@ -26,7 +26,9 @@ async function writeStoredValue(key: string, value: string): Promise<void> {
     }
     return;
   }
-  await SecureStore.setItemAsync(key, value);
+  // Oturum, telefon kilitliyken çalışan servis konum görevi tarafından da okunur;
+  // varsayılan "yalnızca kilit açıkken" erişimiyle o görev oturumu okuyamaz.
+  await SecureStore.setItemAsync(key, value, { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK });
 }
 
 async function removeStoredValue(key: string): Promise<void> {
@@ -76,4 +78,15 @@ export async function storeAuthSession(session: AuthSession): Promise<void> {
 
 export async function clearAuthSession(): Promise<void> {
   await removeStoredValue(AUTH_STORAGE_KEY);
+}
+
+/** Eski sürümde kaydedilmiş oturumu, kilitliyken de okunabilecek şekilde yeniden yazar. */
+export async function makeAuthSessionReadableWhileLocked(): Promise<void> {
+  if (Platform.OS === "web") return;
+  try {
+    const raw = await SecureStore.getItemAsync(AUTH_STORAGE_KEY);
+    if (raw) await writeStoredValue(AUTH_STORAGE_KEY, raw);
+  } catch {
+    /* oturum okunamazsa bir sonraki girişte doğru yazılır */
+  }
 }

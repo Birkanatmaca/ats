@@ -21,6 +21,7 @@ import { useAuth } from "@/shared/auth/AuthContext";
 import { resolveMobileShell, roleLabels } from "@/shared/auth/roleRoutes";
 import { countPendingOfflineDrafts, clearOfflineQueueForSession } from "@/features/teacher/offline/storage";
 import { colors, roleColors } from "@/shared/theme/colors";
+import { ProfileSecurityCard } from "@/features/shared/ProfileSecurityCard";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
 import { PageSheet } from "@/shared/ui/PageSheet";
@@ -215,6 +216,9 @@ export function ProfileScreen() {
               <InfoTile icon={Shield} label="Rol" value={role ? roleLabels[role] : "—"} />
               {tenantQ.data ? <InfoTile icon={Building2} label="Kurum" value={tenantQ.data.name} /> : null}
             </View>
+            {role === "student" ? (
+              <Text style={styles.photoHint}>Ad ve e-posta bilgilerinizi okul yönetimi günceller.</Text>
+            ) : null}
           </View>
 
           {settingsRoute ? (
@@ -235,8 +239,12 @@ export function ProfileScreen() {
             </Pressable>
           ) : null}
 
+          <ProfileSecurityCard />
+
           <View style={styles.logoutCard}>
             <Pressable
+              accessibilityLabel="Çıkış yap"
+              accessibilityRole="button"
               onPress={() => {
                 void (async () => {
                   const pending = await countPendingOfflineDrafts(session);
@@ -270,7 +278,7 @@ export function ProfileScreen() {
               </View>
               <View style={styles.logoutCopy}>
                 <Text style={styles.logoutTitle}>Çıkış yap</Text>
-                <Text style={styles.logoutHint}>Hesabınızdan güvenli çıkış</Text>
+                <Text style={styles.logoutHint}>Yalnızca bu cihazdaki oturum kapanır</Text>
               </View>
             </Pressable>
           </View>

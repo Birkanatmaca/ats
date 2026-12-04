@@ -218,6 +218,33 @@
   margin-top: 8px;
 }
 
+.profile-field-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--tx-616161);
+}
+
+.profile-field-error {
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--tx-812c2b);
+}
+
+.profile-page .profile-security-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+  gap: 20px;
+  align-items: start;
+}
+
+.profile-logout-all-btn {
+  justify-self: start;
+  min-height: 38px;
+  color: var(--tx-812c2b);
+}
+
 .profile-user-picker-hint {
   margin: 10px 0 0;
   font-size: 12px;
@@ -232,6 +259,10 @@
 
 @media (max-width: 960px) {
   .profile-page .profile-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-page .profile-security-layout {
     grid-template-columns: 1fr;
   }
 

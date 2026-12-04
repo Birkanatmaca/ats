@@ -71,6 +71,30 @@ type RouteStop struct {
 	Longitude   *float64 `json:"longitude,omitempty"`
 }
 
+// PathVia, müdürün güzergahı elle düzeltmek için eklediği ara noktadır; durak değildir.
+// AfterStop, noktanın o ayaktaki kaçıncı duraktan sonra geldiğini söyler (0 tabanlı).
+type PathVia struct {
+	AfterStop int     `json:"afterStop"`
+	Latitude  float64 `json:"latitude"`
+	Longitude float64 `json:"longitude"`
+}
+
+// PathLeg, bir yöndeki (gidiş ya da dönüş) yol üzerinden çizilmiş güzergahtır.
+// Points [enlem, boylam] çiftleridir.
+type PathLeg struct {
+	Points          [][2]float64 `json:"points"`
+	Via             []PathVia    `json:"via,omitempty"`
+	DistanceMeters  float64      `json:"distanceMeters,omitempty"`
+	DurationSeconds float64      `json:"durationSeconds,omitempty"`
+}
+
+// RoutePath, rotanın harita üzerindeki gidiş ve dönüş güzergahıdır.
+// Dönüş ayağında duraklar ters sırayla gezilir.
+type RoutePath struct {
+	Outbound *PathLeg `json:"outbound,omitempty"`
+	Return   *PathLeg `json:"return,omitempty"`
+}
+
 type Route struct {
 	ID                  string       `json:"id"`
 	TenantID            string       `json:"tenantId"`
@@ -89,6 +113,7 @@ type Route struct {
 	AttendantPhone      string       `json:"attendantPhone,omitempty"`
 	Status              Status       `json:"status"`
 	Stops               []RouteStop  `json:"stops"`
+	Path                *RoutePath   `json:"path,omitempty"`
 	Assignments         []Assignment `json:"assignments"`
 	CapacityWarning     string       `json:"capacityWarning,omitempty"`
 	CreatedAt           time.Time    `json:"createdAt"`
@@ -261,6 +286,7 @@ type CreateRouteInput struct {
 	AttendantID string           `json:"attendantId,omitempty"`
 	Status      Status           `json:"status,omitempty"`
 	Stops       []RouteStopInput `json:"stops,omitempty"`
+	Path        *RoutePath       `json:"path,omitempty"`
 }
 
 type UpdateRouteInput struct {
@@ -271,6 +297,8 @@ type UpdateRouteInput struct {
 	AttendantID *string           `json:"attendantId,omitempty"`
 	Status      *Status           `json:"status,omitempty"`
 	Stops       *[]RouteStopInput `json:"stops,omitempty"`
+	// Path nil ise güzergah değişmez; boş nesne gönderilirse silinir.
+	Path *RoutePath `json:"path,omitempty"`
 }
 
 type ServiceDelayInput struct {

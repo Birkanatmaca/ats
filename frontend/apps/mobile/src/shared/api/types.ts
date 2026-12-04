@@ -818,6 +818,12 @@ export type ServiceAssignment = {
   updatedAt: string;
 };
 
+/** Bir yöndeki yol üzerinden çizilmiş güzergah; `points` [enlem, boylam] çiftleridir. */
+export type ServicePathLeg = { points: [number, number][]; distanceMeters?: number; durationSeconds?: number };
+
+/** Müdürün web panelde çizdiği gidiş ve dönüş güzergahı. */
+export type ServiceRoutePath = { outbound?: ServicePathLeg; return?: ServicePathLeg };
+
 export type ServiceRoute = {
   id: string;
   tenantId: string;
@@ -836,6 +842,7 @@ export type ServiceRoute = {
   attendantPhone?: string;
   status: ServiceStatus;
   stops: ServiceRouteStop[];
+  path?: ServiceRoutePath;
   assignments: ServiceAssignment[];
   capacityWarning?: string;
   createdAt: string;

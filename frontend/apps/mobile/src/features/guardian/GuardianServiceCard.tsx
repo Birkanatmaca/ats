@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Bus, Clock, Phone, Radio } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 import { formatLiveStatus } from "@/features/transport/formatLiveStatus";
+import { plannedPathFor } from "@/features/transport/liveMapShared";
 import { ServiceLiveMap } from "@/features/transport/ServiceLiveMap";
 import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
@@ -37,8 +38,7 @@ export function GuardianServiceCard({ studentId, standalone = false }: { student
   const assignment = summary?.assignments?.[0];
   const activeTrip = summary?.activeTrip;
   const liveActive = summary?.liveStatus?.active || route?.driverSharingStatus === "active";
-  const mapLat = activeTrip?.lastLocation?.latitude ?? summary?.liveStatus?.stopLatitude;
-  const mapLng = activeTrip?.lastLocation?.longitude ?? summary?.liveStatus?.stopLongitude;
+  const busLocation = activeTrip?.lastLocation;
 
   return (
     <View style={styles.card}>
@@ -60,7 +60,31 @@ export function GuardianServiceCard({ studentId, standalone = false }: { student
         </View>
       ) : null}
 
-      {liveActive ? <ServiceLiveMap label="Servisi haritada aç" latitude={mapLat} longitude={mapLng} /> : null}
+      {liveActive ? (
+        <ServiceLiveMap
+          emptyText="Servis yola çıktı, ilk konum bekleniyor…"
+          height={standalone ? 300 : 220}
+          linkLabel="Servisi haritada aç"
+          plannedPath={plannedPathFor(route, activeTrip?.direction ?? assignment?.direction)}
+          stops={[
+            {
+              latitude: summary?.liveStatus?.stopLatitude,
+              longitude: summary?.liveStatus?.stopLongitude,
+              label: assignment?.stopName ?? "Durak"
+            }
+          ]}
+          vehicles={[
+            {
+              id: activeTrip?.id ?? "bus",
+              latitude: busLocation?.latitude,
+              longitude: busLocation?.longitude,
+              headingDegrees: busLocation?.headingDegrees,
+              label: route?.vehiclePlate,
+              stale: summary?.liveStatus?.locationStale
+            }
+          ]}
+        />
+      ) : null}
 
       {assignment ? (
         <View style={styles.infoRow}>

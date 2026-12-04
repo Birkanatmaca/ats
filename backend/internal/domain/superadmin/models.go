@@ -256,6 +256,8 @@ type UpdateSelfProfileInput struct {
 	Phone         *string `json:"phone"`
 	AvatarURL     *string `json:"avatarUrl"`
 	ProfileAccent *string `json:"profileAccent"`
+	// CurrentPassword, giriş e-postası değiştirilirken zorunludur.
+	CurrentPassword *string `json:"currentPassword,omitempty"`
 }
 
 type CreatedUserCredential struct {

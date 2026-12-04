@@ -30,6 +30,8 @@ import (
 )
 
 type Store struct {
+	sessionsValidAfter        map[string]time.Time
+	authSessions              map[string]*memoryAuthSession
 	mu                        sync.RWMutex
 	teacherPages              map[string][]string
 	staffProfiles             map[string]staffdomain.Profile
@@ -691,6 +693,7 @@ func (s *Store) SetPassword(_ context.Context, userID string, newPassword string
 		s.users[index].PasswordSalt = salt
 		s.users[index].PasswordHash = hashPassword(salt, newPassword)
 		s.users[index].MustChangePassword = false
+		s.revokeSessionsLocked(userID, -2*time.Second)
 		return identity.Principal{
 			UserID:             s.users[index].ID,
 			TenantID:           s.users[index].TenantID,
@@ -2836,4 +2839,98 @@ func supportStatusRank(value string) int {
 	default:
 		return 3
 	}
+}
+
+// sessionsValidAfter: kullanıcının bu andan önce üretilmiş token'ları geçersizdir.
+var _ = time.Second
+
+func (s *Store) revokeSessionsLocked(userID string, offset time.Duration) {
+	if s.sessionsValidAfter == nil {
+		s.sessionsValidAfter = map[string]time.Time{}
+	}
+	s.sessionsValidAfter[userID] = s.clock().Add(offset)
+}
+
+func (s *Store) SessionsValidAfter(_ context.Context, userID string) (time.Time, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.sessionsValidAfter[userID], nil
+}
+
+func (s *Store) RevokeSessions(_ context.Context, userID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.revokeSessionsLocked(userID, time.Second)
+	for _, session := range s.authSessions {
+		if session.userID == userID {
+			session.revoked = true
+		}
+	}
+	return nil
+}
+
+// memoryAuthSession bir cihaz oturumudur (bkz. postgres auth_sessions).
+type memoryAuthSession struct {
+	userID    string
+	refreshID string
+	previous  string
+	rotatedAt time.Time
+	revoked   bool
+}
+
+func (s *Store) CreateSession(_ context.Context, sessionID, userID, refreshID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.authSessions == nil {
+		s.authSessions = map[string]*memoryAuthSession{}
+	}
+	s.authSessions[sessionID] = &memoryAuthSession{userID: userID, refreshID: refreshID}
+	return nil
+}
+
+func (s *Store) RotateSession(_ context.Context, sessionID, userID, presentedRefreshID, nextRefreshID string, grace time.Duration) (string, bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	session, ok := s.authSessions[sessionID]
+	if !ok || session.userID != userID || session.revoked {
+		return "", false, nil
+	}
+	now := s.clock()
+	switch {
+	case presentedRefreshID == session.refreshID:
+		session.previous, session.refreshID, session.rotatedAt = session.refreshID, nextRefreshID, now
+		return nextRefreshID, true, nil
+	case presentedRefreshID != "" && presentedRefreshID == session.previous && now.Sub(session.rotatedAt) <= grace:
+		return session.refreshID, true, nil
+	default:
+		session.revoked = true
+		return "", false, nil
+	}
+}
+
+func (s *Store) SessionActive(_ context.Context, sessionID string) (bool, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	session, ok := s.authSessions[sessionID]
+	return ok && !session.revoked, nil
+}
+
+func (s *Store) RevokeSession(_ context.Context, sessionID, userID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if session, ok := s.authSessions[sessionID]; ok && session.userID == userID {
+		session.revoked = true
+	}
+	return nil
+}
+
+func (s *Store) VerifyUserPassword(_ context.Context, userID string, password string) (bool, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for _, user := range s.users {
+		if user.ID == userID && user.Status == "active" {
+			return user.PasswordHash == hashPassword(user.PasswordSalt, password), nil
+		}
+	}
+	return false, nil
 }

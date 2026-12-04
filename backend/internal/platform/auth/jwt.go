@@ -15,7 +15,7 @@ const (
 )
 
 var (
-	ErrInvalidToken = errors.New("invalid token")
+	ErrInvalidToken   = errors.New("invalid token")
 	ErrWrongTokenType = errors.New("wrong token type")
 )
 
@@ -34,6 +34,8 @@ type Claims struct {
 	Email              string `json:"email"`
 	MustChangePassword bool   `json:"must_change_password"`
 	TokenType          string `json:"token_type"`
+	// SessionID cihaz oturumunu belirtir; yenileme token'ında ID (jti) o anki dönüşüm kimliğidir.
+	SessionID string `json:"sid,omitempty"`
 }
 
 type JWT struct {
@@ -56,12 +58,13 @@ func NewJWT(secret string, accessLifetime, refreshLifetime time.Duration) *JWT {
 	}
 }
 
-func (j *JWT) IssuePair(principal identitydomain.Principal, now time.Time) (TokenPair, error) {
-	access, accessExp, err := j.issue(principal, TokenTypeAccess, j.accessLifetime, now)
+// IssuePair erişim ve yenileme token'ı üretir. refreshID, yenileme token'ının tek kullanımlık kimliğidir.
+func (j *JWT) IssuePair(principal identitydomain.Principal, refreshID string, now time.Time) (TokenPair, error) {
+	access, accessExp, err := j.issue(principal, TokenTypeAccess, "", j.accessLifetime, now)
 	if err != nil {
 		return TokenPair{}, err
 	}
-	refresh, refreshExp, err := j.issue(principal, TokenTypeRefresh, j.refreshLifetime, now)
+	refresh, refreshExp, err := j.issue(principal, TokenTypeRefresh, refreshID, j.refreshLifetime, now)
 	if err != nil {
 		return TokenPair{}, err
 	}
@@ -73,7 +76,7 @@ func (j *JWT) IssuePair(principal identitydomain.Principal, now time.Time) (Toke
 	}, nil
 }
 
-func (j *JWT) issue(principal identitydomain.Principal, tokenType string, lifetime time.Duration, now time.Time) (string, time.Time, error) {
+func (j *JWT) issue(principal identitydomain.Principal, tokenType string, tokenID string, lifetime time.Duration, now time.Time) (string, time.Time, error) {
 	expiresAt := now.Add(lifetime)
 	claims := Claims{
 		RegisteredClaims: jwt.RegisteredClaims{
@@ -81,7 +84,9 @@ func (j *JWT) issue(principal identitydomain.Principal, tokenType string, lifeti
 			ExpiresAt: jwt.NewNumericDate(expiresAt),
 			IssuedAt:  jwt.NewNumericDate(now),
 			Issuer:    "ots-api",
+			ID:        tokenID,
 		},
+		SessionID:          principal.SessionID,
 		TenantID:           principal.TenantID,
 		Role:               string(principal.Role),
 		Name:               principal.Name,
@@ -150,5 +155,6 @@ func PrincipalFromClaims(claims Claims) identitydomain.Principal {
 		Name:               claims.Name,
 		Email:              claims.Email,
 		MustChangePassword: claims.MustChangePassword,
+		SessionID:          claims.SessionID,
 	}
 }

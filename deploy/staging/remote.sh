@@ -98,8 +98,11 @@ cmd_backup() {
   local file="$BACKUPS/ogta-$(date +%Y%m%d-%H%M%S).sql.gz"
   local container
   container="$(docker ps -q --filter "label=com.docker.compose.project=$PROJECT" --filter "label=com.docker.compose.service=postgres" | head -n 1)"
-  docker exec "$container" pg_dump -U ots -d ots --no-owner | gzip > "$file.tmp"
+  # Yedekler şifre özetlerini ve kişisel veriyi içerir: yalnızca sahibi okuyabilsin.
+  chmod 700 "$BACKUPS"
+  ( umask 077; docker exec "$container" pg_dump -U ots -d ots --no-owner | gzip > "$file.tmp" )
   mv "$file.tmp" "$file"
+  chmod 600 "$BACKUPS"/*.sql.gz 2>/dev/null || true
   log "Yedek: $file ($(du -h "$file" | cut -f1))"
   # Eski yedekleri temizle.
   ls -1t "$BACKUPS"/ogta-*.sql.gz 2>/dev/null | tail -n +"$((KEEP_BACKUPS + 1))" | xargs -r rm -f
@@ -265,12 +268,28 @@ www.$landing {
 }
 $landing {
 	encode gzip
-	header Strict-Transport-Security "max-age=31536000"
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "geolocation=(self), camera=(self), microphone=(), payment=()"
+		# Sayfa başka bir sitenin çerçevesine gömülemez (tıklama tuzağı). API kendi değerini gönderir.
+		?X-Frame-Options "SAMEORIGIN"
+		?Content-Security-Policy "frame-ancestors 'self'"
+	}
 	reverse_proxy ogta-landing:80
 }
 $panel {
 	encode gzip
-	header Strict-Transport-Security "max-age=31536000"
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "geolocation=(self), camera=(self), microphone=(), payment=()"
+		# Sayfa başka bir sitenin çerçevesine gömülemez (tıklama tuzağı). API kendi değerini gönderir.
+		?X-Frame-Options "SAMEORIGIN"
+		?Content-Security-Policy "frame-ancestors 'self'"
+	}
 	request_body {
 		max_size 25MB
 	}
@@ -278,7 +297,15 @@ $panel {
 }
 $mobile {
 	encode gzip
-	header Strict-Transport-Security "max-age=31536000"
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "geolocation=(self), camera=(self), microphone=(), payment=()"
+		# Sayfa başka bir sitenin çerçevesine gömülemez (tıklama tuzağı). API kendi değerini gönderir.
+		?X-Frame-Options "SAMEORIGIN"
+		?Content-Security-Policy "frame-ancestors 'self'"
+	}
 	request_body {
 		max_size 25MB
 	}

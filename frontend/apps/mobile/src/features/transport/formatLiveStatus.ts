@@ -15,7 +15,7 @@ export function formatLiveStatus(status?: ServiceLiveStatus | null) {
     parts.push(`${status.distanceKm.toFixed(1)} km`);
   }
   if (typeof status.speedKph === "number" && status.speedKph > 0) {
-    parts.push(`${Math.round(status.speedKph)} km/s`);
+    parts.push(`${Math.round(status.speedKph)} km/sa`);
   }
   if (status.lastLocationAt) {
     parts.push(

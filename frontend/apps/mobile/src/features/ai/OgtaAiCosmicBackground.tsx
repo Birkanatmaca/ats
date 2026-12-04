@@ -1,7 +1,6 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { Star } from "lucide-react-native";
 import { StyleSheet, View, type ViewStyle } from "react-native";
-import { OGTA_COSMIC_STARS, OGTA_GRADIENT, OGTA_GRADIENT_LOCATIONS } from "@/features/ai/ogtaAiTheme";
+import { OGTA_GRADIENT, OGTA_GRADIENT_LOCATIONS } from "@/features/ai/ogtaAiTheme";
 
 export function OgtaAiCosmicBackground({ style }: { style?: ViewStyle }) {
   return (
@@ -22,22 +21,6 @@ export function OgtaAiCosmicBackground({ style }: { style?: ViewStyle }) {
       <View style={[styles.nebula, styles.nebulaPurple]} />
       <View style={[styles.nebula, styles.nebulaBlue]} />
       <View style={[styles.nebula, styles.nebulaGold]} />
-      {OGTA_COSMIC_STARS.map((star, index) => (
-        <View
-          key={index}
-          style={[
-            styles.starSlot,
-            {
-              top: star.top,
-              left: "left" in star ? star.left : undefined,
-              right: "right" in star ? star.right : undefined,
-              opacity: star.opacity
-            }
-          ]}
-        >
-          <Star color={star.color} fill={star.color} size={star.size} strokeWidth={1.5} />
-        </View>
-      ))}
     </View>
   );
 }
@@ -70,8 +53,5 @@ const styles = StyleSheet.create({
     height: 120,
     backgroundColor: "#fbbf24",
     opacity: 0.1
-  },
-  starSlot: {
-    position: "absolute"
   }
 });

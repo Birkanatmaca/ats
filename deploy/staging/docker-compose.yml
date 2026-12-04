@@ -78,7 +78,7 @@ services:
       backend:
         condition: service_healthy
     ports:
-      - "${PANEL_PORT:-8095}:80"
+      - "127.0.0.1:${PANEL_PORT:-8095}:80"
     networks:
       default:
       caddy:
@@ -99,7 +99,7 @@ services:
       backend:
         condition: service_healthy
     ports:
-      - "${MOBILE_PORT:-8096}:80"
+      - "127.0.0.1:${MOBILE_PORT:-8096}:80"
     networks:
       default:
       caddy:

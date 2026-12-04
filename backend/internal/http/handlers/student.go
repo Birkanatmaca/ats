@@ -161,6 +161,9 @@ func (h *Handler) provisionPrincipalStudentAccount(w http.ResponseWriter, r *htt
 	if !ok {
 		return
 	}
+	if denyDelegated(w, principal) {
+		return
+	}
 	if h.student == nil {
 		httpx.WriteError(w, http.StatusServiceUnavailable, "STUDENT_DISABLED", "Öğrenci servisi aktif değil.", nil)
 		return

@@ -128,7 +128,7 @@ func (s *Service) PreviewQuote(ctx context.Context, input billingdomain.QuotePre
 	if err != nil {
 		return billingdomain.QuotePreview{}, err
 	}
-	if input.StudentCount <= 0 {
+	if input.StudentCount <= 0 || input.StudentCount > maxQuoteStudents || input.TermYears > maxQuoteTermYears || !validMoney(input.UsdTryRate, true) {
 		return billingdomain.QuotePreview{}, ErrInvalidQuote
 	}
 	if input.TermYears <= 0 {
@@ -310,7 +310,7 @@ func (s *Service) ListInstallments(ctx context.Context, tenantID string, filter 
 func (s *Service) RecordPayment(ctx context.Context, tenantID, installmentID, actorUserID string, input billingdomain.CreatePaymentInput) (billingdomain.PaymentInstallment, error) {
 	input.Note = strings.TrimSpace(input.Note)
 	input.Method = normalizePaymentMethod(input.Method)
-	if input.Amount <= 0 {
+	if !validMoney(input.Amount, false) {
 		return billingdomain.PaymentInstallment{}, ErrInvalidBilling
 	}
 	if input.PaidAt == nil {
@@ -347,7 +347,7 @@ func (s *Service) RecordPayment(ctx context.Context, tenantID, installmentID, ac
 }
 
 func (s *Service) UpdatePayment(ctx context.Context, tenantID, paymentID, actorUserID string, input billingdomain.UpdatePaymentInput) (billingdomain.Payment, error) {
-	if input.Amount != nil && *input.Amount <= 0 {
+	if input.Amount != nil && !validMoney(*input.Amount, false) {
 		return billingdomain.Payment{}, ErrInvalidBilling
 	}
 	if input.Method != nil {
@@ -495,8 +495,26 @@ func normalizePaymentPlanInput(input billingdomain.CreatePaymentPlanInput) billi
 	return input
 }
 
+const (
+	maxInstallments   = 120
+	maxMoneyAmount    = 1_000_000_000
+	maxQuoteStudents  = 1_000_000
+	maxQuoteTermYears = 20
+)
+
+// validMoney sonlu, makul büyüklükte bir tutar olduğunu doğrular. allowZero, "verilmedi" anlamına gelen 0'a izin verir.
+func validMoney(value float64, allowZero bool) bool {
+	if math.IsNaN(value) || math.IsInf(value, 0) || value > maxMoneyAmount || value < 0 {
+		return false
+	}
+	return allowZero || value > 0
+}
+
 func buildInstallments(input billingdomain.CreatePaymentPlanInput) ([]billingdomain.InstallmentInput, error) {
-	if input.Name == "" || input.TotalAmount <= 0 || input.StartDate == "" {
+	if input.Name == "" || !validMoney(input.TotalAmount, false) || input.StartDate == "" {
+		return nil, ErrInvalidBilling
+	}
+	if input.InstallmentCount > maxInstallments || len(input.Installments) > maxInstallments {
 		return nil, ErrInvalidBilling
 	}
 	start, err := time.Parse("2006-01-02", input.StartDate)
@@ -507,7 +525,7 @@ func buildInstallments(input billingdomain.CreatePaymentPlanInput) ([]billingdom
 		total := 0.0
 		out := make([]billingdomain.InstallmentInput, 0, len(input.Installments))
 		for _, item := range input.Installments {
-			if item.Amount <= 0 {
+			if !validMoney(item.Amount, false) {
 				return nil, ErrInvalidBilling
 			}
 			if _, err := time.Parse("2006-01-02", item.DueDate); err != nil {

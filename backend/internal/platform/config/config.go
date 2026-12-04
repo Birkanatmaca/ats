@@ -30,6 +30,9 @@ type Config struct {
 	SuspendedModules []string
 }
 
+// DefaultJWTSecret yalnızca yerel geliştirme içindir; üretimde bu değerle başlatma reddedilir.
+const DefaultJWTSecret = "ots-dev-jwt-secret-change-in-production"
+
 func Load() Config {
 	return Config{
 		Environment:           getEnv("APP_ENV", "development"),
@@ -39,7 +42,7 @@ func Load() Config {
 		FileStoragePath:       getEnv("FILE_STORAGE_PATH", "./uploads"),
 		FileStorageBaseURL:    strings.TrimRight(getEnv("FILE_STORAGE_BASE_URL", ""), "/"),
 		FileUploadMaxMB:       parseInt(getEnv("FILE_UPLOAD_MAX_MB", "8"), 8),
-		JWTSecret:             getEnv("JWT_SECRET", "ots-dev-jwt-secret-change-in-production"),
+		JWTSecret:             getEnv("JWT_SECRET", DefaultJWTSecret),
 		CORSAllowedOrigins:    splitCSV(getEnv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8081,http://127.0.0.1:8081,http://localhost:19006,http://127.0.0.1:19006,http://panel.ogtasis.com,https://panel.ogtasis.com,http://188.132.234.29:3110,http://188.132.234.29")),
 		LogLevel:              parseLogLevel(getEnv("LOG_LEVEL", "info")),
 		AIProvider:            getEnv("OGTA_AI_PROVIDER", "openai"),

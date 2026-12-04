@@ -145,6 +145,31 @@ function asArray<T>(value: T[] | null | undefined): T[] {
 
 let refreshInFlight: Promise<AuthSession | null> | null = null;
 
+type SessionEndedListener = () => void;
+const sessionEndedListeners = new Set<SessionEndedListener>();
+
+/**
+ * Oturum yenilenemediğinde (başka cihazdan kapatıldı, süresi doldu) haber verir.
+ * AuthProvider bunu dinleyip bellekteki oturumu da siler; böylece kullanıcı giriş ekranına döner.
+ */
+export function onSessionEnded(listener: SessionEndedListener): () => void {
+  sessionEndedListeners.add(listener);
+  return () => {
+    sessionEndedListeners.delete(listener);
+  };
+}
+
+async function endStoredSession(): Promise<void> {
+  await clearAuthSession();
+  for (const listener of sessionEndedListeners) {
+    try {
+      listener();
+    } catch {
+      /* dinleyici hatası isteği etkilemesin */
+    }
+  }
+}
+
 async function authHeaders(): Promise<Record<string, string>> {
   const session = await readAuthSession();
   if (!session?.accessToken) return {};
@@ -166,20 +191,23 @@ async function refreshSession(): Promise<AuthSession | null> {
           body: JSON.stringify({ refreshToken: session.refreshToken })
         });
         if (!response.ok) {
-          await clearAuthSession();
+          // Oturum yalnızca sunucu yenileme token'ını reddettiğinde biter; geçici sunucu hatasında korunur.
+          if (response.status === 400 || response.status === 401 || response.status === 403) {
+            await endStoredSession();
+          }
           return null;
         }
         const envelope = (await response.json()) as Envelope<AuthSession>;
         const next = envelope.data;
         if (!next?.accessToken || !next.principal?.role) {
-          await clearAuthSession();
+          await endStoredSession();
           return null;
         }
         next.principal.mustChangePassword = Boolean(next.principal.mustChangePassword);
         await storeAuthSession(next);
         return next;
       } catch {
-        await clearAuthSession();
+        // Bağlantı hatası: oturum silinmez, bağlantı gelince yeniden denenir.
         return null;
       } finally {
         refreshInFlight = null;
@@ -239,7 +267,8 @@ export async function request<T>(path: string, init?: RequestInit, retried = fal
 export const api = {
   login: (payload: { email: string; password: string }) =>
     request<AuthSession>("/api/v1/auth/login", { method: "POST", body: JSON.stringify(payload) }),
-  changePassword: (payload: { newPassword: string }) =>
+  /** `currentPassword` yalnızca zorunlu ilk giriş (mustChangePassword) durumunda atlanabilir. */
+  changePassword: (payload: { newPassword: string; currentPassword?: string }) =>
     request<AuthSession>("/api/v1/auth/password/first-login", {
       method: "POST",
       body: JSON.stringify(payload)
@@ -272,7 +301,10 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload ?? {})
     }),
+  /** Yalnızca bu cihazdaki oturumu kapatır. */
   logout: () => request<{ ok: boolean }>("/api/v1/auth/logout", { method: "POST", body: "{}" }),
+  /** Kullanıcının bu cihaz dahil tüm cihazlardaki oturumlarını kapatır. */
+  logoutAll: () => request<{ ok: boolean }>("/api/v1/auth/logout-all", { method: "POST", body: "{}" }),
   me: () => request<Principal>("/api/v1/me"),
   tenant: () => request<Tenant>("/api/v1/tenants/current"),
 

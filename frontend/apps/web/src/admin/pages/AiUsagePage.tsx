@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Coins, Eye, EyeOff, KeyRound, Loader2, MessageSquare, Plus, RefreshCw, RotateCcw, Sparkles, Trash2, UsersRound, Zap } from "lucide-react";
+import { ChevronDown, ChevronUp, Coins, Eye, EyeOff, Hash, KeyRound, Loader2, MessageSquare, Plus, RefreshCw, RotateCcw, Trash2, UsersRound, Zap } from "lucide-react";
 import type { FormEvent } from "react";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -321,7 +321,7 @@ export function AiUsagePage() {
         </article>
         <article className="ai-kpi">
           <div className="ai-kpi-icon ai-kpi-icon--violet">
-            <Sparkles size={18} />
+            <Hash size={18} />
           </div>
           <span>Token</span>
           <strong>{formatNumber(analytics?.tokenInput ?? 0)}</strong>

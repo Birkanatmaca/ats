@@ -989,14 +989,19 @@ func (s *Store) ResetTeacherPassword(ctx context.Context, tenantID string, teach
 		return "", err
 	}
 	res, err := s.db.ExecContext(ctx, `
-UPDATE users SET password_hash = $1, must_change_password = true, updated_at = now()
-WHERE id = $2::uuid`, passwordHash, teacher.UserID)
+UPDATE users SET password_hash = $1, must_change_password = true, sessions_valid_after = now() - interval '2 seconds', updated_at = now()
+WHERE id = $2::uuid
+  -- Öğretmen kaydı yönetici bir hesaba bağlanmış olsa bile bu yolla yönetici şifresi sıfırlanamaz.
+  AND NOT EXISTS (
+    SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+    WHERE ur.user_id = users.id AND r.code IN ('principal', 'system_admin', 'super_admin')
+  )`, passwordHash, teacher.UserID)
 	if err != nil {
 		return "", err
 	}
 	rows, _ := res.RowsAffected()
 	if rows == 0 {
-		return "", identity.ErrUserNotFound
+		return "", schooldomain.ErrTeacherNotFound
 	}
 	return tempPassword, nil
 }

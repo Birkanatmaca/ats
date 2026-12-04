@@ -2,7 +2,7 @@ import { setSuspendedModules } from "./lib/modules";
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import type { AuthSession, SystemStatus } from "./lib/api";
-import { api, readAuthSession } from "./lib/api";
+import { api, readAuthSession, SESSION_ENDED_EVENT } from "./lib/api";
 import { handleLogout } from "./auth/handleLogout";
 import { SuperAdminConsole } from "./admin/SuperAdminConsole";
 import { AppSeo } from "./components/AppSeo";
@@ -26,6 +26,14 @@ export function App() {
         setSystemStatus(status);
       })
       .catch(() => setSystemStatus(null));
+  }, []);
+
+  // Oturum başka cihazdan kapatıldıysa (401 + başarısız yenileme) ya da tüm cihazlardan çıkış
+  // yapıldıysa API katmanı bu olayı yayar; bellekteki oturum da silinir ve giriş ekranına dönülür.
+  useEffect(() => {
+    const onSessionEnded = () => setSession(null);
+    window.addEventListener(SESSION_ENDED_EVENT, onSessionEnded);
+    return () => window.removeEventListener(SESSION_ENDED_EVENT, onSessionEnded);
   }, []);
 
   const homePath = session

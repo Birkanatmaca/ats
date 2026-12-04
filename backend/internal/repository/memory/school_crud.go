@@ -634,6 +634,10 @@ func (s *Store) ResetTeacherPassword(_ context.Context, tenantID string, teacher
 		if s.users[index].ID != userID {
 			continue
 		}
+		switch s.users[index].Role {
+		case identity.RolePrincipal, identity.RoleSystemAdmin, identity.RoleSuperAdmin:
+			return "", school.ErrTeacherNotFound
+		}
 		salt := fmt.Sprintf("memory-%d", s.clock().UnixNano())
 		s.users[index].PasswordSalt = salt
 		s.users[index].PasswordHash = hashPassword(salt, tempPassword)
