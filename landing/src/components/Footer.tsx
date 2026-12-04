@@ -69,7 +69,7 @@ export function Footer() {
         </div>
 
         <div className="footer-bottom">
-          <p className="footer-copy">© {year} OGTA Platform. Tüm hakları saklıdır.</p>
+          <p className="footer-copy">© {year} OGTA Platform · ogtasis.com. Tüm hakları saklıdır.</p>
           <div className="footer-bottom-links">
             <Link to="/gizlilik-politikasi">Gizlilik</Link>
             <Link to="/kullanim-kosullari">Koşullar</Link>

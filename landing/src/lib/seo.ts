@@ -147,6 +147,8 @@ export function organizationJsonLd() {
     name: SEO.legalName,
     alternateName: [
       "OGTA",
+      "ogtasis",
+      "ogtasis.com",
       "OGTA Okul Yazılımı",
       "OGTA Okul Yönetim Sistemi",
       "OGTA Öğrenci Takip Sistemi",
@@ -213,7 +215,7 @@ export function webSiteJsonLd() {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: SEO.siteName,
-    alternateName: ["OGTA Okul Yazılımı", "OGTA Okul Yönetim Platformu"],
+    alternateName: ["ogtasis", "ogtasis.com", "OGTA Okul Yazılımı", "OGTA Okul Yönetim Platformu"],
     url: absoluteUrl("/"),
     inLanguage: "tr-TR",
     description: SEO.description,

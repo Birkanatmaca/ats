@@ -47,6 +47,12 @@ function upsertJsonLd(id: string, data: unknown) {
   el.textContent = JSON.stringify(data);
 }
 
+/**
+ * Derleme sırasındaki ön-oluşturmada (entry-server.tsx) sayfanın başlık bilgisi buradan okunur:
+ * tarayıcıda useEffect ile yazılan değerlerin aynısı statik HTML'e de girer.
+ */
+export const ssrSeo: { current: (PageSeoProps & { structuredData: unknown }) | null } = { current: null };
+
 export function PageSeo({
   title,
   description,
@@ -55,6 +61,16 @@ export function PageSeo({
   keywords,
   jsonLd
 }: PageSeoProps) {
+  if (typeof document === "undefined") {
+    ssrSeo.current = {
+      title,
+      description,
+      path,
+      keywords: keywords ?? SEO.keywords,
+      structuredData: allStructuredData([includeFaqSchema ? faqJsonLd() : undefined, jsonLd])
+    };
+  }
+
   useEffect(() => {
     const canonical = absoluteUrl(path);
     const image = seoImageUrl();

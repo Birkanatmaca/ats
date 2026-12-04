@@ -30,3 +30,4 @@ dist/
 /.frontend-dist.tgz
 /.landing-src.tgz
 backend/uploads/
+dist-ssr/

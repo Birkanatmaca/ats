@@ -1,4 +1,5 @@
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import { useState } from "react";
+import { createBrowserRouter, RouterProvider, type RouteObject } from "react-router-dom";
 import { SiteLayout } from "./layouts/SiteLayout";
 import { SolutionPageLayout } from "./components/SolutionPageLayout";
 import { AboutPage } from "./pages/AboutPage";
@@ -12,7 +13,8 @@ import { SolutionsHubPage } from "./pages/SolutionsHubPage";
 import { legalPages } from "./lib/legal";
 import { solutionPages } from "./lib/solution-pages";
 
-const router = createBrowserRouter([
+/** Tarayıcı ve derleme sırasındaki ön-oluşturma (entry-server.tsx) aynı rota listesini kullanır. */
+export const routes: RouteObject[] = [
   {
     element: <SiteLayout />,
     children: [
@@ -33,8 +35,10 @@ const router = createBrowserRouter([
       { path: "*", element: <NotFoundPage /> }
     ]
   }
-]);
+];
 
 export function App() {
+  // Yönlendirici yalnızca tarayıcıda kurulur; modül sunucuda içe aktarıldığında window gerekmez.
+  const [router] = useState(() => createBrowserRouter(routes));
   return <RouterProvider router={router} />;
 }
