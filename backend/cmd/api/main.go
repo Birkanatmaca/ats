@@ -8,6 +8,7 @@ import (
 	schooldomain "ots/backend/internal/domain/school"
 	"strings"
 	"time"
+	_ "time/tzdata"
 
 	academicapp "ots/backend/internal/app/academic"
 	aiapp "ots/backend/internal/app/ai"
@@ -41,6 +42,13 @@ import (
 )
 
 func main() {
+	// Ders saatleri, yoklama pencereleri ve "bugün" hesapları yerel saatle yapılır. Konteynerler
+	// genelde UTC çalıştığı için TZ verilmemişse okulların saat dilimi varsayılır.
+	if strings.TrimSpace(os.Getenv("TZ")) == "" {
+		if loc, err := time.LoadLocation("Europe/Istanbul"); err == nil {
+			time.Local = loc
+		}
+	}
 	cfg := config.Load()
 	schooldomain.SetSuspendedModules(cfg.SuspendedModules)
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.LogLevel}))
@@ -90,14 +98,6 @@ func main() {
 				logger.Warn("postgres close failed", slog.String("error", err.Error()))
 			}
 		}()
-		// Varsayılan süper admin şifresi migration ile kapatıldıysa ilk şifre ortam değişkeninden atanır.
-		if initial := os.Getenv("SUPERADMIN_INITIAL_PASSWORD"); initial != "" {
-			if set, err := postgresStore.BootstrapSuperAdmin(context.Background(), initial); err != nil {
-				logger.Error("süper admin ilk şifresi atanamadı", slog.String("error", err.Error()))
-			} else if set {
-				logger.Warn("süper admin ilk şifresi atandı; ilk girişte değiştirilecek. SUPERADMIN_INITIAL_PASSWORD artık kaldırılabilir")
-			}
-		}
 		identityRepo = postgresStore
 		superAdminRepo = postgresStore
 		schoolRepo = postgresStore
@@ -130,6 +130,14 @@ func main() {
 			logger.Info("migrations applied", slog.Int("count", applied))
 		} else {
 			logger.Info("migrations up to date")
+		}
+		// İlk şifre ataması tablolar oluştuktan sonra yapılmalı; temiz kurulumda migration'lardan önce çalışırsa hiçbir şey olmaz.
+		if initial := os.Getenv("SUPERADMIN_INITIAL_PASSWORD"); initial != "" {
+			if set, err := postgresStore.BootstrapSuperAdmin(context.Background(), initial); err != nil {
+				logger.Error("süper admin ilk şifresi atanamadı", slog.String("error", err.Error()))
+			} else if set {
+				logger.Warn("süper admin ilk şifresi atandı; ilk girişte değiştirilecek. SUPERADMIN_INITIAL_PASSWORD artık kaldırılabilir")
+			}
 		}
 	}
 

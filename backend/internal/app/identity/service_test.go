@@ -113,3 +113,74 @@ func (r *loginAuditRepo) RevokeSession(context.Context, string, string) error { 
 func (r *loginAuditRepo) VerifyUserPassword(context.Context, string, string) (bool, error) {
 	return true, nil
 }
+
+// passwordRepo, şifre değişimi testleri için mevcut şifreyi gerçekten karşılaştıran sahte depodur.
+type passwordRepo struct {
+	loginAuditRepo
+	password string
+	setTo    string
+}
+
+func (r *passwordRepo) VerifyUserPassword(_ context.Context, _ string, password string) (bool, error) {
+	return password == r.password, nil
+}
+
+func (r *passwordRepo) SetPassword(_ context.Context, _ string, password string) (domain.Principal, bool, error) {
+	r.setTo = password
+	r.password = password
+	return r.principal, true, nil
+}
+
+func TestChangePasswordRejectsReusingCurrentPassword(t *testing.T) {
+	newService := func(mustChange bool) (*Service, *passwordRepo) {
+		repo := &passwordRepo{password: "Gecici123!"}
+		repo.principal = domain.Principal{UserID: "u", TenantID: "t", Role: domain.RoleTeacher, MustChangePassword: mustChange}
+		return NewService(repo, platformauth.NewJWT("test-secret", time.Hour, time.Hour), time.Now), repo
+	}
+	ctx := context.Background()
+
+	// İlk girişte geçici şifre yeniden girilemez.
+	service, repo := newService(true)
+	_, err := service.ChangePassword(ctx, repo.principal, domain.PasswordChangeInput{NewPassword: "Gecici123!"})
+	if err != ErrPasswordReused {
+		t.Fatalf("first login reuse: err = %v, want ErrPasswordReused", err)
+	}
+	if repo.setTo != "" {
+		t.Fatalf("password must not be changed on reuse")
+	}
+
+	// Normal değişimde de mevcut şifre yeni şifre olamaz.
+	service, repo = newService(false)
+	_, err = service.ChangePassword(ctx, repo.principal, domain.PasswordChangeInput{CurrentPassword: "Gecici123!", NewPassword: "Gecici123!"})
+	if err != ErrPasswordReused {
+		t.Fatalf("normal reuse: err = %v, want ErrPasswordReused", err)
+	}
+
+	// Farklı şifre kabul edilir.
+	service, repo = newService(true)
+	if _, err := service.ChangePassword(ctx, repo.principal, domain.PasswordChangeInput{NewPassword: "YeniSifre456!"}); err != nil {
+		t.Fatalf("new password: unexpected err %v", err)
+	}
+	if repo.setTo != "YeniSifre456!" {
+		t.Fatalf("password not updated, got %q", repo.setTo)
+	}
+}
+
+func TestForgotPasswordValidatesEmail(t *testing.T) {
+	service := NewService(&loginAuditRepo{}, platformauth.NewJWT("test-secret", time.Hour, time.Hour), time.Now)
+	for _, email := range []string{"", "   ", "bozuk"} {
+		if _, err := service.ForgotPassword(context.Background(), domain.PasswordForgotInput{Email: email}); err != ErrInvalidEmail {
+			t.Errorf("email %q: err = %v, want ErrInvalidEmail", email, err)
+		}
+	}
+	if _, err := service.ForgotPassword(context.Background(), domain.PasswordForgotInput{Email: "veli@ornek.com"}); err != nil {
+		t.Errorf("valid email: unexpected err %v", err)
+	}
+}
+
+func TestResetPasswordMissingTokenIsInvalidToken(t *testing.T) {
+	service := NewService(&loginAuditRepo{}, platformauth.NewJWT("test-secret", time.Hour, time.Hour), time.Now)
+	if err := service.ResetPassword(context.Background(), domain.PasswordResetInput{}); err != ErrInvalidResetToken {
+		t.Fatalf("err = %v, want ErrInvalidResetToken", err)
+	}
+}

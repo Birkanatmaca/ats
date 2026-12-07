@@ -214,6 +214,7 @@ func (s *Store) GenerateDraftSchedule(ctx context.Context, tenantID string) sche
 
 	classBusy := map[string]map[int]map[string]bool{}
 	teacherBusy := map[string]map[int]map[string]bool{}
+	load := schedulingapp.NewSlotLoad()
 	assignedLessons := make([]draftLessonInsert, 0)
 	unassigned := 0
 	warnings := []string{}
@@ -234,7 +235,7 @@ func (s *Store) GenerateDraftSchedule(ctx context.Context, tenantID string) sche
 		}
 		placed := 0
 		for placed < need.requirement.WeeklyHours {
-			slot, teacherID, ok := pickGreedySlot(slots, need, availabilities, classBusy, teacherBusy)
+			slot, teacherID, ok := pickGreedySlot(orderSlotsForNeed(slots, need, load), need, availabilities, classBusy, teacherBusy)
 			if !ok {
 				unassigned++
 				warnings = append(warnings, fmt.Sprintf("%s / %s için yeterli boş slot bulunamadı.",
@@ -243,6 +244,7 @@ func (s *Store) GenerateDraftSchedule(ctx context.Context, tenantID string) sche
 			}
 			markBusy(classBusy, need.requirement.ClassID, slot.dayOfWeek, slot.start)
 			markBusy(teacherBusy, teacherID, slot.dayOfWeek, slot.start)
+			load.Add(need.requirement.ClassID, need.requirement.SubjectID, slot.dayOfWeek)
 			assignedLessons = append(assignedLessons, draftLessonInsert{
 				classID:   need.requirement.ClassID,
 				teacherID: teacherID,
@@ -269,7 +271,7 @@ SELECT COALESCE(MAX(version), 0) + 1 FROM schedules WHERE tenant_id = $1`, tenan
 	err = tx.QueryRowContext(ctx, `
 INSERT INTO schedules (tenant_id, name, status, version, score, updated_at)
 VALUES ($1, $2, 'draft', $3, $4, now())
-RETURNING id::text`, tenantID, "AI Taslak Program", version, scoreFromAssignments(len(assignedLessons), unassigned)).Scan(&scheduleID)
+RETURNING id::text`, tenantID, schedulingapp.DraftScheduleName(s.clock(), version), version, scoreFromAssignments(len(assignedLessons), unassigned)).Scan(&scheduleID)
 	if err != nil {
 		return schedulingdomain.GenerationResult{HardConflicts: unassigned}
 	}
@@ -360,6 +362,24 @@ func (s *Store) UpdateScheduleLesson(ctx context.Context, tenantID string, sched
 	}
 	if input.Room != nil {
 		room = strings.TrimSpace(*input.Room)
+	}
+
+	// Değişiklik sonrası dersin diğer derslerle aralık çakışması varsa güncellemeyi Türkçe mesajla reddet.
+	candidate := existing
+	candidate.SubjectID = subjectID
+	candidate.DayOfWeek = dayOfWeek
+	candidate.StartTime = startTime
+	candidate.EndTime = endTime
+	candidate.Room = room
+	var teacherUserIDResolved, teacherName string
+	if err := s.db.QueryRowContext(ctx, `
+SELECT t.user_id::text, u.full_name FROM teachers t JOIN users u ON u.id = t.user_id
+WHERE t.tenant_id = $1 AND t.id = $2`, tenantID, teacherProfileID).Scan(&teacherUserIDResolved, &teacherName); err == nil {
+		candidate.TeacherID = teacherUserIDResolved
+		candidate.TeacherName = teacherName
+	}
+	if messages := schedulingapp.LessonConflicts(candidate, current.Lessons); len(messages) > 0 {
+		return schedulingdomain.Lesson{}, false, &schedulingapp.ConflictError{Messages: messages}
 	}
 
 	_, err := s.db.ExecContext(ctx, `
@@ -671,24 +691,28 @@ func buildRequirementNeeds(requirements []schedulingdomain.ClassSubjectRequireme
 	return out
 }
 
+// defaultWeekSlots, teneffüs/öğle arası kurallarına uyan ve birbiriyle çakışmayan haftalık slotları döner.
 func defaultWeekSlots() []timeSlot {
-	days := []int{1, 2, 3, 4, 5}
-	startMinutes := []int{8 * 60, 8*60 + 40, 9*60 + 20, 10 * 60, 10*60 + 40, 11*60 + 20, 12 * 60, 12*60 + 40, 13*60 + 20, 14 * 60, 14*60 + 20}
-	slots := make([]timeSlot, 0, len(days)*len(startMinutes))
-	for _, day := range days {
-		for _, startMin := range startMinutes {
-			endMin := startMin + 40
-			if endMin > 15*60 {
-				continue
-			}
-			slots = append(slots, timeSlot{
-				dayOfWeek: day,
-				start:     minutesToTime(startMin),
-				end:       minutesToTime(endMin),
-			})
-		}
+	generated := schedulingapp.GenerateWeekSlots(schedulingapp.DefaultSlotConfig())
+	slots := make([]timeSlot, 0, len(generated))
+	for _, slot := range generated {
+		slots = append(slots, timeSlot{dayOfWeek: slot.DayOfWeek, start: slot.Start, end: slot.End})
 	}
 	return slots
+}
+
+// orderSlotsForNeed, sınıfın en az yüklü gününü ve dersin henüz olmadığı günleri öne alır.
+func orderSlotsForNeed(slots []timeSlot, need requirementNeed, load *schedulingapp.SlotLoad) []timeSlot {
+	appSlots := make([]schedulingapp.Slot, 0, len(slots))
+	for index, slot := range slots {
+		appSlots = append(appSlots, schedulingapp.Slot{DayOfWeek: slot.dayOfWeek, Period: index, Start: slot.start, End: slot.end})
+	}
+	ordered := load.OrderSlotsForClass(appSlots, need.requirement.ClassID, need.requirement.SubjectID)
+	out := make([]timeSlot, 0, len(ordered))
+	for _, slot := range ordered {
+		out = append(out, timeSlot{dayOfWeek: slot.DayOfWeek, start: slot.Start, end: slot.End})
+	}
+	return out
 }
 
 func pickGreedySlot(

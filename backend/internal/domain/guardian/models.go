@@ -45,10 +45,11 @@ type StudentAttendance struct {
 	Records   []AttendanceRecord `json:"records"`
 }
 
+// GuidanceUpdate, veliyle açıkça paylaşılan rehberlik olayının veli görünümüdür. Vakanın kendi
+// başlığı ve özeti iç kayıttır; veliye yalnızca paylaşılan olayın alanları döner.
 type GuidanceUpdate struct {
 	ID         string    `json:"id"`
 	CaseID     string    `json:"caseId"`
-	CaseTitle  string    `json:"caseTitle"`
 	EventType  string    `json:"eventType"`
 	Title      string    `json:"title"`
 	Body       string    `json:"body"`

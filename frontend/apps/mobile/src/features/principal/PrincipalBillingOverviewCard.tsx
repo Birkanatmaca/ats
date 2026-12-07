@@ -5,6 +5,7 @@ import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import { colors } from "@/shared/theme/colors";
 import { themed } from "@/shared/theme/dynamic";
+import { formatDate } from "@/shared/utils/labels";
 
 function money(value?: number) {
   return `${Math.round(value ?? 0).toLocaleString("tr-TR")} TL`;
@@ -46,7 +47,7 @@ export function PrincipalBillingOverviewCard() {
             <Text numberOfLines={1} style={styles.rowTitle}>
               {item.studentName ?? "Öğrenci"} · {item.className ?? "Sınıf"}
             </Text>
-            <Text style={styles.rowMeta}>{item.dueDate}</Text>
+            <Text style={styles.rowMeta}>{formatDate(item.dueDate)}</Text>
           </View>
           <Text style={styles.rowAmount}>{money(item.remainingAmount)}</Text>
         </View>

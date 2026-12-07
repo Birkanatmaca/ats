@@ -325,7 +325,7 @@ func (s *Service) AddClubMembership(ctx context.Context, principal identity.Prin
 		principal.TenantID,
 		membership.StudentID,
 		"Kulüp üyeliği güncellendi",
-		fmt.Sprintf("%s için kulüp durumu: %s.", membership.ClubName, membership.Status),
+		fmt.Sprintf("%s için kulüp durumu: %s.", membership.ClubName, clubMembershipStatusLabel(membership.Status)),
 		fmt.Sprintf("life_club_membership:%s:%s:%d", membership.ClubID, membership.StudentID, s.clock().Unix()),
 	)
 	return membership, nil
@@ -542,4 +542,18 @@ func mapNotFound(err error) error {
 		return ErrNotFound
 	}
 	return err
+}
+
+// clubMembershipStatusLabel veli bildirimlerinde ham İngilizce durum yerine Türkçe etiket döndürür.
+func clubMembershipStatusLabel(status lifedomain.ClubMembershipStatus) string {
+	switch status {
+	case lifedomain.ClubMembershipActive:
+		return "aktif üye"
+	case lifedomain.ClubMembershipWaitlisted:
+		return "yedek listede"
+	case lifedomain.ClubMembershipLeft:
+		return "ayrıldı"
+	default:
+		return string(status)
+	}
 }

@@ -141,7 +141,9 @@ type StudentCaseSummary struct {
 	ClassName       string `json:"className"`
 	ActiveCaseCount int    `json:"activeCaseCount"`
 	CriticalCount   int    `json:"criticalCount"`
-	OpenPlanCount   int    `json:"openPlanCount"`
+	// HighCount: "high" öncelikli açık vaka sayısı (kritik sayısına dahil değildir).
+	HighCount     int    `json:"highCount"`
+	OpenPlanCount int    `json:"openPlanCount"`
 	Cases           []Case `json:"cases"`
 }
 
@@ -149,6 +151,8 @@ type GuidanceCaseInboxStats struct {
 	OpenCount      int `json:"openCount"`
 	MonitoringCount int `json:"monitoringCount"`
 	CriticalCount  int `json:"criticalCount"`
+	// HighCount: "high" öncelikli açık vaka sayısı (kritik sayısına dahil değildir).
+	HighCount        int `json:"highCount"`
 	OverduePlanCount int `json:"overduePlanCount"`
 }
 

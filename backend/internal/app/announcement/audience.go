@@ -32,13 +32,16 @@ func NormalizeAudiences(legacyAudience string, audiences []domain.AudienceTarget
 	switch legacyAudience {
 	case "all":
 		return []domain.AudienceTarget{{Type: domain.AudienceAll}}
-	case "teachers", "guardians", "guidance", "principal", "teacher", "guardian":
+	case "teachers", "guardians", "students", "guidance", "principal", "teacher", "guardian", "student":
 		role := legacyAudience
 		if role == "teachers" {
 			role = "teacher"
 		}
 		if role == "guardians" {
 			role = "guardian"
+		}
+		if role == "students" {
+			role = "student"
 		}
 		return []domain.AudienceTarget{{Type: domain.AudienceRole, Role: role}}
 	default:
@@ -56,6 +59,9 @@ func normalizeAudienceTarget(item domain.AudienceTarget) domain.AudienceTarget {
 		}
 		if item.Role == "guardians" {
 			item.Role = "guardian"
+		}
+		if item.Role == "students" {
+			item.Role = "student"
 		}
 	}
 	return item
@@ -91,77 +97,28 @@ func AudienceSummary(audiences []domain.AudienceTarget) string {
 	return "mixed"
 }
 
+// UserMatchesAudience kullanıcının hedef kitlede olup olmadığını döner. Kurallar
+// domain.MatchesAudience içinde; repository teslim çözümlemesi de aynı kurala uyar.
 func UserMatchesAudience(ctx domain.UserTargetContext, audiences []domain.AudienceTarget) bool {
-	if len(audiences) == 0 {
-		return false
-	}
-	for _, audience := range audiences {
-		if userMatchesSingleAudience(ctx, audience) {
-			return true
-		}
-	}
-	return false
+	return domain.MatchesAudience(ctx, audiences)
 }
 
-func userMatchesSingleAudience(ctx domain.UserTargetContext, audience domain.AudienceTarget) bool {
-	switch audience.Type {
-	case domain.AudienceAll:
-		return true
-	case domain.AudienceRole:
-		for _, role := range ctx.RoleCodes {
-			if role == audience.Role {
-				return true
+// ValidateAudiences hedeflerin biçimsel olarak geçerli olduğunu kontrol eder.
+func ValidateAudiences(audiences []domain.AudienceTarget) error {
+	for _, audience := range audiences {
+		switch audience.Type {
+		case domain.AudienceAll:
+		case domain.AudienceRole:
+			if !domain.IsAllowedAudienceRole(audience.Role) {
+				return ErrInvalidRole
 			}
-		}
-		return false
-	case domain.AudienceClass:
-		if audience.ID == "" {
-			return false
-		}
-		for _, studentID := range ctx.GuardianStudentIDs {
-			if ctx.StudentClassIDs[studentID] == audience.ID {
-				return true
+		case domain.AudienceClass, domain.AudienceSection, domain.AudienceStudent, domain.AudienceUser:
+			if audience.ID == "" {
+				return ErrInvalidTarget
 			}
+		default:
+			return ErrInvalidTarget
 		}
-		for _, role := range ctx.RoleCodes {
-			if role == "teacher" || role == "principal" || role == "system_admin" {
-				return true
-			}
-		}
-		return false
-	case domain.AudienceSection:
-		if audience.ID == "" {
-			return false
-		}
-		for _, studentID := range ctx.GuardianStudentIDs {
-			if ctx.StudentSectionIDs[studentID] == audience.ID {
-				return true
-			}
-		}
-		for _, role := range ctx.RoleCodes {
-			if role == "teacher" || role == "principal" || role == "system_admin" {
-				return true
-			}
-		}
-		return false
-	case domain.AudienceStudent:
-		if audience.ID == "" {
-			return false
-		}
-		for _, studentID := range ctx.GuardianStudentIDs {
-			if studentID == audience.ID {
-				return true
-			}
-		}
-		for _, role := range ctx.RoleCodes {
-			if role == "teacher" || role == "guidance" || role == "principal" || role == "system_admin" {
-				return true
-			}
-		}
-		return false
-	case domain.AudienceUser:
-		return audience.ID != "" && audience.ID == ctx.UserID
-	default:
-		return false
 	}
+	return nil
 }

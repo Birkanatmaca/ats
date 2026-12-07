@@ -3,6 +3,7 @@ package identity
 import (
 	"context"
 	"errors"
+	"net/mail"
 	"github.com/google/uuid"
 	schooldomain "ots/backend/internal/domain/school"
 	"strings"
@@ -24,6 +25,12 @@ var ErrInvalidCurrentPassword = errors.New("invalid current password")
 var ErrUserNotFound = identitydomain.ErrUserNotFound
 var ErrInvalidRefreshToken = errors.New("invalid refresh token")
 var ErrInvalidResetToken = identitydomain.ErrInvalidResetToken
+
+// ErrPasswordReused: yeni şifre mevcut şifreyle aynı.
+var ErrPasswordReused = errors.New("new password equals current password")
+
+// ErrInvalidEmail: şifre sıfırlama isteğindeki e-posta boş ya da biçimce geçersiz.
+var ErrInvalidEmail = errors.New("invalid email")
 
 type Repository interface {
 	Authenticate(ctx context.Context, email string, password string) (domain.Principal, bool, error)
@@ -274,6 +281,15 @@ func (s *Service) ChangePassword(ctx context.Context, principal domain.Principal
 			return domain.AuthSession{}, err
 		}
 	}
+	// Yeni şifre mevcut (ilk girişte geçici) şifreyle aynı olamaz; aksi halde zorunlu değişim
+	// geçici şifre yeniden girilerek atlatılabilir.
+	same, err := s.repo.VerifyUserPassword(ctx, principal.UserID, password)
+	if err != nil {
+		return domain.AuthSession{}, err
+	}
+	if same {
+		return domain.AuthSession{}, ErrPasswordReused
+	}
 
 	updated, ok, err := s.repo.SetPassword(ctx, principal.UserID, password)
 	if err != nil {
@@ -289,7 +305,11 @@ func (s *Service) ChangePassword(ctx context.Context, principal domain.Principal
 func (s *Service) ForgotPassword(ctx context.Context, input domain.PasswordForgotInput) (domain.PasswordForgotResult, error) {
 	email := strings.ToLower(strings.TrimSpace(input.Email))
 	if email == "" {
-		return domain.PasswordForgotResult{}, ErrInvalidCredentials
+		return domain.PasswordForgotResult{}, ErrInvalidEmail
+	}
+	// Biçimce geçersiz adres 400 döner; geçerli biçimdeki her adres için yanıt aynıdır (hesap ifşa edilmez).
+	if parsed, err := mail.ParseAddress(email); err != nil || parsed.Address != email {
+		return domain.PasswordForgotResult{}, ErrInvalidEmail
 	}
 	token, err := s.repo.RequestPasswordReset(ctx, email)
 	if err != nil {
@@ -305,6 +325,10 @@ func (s *Service) ForgotPassword(ctx context.Context, input domain.PasswordForgo
 }
 
 func (s *Service) ResetPassword(ctx context.Context, input domain.PasswordResetInput) error {
+	// Bağlantı (token) yoksa şifre gücünden önce bağlantının geçersiz olduğu söylenir.
+	if strings.TrimSpace(input.Token) == "" {
+		return ErrInvalidResetToken
+	}
 	password := strings.TrimSpace(input.NewPassword)
 	if len(password) < 8 {
 		return ErrWeakPassword

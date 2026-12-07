@@ -1,7 +1,6 @@
 package pdf
 
 import (
-	"bytes"
 	"fmt"
 	"sort"
 	"strings"
@@ -144,29 +143,29 @@ type ServiceTimelineRow struct {
 }
 
 func (g *ReportGenerator) GenerateAttendanceReportPDF(input AttendanceReportInput) ([]byte, error) {
-	doc := newReportDoc(input.SchoolName, "Devamsizlik Raporu", input.GeneratedAt)
+	doc := newReportDoc(input.SchoolName, "Devamsızlık Raporu", input.GeneratedAt)
 	doc.keyValueGrid([][2]string{
-		{"Ogrenci", input.StudentName},
+		{"Öğrenci", input.StudentName},
 		{"Okul No", input.SchoolNumber},
-		{"Sinif", input.ClassName},
-		{"Ogrenci ID", input.StudentID},
+		{"Sınıf", input.ClassName},
+		{"Öğrenci ID", input.StudentID},
 	})
-	doc.section("Ozet")
-	doc.table([]string{"Geldi", "Devamsiz", "Gec", "Mazeretli"}, [][]string{{
+	doc.section("Özet")
+	doc.table([]string{"Geldi", "Devamsız", "Geç", "Mazeretli"}, [][]string{{
 		fmt.Sprint(input.Present),
 		fmt.Sprint(input.Absent),
 		fmt.Sprint(input.Late),
 		fmt.Sprint(input.Excused),
 	}}, []float64{42, 42, 42, 42})
-	doc.section("Kayitlar")
+	doc.section("Kayıtlar")
 	rows := make([][]string, 0, len(input.Records))
 	for _, item := range input.Records {
 		rows = append(rows, []string{item.Date, item.SubjectName, item.ClassName, statusLabel(item.Status)})
 	}
 	if len(rows) == 0 {
-		doc.paragraph("Kayit bulunmuyor.")
+		doc.paragraph("Kayıt bulunmuyor.")
 	} else {
-		doc.table([]string{"Tarih", "Ders", "Sinif", "Durum"}, rows, []float64{32, 58, 50, 40})
+		doc.table([]string{"Tarih", "Ders", "Sınıf", "Durum"}, rows, []float64{32, 58, 50, 40})
 	}
 	return doc.bytes()
 }
@@ -175,14 +174,14 @@ func (g *ReportGenerator) GenerateBillingReceiptPDF(input BillingReceiptInput) (
 	doc := newReportDoc(input.SchoolName, "Tahsilat Makbuzu", input.GeneratedAt)
 	doc.keyValueGrid([][2]string{
 		{"Makbuz No", input.ReceiptNo},
-		{"Ogrenci", input.StudentName},
+		{"Öğrenci", input.StudentName},
 		{"Okul No", input.SchoolNumber},
-		{"Sinif", input.ClassName},
-		{"Odeme Tarihi", formatDateTime(input.PaidAt)},
-		{"Yontem", paymentMethodLabel(input.PaymentMethod)},
+		{"Sınıf", input.ClassName},
+		{"Ödeme Tarihi", formatDateTime(input.PaidAt)},
+		{"Yöntem", paymentMethodLabel(input.PaymentMethod)},
 	})
-	doc.section("Odeme Detayi")
-	doc.table([]string{"Plan", "Taksit Vade", "Taksit Tutar", "Odenen", "Para Birimi"}, [][]string{{
+	doc.section("Ödeme Detayı")
+	doc.table([]string{"Plan", "Taksit Vadesi", "Taksit Tutarı", "Ödenen", "Para Birimi"}, [][]string{{
 		input.PlanName,
 		input.InstallmentDue,
 		money(input.InstallmentCost),
@@ -190,7 +189,7 @@ func (g *ReportGenerator) GenerateBillingReceiptPDF(input BillingReceiptInput) (
 		emptyDefault(input.Currency, "TRY"),
 	}}, []float64{48, 36, 34, 34, 28})
 	doc.keyValueGrid([][2]string{
-		{"Odeme ID", input.PaymentID},
+		{"Ödeme ID", input.PaymentID},
 		{"Taksit ID", input.InstallmentID},
 		{"Kaydeden", input.RecordedBy},
 	})
@@ -202,86 +201,86 @@ func (g *ReportGenerator) GenerateBillingReceiptPDF(input BillingReceiptInput) (
 }
 
 func (g *ReportGenerator) GenerateGuidanceCaseSummaryPDF(input GuidanceCaseSummaryInput) ([]byte, error) {
-	doc := newReportDoc(input.SchoolName, "Rehberlik Vaka Ozeti", input.GeneratedAt)
+	doc := newReportDoc(input.SchoolName, "Rehberlik Vaka Özeti", input.GeneratedAt)
 	closedAt := ""
 	if input.ClosedAt != nil {
 		closedAt = formatDateTime(*input.ClosedAt)
 	}
 	doc.keyValueGrid([][2]string{
 		{"Vaka", input.Title},
-		{"Ogrenci", input.StudentName},
-		{"Sinif", input.ClassName},
+		{"Öğrenci", input.StudentName},
+		{"Sınıf", input.ClassName},
 		{"Sorumlu", input.OwnerName},
 		{"Durum", guidanceStatusLabel(input.Status)},
-		{"Oncelik", priorityLabel(input.Priority)},
-		{"Acilis", formatDateTime(input.OpenedAt)},
-		{"Kapanis", closedAt},
+		{"Öncelik", priorityLabel(input.Priority)},
+		{"Açılış", formatDateTime(input.OpenedAt)},
+		{"Kapanış", closedAt},
 	})
-	doc.section("Ozet")
+	doc.section("Özet")
 	doc.paragraph(input.Summary)
-	doc.section("Zaman Cizelgesi")
+	doc.section("Zaman Çizelgesi")
 	rows := make([][]string, 0, len(input.Timeline))
 	for _, item := range input.Timeline {
 		body := strings.TrimSpace(item.Body)
 		if len([]rune(body)) > 120 {
 			body = string([]rune(body)[:120]) + "..."
 		}
-		rows = append(rows, []string{formatDateTime(item.Date), item.Type, item.Title, body})
+		rows = append(rows, []string{formatDateTime(item.Date), guidanceEventTypeLabel(item.Type), item.Title, body})
 	}
 	if len(rows) == 0 {
-		doc.paragraph("Zaman cizelgesi kaydi yok.")
+		doc.paragraph("Zaman çizelgesi kaydı yok.")
 	} else {
-		doc.table([]string{"Tarih", "Tur", "Baslik", "Icerik"}, rows, []float64{34, 30, 48, 68})
+		doc.table([]string{"Tarih", "Tür", "Başlık", "İçerik"}, rows, []float64{34, 30, 48, 70})
 	}
 	return doc.bytes()
 }
 
 func (g *ReportGenerator) GenerateStudentDevelopmentReportPDF(input StudentDevelopmentReportInput) ([]byte, error) {
-	doc := newReportDoc(input.SchoolName, "Ogrenci Gelisim Raporu", input.GeneratedAt)
+	doc := newReportDoc(input.SchoolName, "Öğrenci Gelişim Raporu", input.GeneratedAt)
 	doc.keyValueGrid([][2]string{
-		{"Ogrenci", input.StudentName},
+		{"Öğrenci", input.StudentName},
 		{"Okul No", input.SchoolNumber},
-		{"Sinif", input.ClassName},
-		{"Degerlendirme Sayisi", fmt.Sprint(input.AssessmentCount)},
-		{"Akademik Ortalama", fmt.Sprintf("%.1f%%", input.AveragePercent)},
-		{"Devamsizlik", fmt.Sprintf("%d devamsiz, %d gec", input.Attendance.Absent, input.Attendance.Late)},
+		{"Sınıf", input.ClassName},
+		{"Değerlendirme Sayısı", fmt.Sprint(input.AssessmentCount)},
+		{"Akademik Ortalama", percentText(input.AveragePercent)},
+		{"Devamsızlık", fmt.Sprintf("%d devamsız, %d geç", input.Attendance.Absent, input.Attendance.Late)},
 	})
-	doc.section("Ders Bazli Ozet")
+	doc.section("Ders Bazlı Özet")
 	subjectRows := make([][]string, 0, len(input.Subjects))
 	for _, item := range input.Subjects {
-		support := "Hayir"
+		support := "Hayır"
 		if item.NeedsSupport {
 			support = "Evet"
 		}
-		subjectRows = append(subjectRows, []string{item.SubjectName, fmt.Sprintf("%.1f%%", item.AveragePercent), fmt.Sprint(item.AssessmentCount), trendLabel(item.Trend), support})
+		subjectRows = append(subjectRows, []string{item.SubjectName, percentText(item.AveragePercent), fmt.Sprint(item.AssessmentCount), trendLabel(item.Trend), support})
 	}
 	if len(subjectRows) == 0 {
-		doc.paragraph("Akademik ders ozeti bulunmuyor.")
+		doc.paragraph("Akademik ders özeti bulunmuyor.")
 	} else {
-		doc.table([]string{"Ders", "Ortalama", "Olcum", "Trend", "Destek"}, subjectRows, []float64{56, 32, 26, 34, 30})
+		doc.table([]string{"Ders", "Ortalama", "Ölçüm", "Eğilim", "Destek"}, subjectRows, []float64{56, 32, 26, 34, 30})
 	}
-	doc.section("Son Sonuclar")
+	doc.section("Son Sonuçlar")
 	resultRows := make([][]string, 0, len(input.RecentResults))
 	for _, item := range input.RecentResults {
-		resultRows = append(resultRows, []string{item.Date, item.SubjectName, item.AssessmentName, fmt.Sprintf("%.1f/%.1f", item.Score, item.MaxScore), fmt.Sprintf("%.1f%%", item.Percent)})
+		resultRows = append(resultRows, []string{item.Date, item.SubjectName, item.AssessmentName, fmt.Sprintf("%.1f/%.1f", item.Score, item.MaxScore), percentText(item.Percent)})
 	}
 	if len(resultRows) == 0 {
-		doc.paragraph("Sonuc kaydi bulunmuyor.")
+		doc.paragraph("Sonuç kaydı bulunmuyor.")
 	} else {
-		doc.table([]string{"Tarih", "Ders", "Olcum", "Puan", "%"}, resultRows, []float64{28, 42, 54, 28, 24})
+		doc.table([]string{"Tarih", "Ders", "Ölçüm", "Puan", "%"}, resultRows, []float64{28, 42, 54, 28, 24})
 	}
 	if len(input.SupportSignals) > 0 {
 		doc.section("Destek Sinyalleri")
 		doc.bullets(input.SupportSignals)
 	}
 	if strings.TrimSpace(input.AIWeeklySummary) != "" {
-		doc.section("Haftalik Ozet")
+		doc.section("Haftalık Özet")
 		doc.paragraph(input.AIWeeklySummary)
 	}
 	if strings.TrimSpace(input.TeacherNote) != "" || strings.TrimSpace(input.CounselorNote) != "" {
 		doc.section("Notlar")
 		if strings.TrimSpace(input.TeacherNote) != "" {
-			doc.paragraph("Ogretmen Notu: " + input.TeacherNote)
+			doc.paragraph("Öğretmen Notu: " + input.TeacherNote)
 		}
 		if strings.TrimSpace(input.CounselorNote) != "" {
 			doc.paragraph("Rehberlik Notu: " + input.CounselorNote)
@@ -303,27 +302,27 @@ func (g *ReportGenerator) GenerateServiceTripReportPDF(input ServiceTripReportIn
 	doc.keyValueGrid([][2]string{
 		{"Sefer", input.TripID},
 		{"Rota", input.RouteName},
-		{"Sofor", input.DriverName},
-		{"Yon", directionLabel(input.Direction)},
+		{"Şoför", input.DriverName},
+		{"Yön", directionLabel(input.Direction)},
 		{"Durum", tripStatusLabel(input.Status)},
-		{"Baslangic", formatDateTime(input.StartedAt)},
-		{"Bitis", endedAt},
+		{"Başlangıç", formatDateTime(input.StartedAt)},
+		{"Bitiş", endedAt},
 		{"Son Konum", lastSeen},
-		{"Konum Sayisi", fmt.Sprint(input.LocationCount)},
-		{"Olay Sayisi", fmt.Sprint(input.EventCount)},
+		{"Konum Sayısı", fmt.Sprint(input.LocationCount)},
+		{"Olay Sayısı", fmt.Sprint(input.EventCount)},
 	})
-	doc.section("Zaman Cizelgesi")
+	doc.section("Zaman Çizelgesi")
 	rows := make([][]string, 0, len(input.Timeline))
 	sort.Slice(input.Timeline, func(i, j int) bool {
 		return input.Timeline[i].Date.After(input.Timeline[j].Date)
 	})
 	for _, item := range input.Timeline {
-		rows = append(rows, []string{formatDateTime(item.Date), item.Type, item.Description})
+		rows = append(rows, []string{formatDateTime(item.Date), serviceTimelineTypeLabel(item.Type), item.Description})
 	}
 	if len(rows) == 0 {
-		doc.paragraph("Sefer zaman cizelgesi kaydi yok.")
+		doc.paragraph("Sefer zaman çizelgesi kaydı yok.")
 	} else {
-		doc.table([]string{"Tarih", "Tur", "Aciklama"}, rows, []float64{38, 36, 106})
+		doc.table([]string{"Tarih", "Tür", "Açıklama"}, rows, []float64{38, 36, 106})
 	}
 	return doc.bytes()
 }
@@ -337,19 +336,19 @@ func newReportDoc(schoolName, title string, generatedAt time.Time) *reportDoc {
 	if generatedAt.IsZero() {
 		generatedAt = time.Now()
 	}
-	p := gofpdf.New("P", "mm", "A4", "")
+	p := newTurkishPDF("P", "mm", "A4")
 	p.SetMargins(14, 14, 14)
 	p.SetAutoPageBreak(true, 16)
 	p.AddPage()
-	p.SetFont("Arial", "B", 15)
-	doc := &reportDoc{pdf: p, tr: asciiPDFText}
+	p.SetFont(reportFontFamily, "B", 15)
+	doc := &reportDoc{pdf: p, tr: turkishPDFText}
 	doc.cell(0, 8, emptyDefault(schoolName, "OGTA"))
 	p.Ln(9)
-	p.SetFont("Arial", "B", 13)
+	p.SetFont(reportFontFamily, "B", 13)
 	doc.cell(0, 8, title)
 	p.Ln(7)
-	p.SetFont("Arial", "", 9)
-	doc.cell(0, 6, "Olusturma: "+formatDateTime(generatedAt))
+	p.SetFont(reportFontFamily, "", 9)
+	doc.cell(0, 6, "Oluşturma: "+formatDateTime(generatedAt))
 	p.Ln(9)
 	doc.line()
 	return doc
@@ -357,66 +356,104 @@ func newReportDoc(schoolName, title string, generatedAt time.Time) *reportDoc {
 
 func (d *reportDoc) section(title string) {
 	d.pdf.Ln(4)
-	d.pdf.SetFont("Arial", "B", 11)
+	d.pdf.SetFont(reportFontFamily, "B", 11)
 	d.cell(0, 7, title)
 	d.pdf.Ln(8)
 }
 
 func (d *reportDoc) paragraph(text string) {
-	d.pdf.SetFont("Arial", "", 9)
+	d.pdf.SetFont(reportFontFamily, "", 9)
 	d.pdf.MultiCell(182, 5, d.tr(emptyDefault(text, "-")), "", "L", false)
 	d.pdf.Ln(2)
 }
 
 func (d *reportDoc) bullets(items []string) {
-	d.pdf.SetFont("Arial", "", 9)
+	d.pdf.SetFont(reportFontFamily, "", 9)
 	for _, item := range items {
 		d.pdf.MultiCell(182, 5, d.tr("- "+item), "", "L", false)
 	}
 	d.pdf.Ln(2)
 }
 
+// keyValueGrid, etiket/değer çiftlerini iki sütunlu bir ızgarada yazar. Etiket
+// genişliği en uzun etikete göre ölçülür (etiket ile değer üst üste binmez);
+// uzun değerler kendi sütunu içinde alt satıra kaydırılır.
 func (d *reportDoc) keyValueGrid(items [][2]string) {
-	d.pdf.SetFont("Arial", "", 9)
-	for index, item := range items {
-		x := d.pdf.GetX()
-		y := d.pdf.GetY()
-		d.pdf.SetFont("Arial", "B", 8)
-		d.cell(28, 6, item[0]+":")
-		d.pdf.SetFont("Arial", "", 8)
-		d.cell(62, 6, emptyDefault(item[1], "-"))
-		if index%2 == 0 {
-			d.pdf.SetXY(x+92, y)
-		} else {
-			d.pdf.Ln(6)
+	const (
+		columnWidth = 91.0
+		lineHeight  = 4.5
+		minLabel    = 22.0
+		maxLabel    = 42.0
+	)
+	d.pdf.SetFont(reportFontFamily, "B", 8)
+	labelWidth := minLabel
+	for _, item := range items {
+		if w := d.pdf.GetStringWidth(d.tr(item[0]+":")) + 2; w > labelWidth {
+			labelWidth = w
 		}
 	}
-	if len(items)%2 == 1 {
-		d.pdf.Ln(6)
+	if labelWidth > maxLabel {
+		labelWidth = maxLabel
+	}
+	valueWidth := columnWidth - labelWidth - 1
+	left := d.pdf.GetX()
+	for start := 0; start < len(items); start += 2 {
+		end := start + 2
+		if end > len(items) {
+			end = len(items)
+		}
+		pair := items[start:end]
+		// Satır yüksekliği, çiftteki en çok satıra yayılan etiket/değere göre belirlenir.
+		maxLines := 1
+		for _, item := range pair {
+			d.pdf.SetFont(reportFontFamily, "B", 8)
+			if n := len(d.pdf.SplitLines([]byte(d.tr(item[0]+":")), labelWidth)); n > maxLines {
+				maxLines = n
+			}
+			d.pdf.SetFont(reportFontFamily, "", 8)
+			if n := len(d.pdf.SplitLines([]byte(d.tr(emptyDefault(item[1], "-"))), valueWidth)); n > maxLines {
+				maxLines = n
+			}
+		}
+		height := float64(maxLines)*lineHeight + 1.5
+		if d.pdf.GetY()+height > 281 {
+			d.pdf.AddPage()
+		}
+		y := d.pdf.GetY()
+		for index, item := range pair {
+			x := left + float64(index)*(columnWidth+1)
+			d.pdf.SetXY(x, y)
+			d.pdf.SetFont(reportFontFamily, "B", 8)
+			d.pdf.MultiCell(labelWidth, lineHeight, d.tr(item[0]+":"), "", "L", false)
+			d.pdf.SetXY(x+labelWidth, y)
+			d.pdf.SetFont(reportFontFamily, "", 8)
+			d.pdf.MultiCell(valueWidth, lineHeight, d.tr(emptyDefault(item[1], "-")), "", "L", false)
+		}
+		d.pdf.SetXY(left, y+height)
 	}
 	d.pdf.Ln(2)
 }
 
 func (d *reportDoc) table(headers []string, rows [][]string, widths []float64) {
-	d.pdf.SetFont("Arial", "B", 8)
+	d.pdf.SetFont(reportFontFamily, "B", 8)
 	d.pdf.SetFillColor(238, 242, 247)
 	for index, header := range headers {
 		d.pdf.CellFormat(widths[index], 7, d.tr(header), "1", 0, "L", true, 0, "")
 	}
 	d.pdf.Ln(-1)
-	d.pdf.SetFont("Arial", "", 8)
+	d.pdf.SetFont(reportFontFamily, "", 8)
 	for _, row := range rows {
-		if d.pdf.GetY() > 268 {
-			d.pdf.AddPage()
-		}
 		maxLines := 1
 		for index, value := range row {
-			lines := d.pdf.SplitLines([]byte(d.tr(value)), widths[index]-2)
+			lines := d.pdf.SplitLines([]byte(d.tr(emptyDefault(value, "-"))), widths[index]-2)
 			if len(lines) > maxLines {
 				maxLines = len(lines)
 			}
 		}
-		height := float64(maxLines) * 5
+		height := float64(maxLines)*4 + 2
+		if d.pdf.GetY()+height > 281 {
+			d.pdf.AddPage()
+		}
 		x := d.pdf.GetX()
 		y := d.pdf.GetY()
 		for index, value := range row {
@@ -426,7 +463,7 @@ func (d *reportDoc) table(headers []string, rows [][]string, widths []float64) {
 			x += widths[index]
 			d.pdf.SetXY(x, y)
 		}
-		d.pdf.SetY(y + height)
+		d.pdf.SetXY(14, y+height)
 	}
 	d.pdf.Ln(3)
 }
@@ -442,20 +479,7 @@ func (d *reportDoc) cell(w, h float64, text string) {
 }
 
 func (d *reportDoc) bytes() ([]byte, error) {
-	buf := new(bytes.Buffer)
-	if err := d.pdf.Output(buf); err != nil {
-		return nil, fmt.Errorf("pdf generation failed: %w", err)
-	}
-	return buf.Bytes(), nil
-}
-
-func asciiPDFText(value string) string {
-	replacer := strings.NewReplacer(
-		"ı", "i", "İ", "I", "ğ", "g", "Ğ", "G", "ü", "u", "Ü", "U",
-		"ş", "s", "Ş", "S", "ö", "o", "Ö", "O", "ç", "c", "Ç", "C",
-		"—", "-", "–", "-", "“", "\"", "”", "\"", "’", "'", "₺", "TRY",
-	)
-	return replacer.Replace(value)
+	return outputTurkishPDF(d.pdf)
 }
 
 func emptyDefault(value, fallback string) string {
@@ -476,16 +500,23 @@ func money(value float64) string {
 	return fmt.Sprintf("%.2f", value)
 }
 
+// percentText, yüzdeyi Türkçe yazım kuralına göre ("%85.0") biçimlendirir.
+func percentText(value float64) string {
+	return fmt.Sprintf("%%%.1f", value)
+}
+
 func statusLabel(value string) string {
 	switch value {
 	case "present":
 		return "Geldi"
 	case "absent":
-		return "Devamsiz"
+		return "Devamsız"
 	case "late":
-		return "Gec"
+		return "Geç"
 	case "excused":
 		return "Mazeretli"
+	case "unknown":
+		return "Belirsiz"
 	default:
 		return emptyDefault(value, "-")
 	}
@@ -496,24 +527,25 @@ func paymentMethodLabel(value string) string {
 	case "cash":
 		return "Nakit"
 	case "bank_transfer":
-		return "Banka"
+		return "Banka Havalesi"
 	case "card":
 		return "Kart"
 	case "other":
-		return "Diger"
+		return "Diğer"
 	default:
 		return emptyDefault(value, "-")
 	}
 }
 
+// guidanceStatusLabel, web panelindeki caseStatusLabel ile aynı etiketleri kullanır.
 func guidanceStatusLabel(value string) string {
 	switch value {
 	case "open":
-		return "Acik"
+		return "Açık"
 	case "monitoring":
-		return "Izlemede"
+		return "İzleniyor"
 	case "closed":
-		return "Kapali"
+		return "Kapalı"
 	default:
 		return emptyDefault(value, "-")
 	}
@@ -522,11 +554,11 @@ func guidanceStatusLabel(value string) string {
 func priorityLabel(value string) string {
 	switch value {
 	case "low":
-		return "Dusuk"
+		return "Düşük"
 	case "medium":
 		return "Orta"
 	case "high":
-		return "Yuksek"
+		return "Yüksek"
 	case "critical":
 		return "Kritik"
 	default:
@@ -534,16 +566,48 @@ func priorityLabel(value string) string {
 	}
 }
 
-func trendLabel(value string) string {
+// guidanceEventTypeLabel, vaka zaman çizelgesindeki olay ve not türlerini
+// web panelindeki etiketlerle (caseEventTypeLabel, guidanceNoteTypes) eşler.
+func guidanceEventTypeLabel(value string) string {
 	switch value {
-	case "up":
-		return "Yukselen"
-	case "down":
-		return "Dusen"
-	case "stable":
-		return "Stabil"
+	case "note":
+		return "Not"
+	case "meeting":
+		return "Görüşme"
+	case "plan":
+		return "Plan"
+	case "risk":
+		return "Risk"
+	case "status_change":
+		return "Durum"
+	case "file":
+		return "Dosya"
+	case "follow_up":
+		return "Takip"
+	case "parent_contact":
+		return "Veli görüşmesi"
+	case "observation":
+		return "Gözlem"
+	case "report":
+		return "İzleme raporu"
 	default:
 		return emptyDefault(value, "-")
+	}
+}
+
+// trendLabel, web panelindeki (PrincipalAcademicPage) eğilim etiketleriyle aynıdır.
+func trendLabel(value string) string {
+	switch value {
+	case "up", "rising":
+		return "Yükseliyor"
+	case "down", "falling":
+		return "Düşüyor"
+	case "stable", "flat":
+		return "Stabil"
+	case "not_enough_data", "":
+		return "Veri bekliyor"
+	default:
+		return "Veri bekliyor"
 	}
 }
 
@@ -552,9 +616,9 @@ func directionLabel(value string) string {
 	case "morning":
 		return "Sabah"
 	case "evening":
-		return "Aksam"
+		return "Akşam"
 	case "both":
-		return "Cift Yon"
+		return "Çift Yön"
 	default:
 		return emptyDefault(value, "-")
 	}
@@ -565,9 +629,20 @@ func tripStatusLabel(value string) string {
 	case "active":
 		return "Aktif"
 	case "completed":
-		return "Tamamlandi"
+		return "Tamamlandı"
 	case "canceled":
-		return "Iptal"
+		return "İptal"
+	default:
+		return emptyDefault(value, "-")
+	}
+}
+
+func serviceTimelineTypeLabel(value string) string {
+	switch value {
+	case "location":
+		return "Konum"
+	case "event":
+		return "Olay"
 	default:
 		return emptyDefault(value, "-")
 	}

@@ -42,7 +42,7 @@ export function GuardianChildScreen() {
           <View style={styles.tiles}>
             <InfoTile icon={GraduationCap} label="Sınıf" value={selectedChild.className} />
             <InfoTile icon={Hash} label="Okul numarası" value={selectedChild.schoolNumber} />
-            {selectedChild.relation ? <InfoTile icon={HeartHandshake} label="Yakınlık" value={selectedChild.relation} /> : null}
+            {selectedChild.relation ? <InfoTile icon={HeartHandshake} label="Yakınlık" value={selectedChild.relation.charAt(0).toLocaleUpperCase("tr-TR") + selectedChild.relation.slice(1)} /> : null}
             <InfoTile icon={BadgeCheck} label="Durum" value="Kayıtlı öğrenci" />
           </View>
           <View style={styles.grid}>

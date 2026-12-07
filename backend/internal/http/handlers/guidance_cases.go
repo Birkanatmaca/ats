@@ -57,6 +57,9 @@ func (h *Handler) createGuidanceCase(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	created, err := h.guidance.CreateCase(r.Context(), principal.TenantID, principal.UserID, string(principal.Role), input)
+	if writeGuidanceValidationError(w, err) {
+		return
+	}
 	if errors.Is(err, guidanceapp.ErrGuidanceForbidden) {
 		httpx.WriteError(w, http.StatusForbidden, "FORBIDDEN", "Bu işlem yalnızca rehberlik personeline açıktır.", nil)
 		return
@@ -108,6 +111,9 @@ func (h *Handler) updateGuidanceCase(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	updated, err := h.guidance.UpdateCase(r.Context(), principal.TenantID, principal.UserID, string(principal.Role), r.PathValue("id"), input)
+	if writeGuidanceValidationError(w, err) {
+		return
+	}
 	if errors.Is(err, guidanceapp.ErrGuidanceForbidden) {
 		httpx.WriteError(w, http.StatusForbidden, "FORBIDDEN", "Bu işlem yalnızca rehberlik personeline açıktır.", nil)
 		return
@@ -230,6 +236,9 @@ func (h *Handler) createGuidanceCaseEvent(w http.ResponseWriter, r *http.Request
 		return
 	}
 	created, err := h.guidance.CreateCaseEvent(r.Context(), principal.TenantID, principal.UserID, string(principal.Role), r.PathValue("id"), input)
+	if writeGuidanceValidationError(w, err) {
+		return
+	}
 	if errors.Is(err, guidanceapp.ErrGuidanceForbidden) {
 		httpx.WriteError(w, http.StatusForbidden, "FORBIDDEN", "Bu işlem yalnızca rehberlik personeline açıktır.", nil)
 		return
@@ -268,6 +277,9 @@ func (h *Handler) updateGuidanceCaseEvent(w http.ResponseWriter, r *http.Request
 		return
 	}
 	updated, err := h.guidance.UpdateCaseEvent(r.Context(), principal.TenantID, principal.UserID, string(principal.Role), r.PathValue("id"), r.PathValue("eventId"), input)
+	if writeGuidanceValidationError(w, err) {
+		return
+	}
 	if errors.Is(err, guidanceapp.ErrGuidanceForbidden) {
 		httpx.WriteError(w, http.StatusForbidden, "FORBIDDEN", "Bu işlem yalnızca rehberlik personeline açıktır.", nil)
 		return

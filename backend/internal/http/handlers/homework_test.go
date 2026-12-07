@@ -3,7 +3,13 @@ package handlers
 import (
 	"net/http"
 	"testing"
+	"time"
 )
+
+// testHomeworkDueDate son teslim kuralına (en fazla 7 gün geçmiş / 1 yıl ileri) uyan bir tarih döndürür.
+func testHomeworkDueDate() string {
+	return time.Now().AddDate(0, 0, 14).Format("2006-01-02")
+}
 
 func TestHomeworkHandlersTeacherOwnershipRules(t *testing.T) {
 	server := newHandlerTestServer()
@@ -13,7 +19,7 @@ func TestHomeworkHandlersTeacherOwnershipRules(t *testing.T) {
 		"classId": "class-5a",
 		"course":  "Matematik",
 		"title":   "Kesirler çalışma kağıdı",
-		"dueDate": "2026-06-20",
+		"dueDate": testHomeworkDueDate(),
 	})
 	if allowedRec.Code != http.StatusCreated {
 		t.Fatalf("teacher own class create status = %d, body = %s", allowedRec.Code, allowedRec.Body.String())
@@ -30,7 +36,7 @@ func TestHomeworkHandlersTeacherOwnershipRules(t *testing.T) {
 		"classId": "class-ana",
 		"course":  "Matematik",
 		"title":   "Kapsam dışı ödev",
-		"dueDate": "2026-06-20",
+		"dueDate": testHomeworkDueDate(),
 	})
 	if forbiddenRec.Code != http.StatusForbidden {
 		t.Fatalf("teacher foreign class create status = %d, want %d, body = %s", forbiddenRec.Code, http.StatusForbidden, forbiddenRec.Body.String())
@@ -49,7 +55,7 @@ func TestHomeworkHandlersGuardianOwnershipRules(t *testing.T) {
 		"classId": "class-5a",
 		"course":  "Matematik",
 		"title":   "5A ödevi",
-		"dueDate": "2026-06-20",
+		"dueDate": testHomeworkDueDate(),
 	})
 	if class5Rec.Code != http.StatusCreated {
 		t.Fatalf("create class-5a homework status = %d, body = %s", class5Rec.Code, class5Rec.Body.String())
@@ -62,7 +68,7 @@ func TestHomeworkHandlersGuardianOwnershipRules(t *testing.T) {
 		"classId": "class-6b",
 		"course":  "Matematik",
 		"title":   "6B ödevi",
-		"dueDate": "2026-06-20",
+		"dueDate": testHomeworkDueDate(),
 	})
 	if class6Rec.Code != http.StatusCreated {
 		t.Fatalf("create class-6b homework status = %d, body = %s", class6Rec.Code, class6Rec.Body.String())

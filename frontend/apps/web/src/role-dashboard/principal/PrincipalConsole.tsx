@@ -50,7 +50,7 @@ function mergeTeacherRows(accounts: UserAccount[], records: SchoolTeacherRecord[
       firstName,
       lastName,
       branch: record?.title ?? "",
-      weeklyLessonHours: 0,
+      weeklyLessonHours: record?.weeklyLessonHours ?? 0,
       classId: null,
       className: null,
       username: user.email,
@@ -115,7 +115,28 @@ export function PrincipalConsole({
 
   const activePath = location.pathname.replace(/^\/dashboard\/?/, "");
   const activeTab = activePath.split("/")[0] || "overview";
-  const sectionTeacherOptions = useMemo(() => teachers, [teachers]);
+  // Öğretmenin girdiği sınıflar yayındaki ders programından okunur; ayrı bir sınıf ataması tutulmaz.
+  const sectionTeacherOptions = useMemo(() => {
+    const lessons = data.schedule?.status === "published" ? data.schedule.lessons : [];
+    if (lessons.length === 0) {
+      return teachers;
+    }
+    const classesByTeacher = new Map<string, Map<string, string>>();
+    for (const lesson of lessons) {
+      const byClass = classesByTeacher.get(lesson.teacherId) ?? new Map<string, string>();
+      byClass.set(lesson.classId, lesson.className);
+      classesByTeacher.set(lesson.teacherId, byClass);
+    }
+    return teachers.map((teacher) => {
+      // Ders kaydı öğretmeni kullanıcı kimliğiyle taşır; eski kayıtlar öğretmen kaydı kimliğiyle gelebilir.
+      const byClass = (teacher.userId ? classesByTeacher.get(teacher.userId) : undefined) ?? classesByTeacher.get(teacher.id);
+      if (!byClass || byClass.size === 0) {
+        return teacher;
+      }
+      const names = [...byClass.values()].sort((a, b) => a.localeCompare(b, "tr"));
+      return { ...teacher, classId: [...byClass.keys()][0], className: names.join(", ") };
+    });
+  }, [teachers, data.schedule]);
   const suspended = useSuspendedModules();
   const visibleTabs = useMemo(() => {
     const modules = data.tenant?.enabledModules ?? ["billing"];
@@ -236,27 +257,25 @@ export function PrincipalConsole({
   }
 
   async function deleteClass(classId: string) {
-    setClasses((current) => current.filter((item) => item.id !== classId));
-    setSections((current) => current.filter((item) => item.classId !== classId));
-    setStudents((current) => current.filter((item) => item.classId !== classId));
+    // Silme sunucuda yapılır; aktif öğrencisi veya ders programında dersi olan sınıfı sunucu
+    // 409 ile reddeder ve mesaj kullanıcıya gösterilir. Liste her durumda sunucudan yenilenir.
+    setRosterError(null);
+    try {
+      await api.deleteClass(classId);
+    } catch (deleteError) {
+      setRosterError(deleteError instanceof Error ? deleteError.message : "Sınıf silinemedi.");
+    }
+    await reloadRoster();
   }
 
-  function addSection(payload: { classId: string; name: string; gradeLevel: string; advisor: string; capacity: number }) {
-    const sectionItem: ClassSection = {
-      id: `section-${payload.classId}-${payload.name}`,
-      classId: payload.classId,
-      name: payload.name,
-      gradeLevel: payload.gradeLevel,
-      advisor: payload.advisor,
-      capacity: payload.capacity,
-      createdAt: new Date().toISOString()
-    };
-    setSections((current) => [sectionItem, ...current]);
+  // Şube sunucuda ayrı bir kayıt değildir: her sınıf (ör. "5/A") tek şubedir. Yerel durumda sahte
+  // şube oluşturup silmek kaydedilmediği için yanıltıcıydı; bunun yerine kullanıcı bilgilendirilir.
+  function addSection(_payload: { classId: string; name: string; gradeLevel: string; advisor: string; capacity: number }) {
+    setRosterError("Şubeler ayrı olarak kaydedilmez; her sınıf tek şubedir. Yeni şube için \"5/B\" gibi yeni bir sınıf oluşturun.");
   }
 
-  function deleteSection(sectionId: string) {
-    setSections((current) => current.filter((item) => item.id !== sectionId));
-    setStudents((current) => current.filter((item) => item.sectionId !== sectionId));
+  function deleteSection(_sectionId: string) {
+    setRosterError("Şubeler ayrı olarak silinemez; her sınıf tek şubedir. Şubeyi kaldırmak için sınıfı silin.");
   }
 
   async function addStudent(payload: Omit<ClassStudent, "id" | "createdAt">) {
@@ -311,10 +330,11 @@ export function PrincipalConsole({
 
   async function assignStudentsToSection(studentIds: string[], classId: string, _sectionId: string) {
     setRosterError(null);
-    const startsOn = new Date().toISOString().slice(0, 10);
     try {
+      // Başlangıç tarihi gönderilmez; sunucu yerel (Europe/Istanbul) bugünü kullanır. UTC tarih
+      // gece yarısından sonra bir gün geride kalıyordu.
       for (const studentId of studentIds) {
-        await api.assignClassStudent(classId, { studentId, startsOn });
+        await api.assignClassStudent(classId, { studentId });
       }
       await reloadRoster();
     } catch (assignError) {
@@ -332,6 +352,9 @@ export function PrincipalConsole({
         lastName: payload.lastName,
         title: payload.branch
       });
+      if (payload.weeklyLessonHours > 0 && result.teacher?.id) {
+        await api.updateTeacher(result.teacher.id, { weeklyLessonHours: payload.weeklyLessonHours });
+      }
       await reloadTeachers();
       return result.temporaryPassword;
     } catch (createError) {
@@ -401,7 +424,11 @@ export function PrincipalConsole({
   ) {
     setRosterError(null);
     try {
-      await api.updateTeacher(id, { title: payload.branch });
+      await api.updateTeacher(id, {
+        title: payload.branch,
+        fullName: `${payload.firstName} ${payload.lastName}`.trim(),
+        weeklyLessonHours: payload.weeklyLessonHours
+      });
       await reloadTeachers();
     } catch (updateError) {
       setRosterError(updateError instanceof Error ? updateError.message : "Öğretmen güncellenemedi.");

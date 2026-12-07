@@ -97,7 +97,9 @@ type CreateTeacherInput struct {
 }
 
 type UpdateTeacherInput struct {
-	Title *string `json:"title,omitempty"`
+	Title             *string `json:"title,omitempty"`
+	FullName          *string `json:"fullName,omitempty"`
+	WeeklyLessonHours *int    `json:"weeklyLessonHours,omitempty"`
 }
 
 type ProvisionTeacherInput struct {

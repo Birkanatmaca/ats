@@ -83,6 +83,16 @@ CROSS JOIN (VALUES
 ) AS t(title, description, due_in, repeat)
 WHERE NOT EXISTS (SELECT 1 FROM staff_tasks st WHERE st.tenant_id = c.tenant_id AND st.assignee_id = u.id);
 
+-- 3) İlk kurulumdan kalan, artık kullanılmayan Atlas hesapları (müdür ve öğretmenin eş kopyaları)
+--    listelerde ikinci bir "Cem Arslan" / "Ayşe Kara" olarak görünmesin.
+UPDATE users SET is_active = false, updated_at = now()
+WHERE lower(email) IN ('cem.arslan@atlas.k12.tr', 'ayse.kara@atlas.k12.tr');
+UPDATE tenant_memberships SET status = 'passive'
+WHERE user_id IN (SELECT id FROM users WHERE lower(email) IN ('cem.arslan@atlas.k12.tr', 'ayse.kara@atlas.k12.tr'));
+
+-- 4) Örnek servis aracı tek kişilik kapasiteyle geliyordu; tanıtımda "kapasite aşıldı" görünmesin.
+UPDATE service_vehicles SET capacity = 16 WHERE plate = '34 OTS 101' AND capacity < 16;
+
 COMMIT;
 
 SELECT u.email, r.code AS rol

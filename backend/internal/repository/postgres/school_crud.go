@@ -18,6 +18,11 @@ func (s *Store) ListClasses(ctx context.Context, tenantID string) ([]schooldomai
 }
 
 func (s *Store) CreateClass(ctx context.Context, tenantID string, input schooldomain.CreateClassInput) (schooldomain.PrincipalRosterClass, error) {
+	if dup, err := s.classNameExists(ctx, tenantID, "", input.Name); err != nil {
+		return schooldomain.PrincipalRosterClass{}, err
+	} else if dup {
+		return schooldomain.PrincipalRosterClass{}, schooldomain.ErrDuplicateClassName
+	}
 	var item schooldomain.PrincipalRosterClass
 	err := s.db.QueryRowContext(ctx, `
 INSERT INTO classes (tenant_id, name, level, branch)
@@ -32,6 +37,16 @@ RETURNING id::text, name, created_at`,
 }
 
 func (s *Store) UpdateClass(ctx context.Context, tenantID string, classID string, input schooldomain.UpdateClassInput) (schooldomain.PrincipalRosterClass, error) {
+	if postgresUUID(classID) == "" {
+		return schooldomain.PrincipalRosterClass{}, schooldomain.ErrClassNotFound
+	}
+	if input.Name != nil {
+		if dup, err := s.classNameExists(ctx, tenantID, classID, *input.Name); err != nil {
+			return schooldomain.PrincipalRosterClass{}, err
+		} else if dup {
+			return schooldomain.PrincipalRosterClass{}, schooldomain.ErrDuplicateClassName
+		}
+	}
 	current, ok, err := s.getClass(ctx, tenantID, classID)
 	if err != nil {
 		return schooldomain.PrincipalRosterClass{}, err
@@ -68,6 +83,66 @@ RETURNING id::text, name, created_at`,
 	return item, nil
 }
 
+// DeleteClass sınıfı soft delete ile siler. Aktif öğrencisi ya da arşivlenmemiş bir ders
+// programında dersi olan sınıf silinmez.
+func (s *Store) DeleteClass(ctx context.Context, tenantID string, classID string) error {
+	if postgresUUID(classID) == "" {
+		return schooldomain.ErrClassNotFound
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	var exists bool
+	if err := tx.QueryRowContext(ctx, `
+SELECT EXISTS(
+	SELECT 1 FROM classes WHERE tenant_id = $1 AND id = $2::uuid AND deleted_at IS NULL
+)`, tenantID, classID).Scan(&exists); err != nil {
+		return err
+	}
+	if !exists {
+		return schooldomain.ErrClassNotFound
+	}
+
+	var hasStudents bool
+	if err := tx.QueryRowContext(ctx, `
+SELECT EXISTS(
+	SELECT 1
+	FROM class_students cs
+	JOIN students st ON st.id = cs.student_id AND st.tenant_id = cs.tenant_id AND st.deleted_at IS NULL
+	WHERE cs.tenant_id = $1 AND cs.class_id = $2::uuid
+		AND (cs.ends_on IS NULL OR cs.ends_on >= CURRENT_DATE)
+)`, tenantID, classID).Scan(&hasStudents); err != nil {
+		return err
+	}
+	if hasStudents {
+		return schooldomain.ErrClassHasStudents
+	}
+
+	var hasLessons bool
+	if err := tx.QueryRowContext(ctx, `
+SELECT EXISTS(
+	SELECT 1
+	FROM schedule_lessons sl
+	JOIN schedules sch ON sch.id = sl.schedule_id AND sch.tenant_id = sl.tenant_id
+	WHERE sl.tenant_id = $1 AND sl.class_id = $2::uuid AND sch.status <> 'archived'
+)`, tenantID, classID).Scan(&hasLessons); err != nil {
+		return err
+	}
+	if hasLessons {
+		return schooldomain.ErrClassHasLessons
+	}
+
+	if _, err := tx.ExecContext(ctx, `
+UPDATE classes SET deleted_at = now()
+WHERE tenant_id = $1 AND id = $2::uuid AND deleted_at IS NULL`, tenantID, classID); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
 func (s *Store) ListStudents(ctx context.Context, tenantID string) ([]schooldomain.PrincipalRosterStudent, error) {
 	return s.listPrincipalStudents(ctx, tenantID)
 }
@@ -83,7 +158,8 @@ SELECT DISTINCT ON (s.id)
 	s.status,
 	s.created_at,
 	COALESCE(g.full_name, '') AS guardian_name,
-	COALESCE(g.phone, '') AS guardian_phone
+	COALESCE(g.phone, '') AS guardian_phone,
+	` + studentExtraColumns + `
 FROM students s
 LEFT JOIN LATERAL (
 	SELECT class_id
@@ -156,6 +232,7 @@ ORDER BY s.id, s.student_number`
 			fullName  string
 			birthDate sql.NullTime
 			status    string
+			extra     studentExtra
 		)
 		if err := rows.Scan(
 			&item.ID,
@@ -167,10 +244,13 @@ ORDER BY s.id, s.student_number`
 			&item.CreatedAt,
 			&item.GuardianName,
 			&item.GuardianPhone,
+			&extra.Gender,
+			&extra.FirstName,
+			&extra.LastName,
 		); err != nil {
 			return nil, err
 		}
-		item.FirstName, item.LastName = splitFullName(fullName)
+		extra.apply(&item, fullName)
 		if birthDate.Valid {
 			item.BirthDate = birthDate.Time.Format("2006-01-02")
 		}
@@ -186,7 +266,11 @@ ORDER BY s.id, s.student_number`
 }
 
 func (s *Store) CreateStudent(ctx context.Context, tenantID string, input schooldomain.CreateStudentInput) (schooldomain.PrincipalRosterStudent, error) {
+	input.ClassID = strings.TrimSpace(input.ClassID)
 	if input.ClassID != "" {
+		if postgresUUID(input.ClassID) == "" {
+			return schooldomain.PrincipalRosterStudent{}, schooldomain.Invalid("Geçersiz sınıf kimliği.")
+		}
 		if ok, err := s.classExists(ctx, tenantID, input.ClassID); err != nil {
 			return schooldomain.PrincipalRosterStudent{}, err
 		} else if !ok {
@@ -216,10 +300,11 @@ func (s *Store) CreateStudent(ctx context.Context, tenantID string, input school
 
 	var studentID string
 	err = tx.QueryRowContext(ctx, `
-INSERT INTO students (tenant_id, full_name, student_number, birth_date, status)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO students (tenant_id, full_name, student_number, birth_date, status, gender, first_name, last_name)
+VALUES ($1, $2, $3, $4, $5, NULLIF($6, ''), $7, $8)
 RETURNING id::text`,
 		tenantID, fullName, strings.TrimSpace(input.SchoolNumber), birthDate, status,
+		strings.TrimSpace(input.Gender), strings.TrimSpace(input.FirstName), strings.TrimSpace(input.LastName),
 	).Scan(&studentID)
 	if err != nil {
 		return schooldomain.PrincipalRosterStudent{}, err
@@ -232,7 +317,7 @@ RETURNING id::text`,
 	}
 
 	if input.ClassID != "" {
-		startsOn := time.Now().UTC().Format("2006-01-02")
+		startsOn := localToday()
 		if _, err := tx.ExecContext(ctx, `
 INSERT INTO class_students (tenant_id, class_id, student_id, starts_on)
 VALUES ($1, $2::uuid, $3::uuid, $4::date)`,
@@ -263,7 +348,11 @@ func (s *Store) UpdateStudent(ctx context.Context, tenantID string, studentID st
 	status := current.Status
 	birthDate := current.BirthDate
 	classID := current.ClassID
+	gender := current.Gender
 
+	if input.Gender != nil {
+		gender = strings.TrimSpace(*input.Gender)
+	}
 	if input.FirstName != nil {
 		firstName = strings.TrimSpace(*input.FirstName)
 	}
@@ -281,6 +370,9 @@ func (s *Store) UpdateStudent(ctx context.Context, tenantID string, studentID st
 	}
 	if input.ClassID != nil {
 		classID = strings.TrimSpace(*input.ClassID)
+		if classID != "" && postgresUUID(classID) == "" {
+			return schooldomain.PrincipalRosterStudent{}, schooldomain.Invalid("Geçersiz sınıf kimliği.")
+		}
 	}
 
 	fullName := schooldomain.JoinFullName(firstName, lastName)
@@ -314,9 +406,11 @@ func (s *Store) UpdateStudent(ctx context.Context, tenantID string, studentID st
 
 	res, err := tx.ExecContext(ctx, `
 UPDATE students
-SET full_name = $3, student_number = $4, birth_date = $5, status = $6
+SET full_name = $3, student_number = $4, birth_date = $5, status = $6,
+	gender = NULLIF($7, ''), first_name = $8, last_name = $9
 WHERE tenant_id = $1 AND id = $2::uuid AND deleted_at IS NULL`,
 		tenantID, studentID, fullName, schoolNumber, birthSQL, schooldomain.StudentStatusDB(status),
+		gender, firstName, lastName,
 	)
 	if err != nil {
 		return schooldomain.PrincipalRosterStudent{}, err
@@ -353,7 +447,8 @@ WHERE tenant_id = $1 AND id = $2::uuid AND deleted_at IS NULL`,
 				return schooldomain.PrincipalRosterStudent{}, schooldomain.ErrClassNotFound
 			}
 		}
-		if err := s.reassignClassStudentTx(ctx, tx, tenantID, classID, studentID, time.Now().UTC().Format("2006-01-02")); err != nil {
+		// Aynı sınıfla yeniden kaydetmek mevcut atamayı bitirip yeniden oluşturmaz (reassign no-op).
+		if err := s.reassignClassStudentTx(ctx, tx, tenantID, classID, studentID, localToday()); err != nil {
 			return schooldomain.PrincipalRosterStudent{}, err
 		}
 	}
@@ -410,7 +505,7 @@ RETURNING id::text, tenant_id::text, name, code`,
 
 func (s *Store) ListTeachers(ctx context.Context, tenantID string) ([]schooldomain.Teacher, error) {
 	rows, err := s.db.QueryContext(ctx, `
-SELECT t.id::text, t.tenant_id::text, t.user_id::text, u.full_name, COALESCE(t.title, '')
+SELECT t.id::text, t.tenant_id::text, t.user_id::text, u.full_name, COALESCE(t.title, ''), t.weekly_lesson_hours
 FROM teachers t
 JOIN users u ON u.id = t.user_id
 WHERE t.tenant_id = $1
@@ -423,7 +518,7 @@ ORDER BY u.full_name`, tenantID)
 	out := []schooldomain.Teacher{}
 	for rows.Next() {
 		var item schooldomain.Teacher
-		if err := rows.Scan(&item.ID, &item.TenantID, &item.UserID, &item.FullName, &item.Title); err != nil {
+		if err := rows.Scan(&item.ID, &item.TenantID, &item.UserID, &item.FullName, &item.Title, &item.WeeklyLessonHours); err != nil {
 			return nil, err
 		}
 		out = append(out, item)
@@ -462,29 +557,51 @@ RETURNING id::text, tenant_id::text, user_id::text, COALESCE(title, '')`,
 }
 
 func (s *Store) UpdateTeacher(ctx context.Context, tenantID string, teacherID string, input schooldomain.UpdateTeacherInput) (schooldomain.Teacher, error) {
-	if input.Title == nil {
-		return s.loadTeacher(ctx, tenantID, teacherID)
-	}
-	title := strings.TrimSpace(*input.Title)
-	var item schooldomain.Teacher
-	err := s.db.QueryRowContext(ctx, `
-UPDATE teachers
-SET title = NULLIF($3, '')
-WHERE tenant_id = $1 AND id = $2::uuid
-RETURNING id::text, tenant_id::text, user_id::text, COALESCE(title, '')`,
-		tenantID, teacherID, title,
-	).Scan(&item.ID, &item.TenantID, &item.UserID, &item.Title)
-	if errors.Is(err, sql.ErrNoRows) {
-		return schooldomain.Teacher{}, schooldomain.ErrTeacherNotFound
-	}
+	current, err := s.loadTeacher(ctx, tenantID, teacherID)
 	if err != nil {
 		return schooldomain.Teacher{}, err
 	}
-	_ = s.db.QueryRowContext(ctx, `SELECT full_name FROM users WHERE id = $1::uuid`, item.UserID).Scan(&item.FullName)
-	return item, nil
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return schooldomain.Teacher{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if input.Title != nil || input.WeeklyLessonHours != nil {
+		title := current.Title
+		if input.Title != nil {
+			title = strings.TrimSpace(*input.Title)
+		}
+		hours := current.WeeklyLessonHours
+		if input.WeeklyLessonHours != nil {
+			hours = *input.WeeklyLessonHours
+		}
+		if _, err := tx.ExecContext(ctx, `
+UPDATE teachers SET title = NULLIF($3, ''), weekly_lesson_hours = $4
+WHERE tenant_id = $1 AND id = $2::uuid`, tenantID, teacherID, title, hours); err != nil {
+			return schooldomain.Teacher{}, err
+		}
+	}
+	if input.FullName != nil {
+		// Ad değişikliği kullanıcının kendisine yazılır; öğretmen kaydı ayrı bir isim tutmaz.
+		if _, err := tx.ExecContext(ctx, `
+UPDATE users SET full_name = $2, updated_at = now() WHERE id = $1::uuid`, current.UserID, strings.TrimSpace(*input.FullName)); err != nil {
+			return schooldomain.Teacher{}, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return schooldomain.Teacher{}, err
+	}
+	return s.loadTeacher(ctx, tenantID, teacherID)
 }
 
 func (s *Store) AssignClassStudent(ctx context.Context, tenantID string, classID string, input schooldomain.AssignClassStudentInput) (schooldomain.ClassStudentAssignment, error) {
+	input.StudentID = strings.TrimSpace(input.StudentID)
+	if postgresUUID(classID) == "" {
+		return schooldomain.ClassStudentAssignment{}, schooldomain.ErrClassNotFound
+	}
+	if postgresUUID(input.StudentID) == "" {
+		return schooldomain.ClassStudentAssignment{}, schooldomain.Invalid("Geçersiz öğrenci kimliği.")
+	}
 	if ok, err := s.classExists(ctx, tenantID, classID); err != nil {
 		return schooldomain.ClassStudentAssignment{}, err
 	} else if !ok {
@@ -497,7 +614,11 @@ func (s *Store) AssignClassStudent(ctx context.Context, tenantID string, classID
 	}
 	startsOn := strings.TrimSpace(input.StartsOn)
 	if startsOn == "" {
-		startsOn = time.Now().UTC().Format("2006-01-02")
+		startsOn = localToday()
+	} else if parsed, err := time.Parse("2006-01-02", startsOn); err != nil {
+		return schooldomain.ClassStudentAssignment{}, schooldomain.Invalid("Başlangıç tarihi geçerli bir tarih olmalıdır (YYYY-AA-GG).")
+	} else {
+		startsOn = parsed.Format("2006-01-02")
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -634,10 +755,29 @@ func (s *Store) studentNumberExists(ctx context.Context, tenantID, studentID, nu
 	err := s.db.QueryRowContext(ctx, `
 SELECT EXISTS(
 	SELECT 1 FROM students
-	WHERE tenant_id = $1 AND student_number = $2 AND deleted_at IS NULL
+	WHERE tenant_id = $1 AND lower(btrim(student_number)) = lower(btrim($2)) AND deleted_at IS NULL
 		AND ($3 = '' OR id <> $3::uuid)
 )`, tenantID, number, studentID).Scan(&exists)
 	return exists, err
+}
+
+// classNameExists aynı kurumda (silinmemiş) aynı adlı sınıf var mı diye büyük/küçük harf
+// ve Türkçe karakter duyarsız bakar. excludeID güncellenen sınıfın kendisidir.
+func (s *Store) classNameExists(ctx context.Context, tenantID, excludeID, name string) (bool, error) {
+	var exists bool
+	err := s.db.QueryRowContext(ctx, `
+SELECT EXISTS(
+	SELECT 1 FROM classes
+	WHERE tenant_id = $1 AND deleted_at IS NULL
+		AND `+schooldomain.TurkishFoldSQL("btrim(name)")+` = $2
+		AND ($3 = '' OR id <> $3::uuid)
+)`, tenantID, schooldomain.FoldTurkish(strings.TrimSpace(name)), excludeID).Scan(&exists)
+	return exists, err
+}
+
+// localToday sürecin yerel saat dilimine (Europe/Istanbul) göre bugünün tarihini döner.
+func localToday() string {
+	return time.Now().Format("2006-01-02")
 }
 
 func (s *Store) subjectCodeExists(ctx context.Context, tenantID, code string) (bool, error) {
@@ -677,12 +817,12 @@ SELECT EXISTS(SELECT 1 FROM academic_years WHERE tenant_id = $1 AND id = $2::uui
 func (s *Store) loadTeacher(ctx context.Context, tenantID, teacherID string) (schooldomain.Teacher, error) {
 	var item schooldomain.Teacher
 	err := s.db.QueryRowContext(ctx, `
-SELECT t.id::text, t.tenant_id::text, t.user_id::text, u.full_name, COALESCE(t.title, '')
+SELECT t.id::text, t.tenant_id::text, t.user_id::text, u.full_name, COALESCE(t.title, ''), t.weekly_lesson_hours
 FROM teachers t
 JOIN users u ON u.id = t.user_id
 WHERE t.tenant_id = $1 AND t.id = $2::uuid`,
 		tenantID, teacherID,
-	).Scan(&item.ID, &item.TenantID, &item.UserID, &item.FullName, &item.Title)
+	).Scan(&item.ID, &item.TenantID, &item.UserID, &item.FullName, &item.Title, &item.WeeklyLessonHours)
 	if errors.Is(err, sql.ErrNoRows) {
 		return schooldomain.Teacher{}, schooldomain.ErrTeacherNotFound
 	}
@@ -718,26 +858,53 @@ func (s *Store) getPrincipalStudent(ctx context.Context, tenantID, studentID str
 
 func (s *Store) reassignClassStudentTx(ctx context.Context, tx *sql.Tx, tenantID, classID, studentID, startsOn string) error {
 	if classID == "" {
+		// Sınıftan çıkarma: açık atamalar bugün itibarıyla kapatılır.
 		_, err := tx.ExecContext(ctx, `
 UPDATE class_students
-SET ends_on = $3::date
+SET ends_on = GREATEST(starts_on, $3::date)
 WHERE tenant_id = $1 AND student_id = $2::uuid AND ends_on IS NULL`,
 			tenantID, studentID, startsOn,
 		)
 		return err
 	}
-	_, err := tx.ExecContext(ctx, `
-UPDATE class_students
-SET ends_on = ($4::date - INTERVAL '1 day')
+
+	// Öğrenci zaten yalnızca bu sınıfta açık atamaya sahipse hiçbir şey değişmez.
+	var sameClass, otherOpen bool
+	if err := tx.QueryRowContext(ctx, `
+SELECT
+	COALESCE(bool_or(class_id = $3::uuid), false),
+	COALESCE(bool_or(class_id <> $3::uuid), false)
+FROM class_students
 WHERE tenant_id = $1 AND student_id = $2::uuid AND ends_on IS NULL`,
-		tenantID, studentID, classID, startsOn,
-	)
-	if err != nil {
+		tenantID, studentID, classID,
+	).Scan(&sameClass, &otherOpen); err != nil {
 		return err
 	}
-	_, err = tx.ExecContext(ctx, `
+	if sameClass && !otherOpen {
+		return nil
+	}
+
+	// Yeni başlangıçtan önce başlamış açık atamalar bir gün önce kapatılır; aynı gün (veya
+	// sonra) başlamış olanlar fiilen hiç başlamadığı için silinir.
+	if _, err := tx.ExecContext(ctx, `
+DELETE FROM class_students
+WHERE tenant_id = $1 AND student_id = $2::uuid AND ends_on IS NULL AND starts_on >= $3::date`,
+		tenantID, studentID, startsOn,
+	); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `
+UPDATE class_students
+SET ends_on = ($3::date - 1)
+WHERE tenant_id = $1 AND student_id = $2::uuid AND ends_on IS NULL`,
+		tenantID, studentID, startsOn,
+	); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, `
 INSERT INTO class_students (tenant_id, class_id, student_id, starts_on)
-VALUES ($1, $2::uuid, $3::uuid, $4::date)`,
+VALUES ($1, $2::uuid, $3::uuid, $4::date)
+ON CONFLICT (tenant_id, class_id, student_id, starts_on) DO UPDATE SET ends_on = NULL`,
 		tenantID, classID, studentID, startsOn,
 	)
 	return err

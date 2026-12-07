@@ -15,6 +15,7 @@ import (
 func (h *Handler) registerAnnouncementRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/announcements", h.listAnnouncements)
 	mux.HandleFunc("POST /api/v1/announcements", h.createAnnouncement)
+	mux.HandleFunc("POST /api/v1/announcements/audience-preview", h.previewAnnouncementAudience)
 	mux.HandleFunc("GET /api/v1/announcements/{id}", h.getAnnouncement)
 	mux.HandleFunc("PATCH /api/v1/announcements/{id}", h.updateAnnouncement)
 	mux.HandleFunc("DELETE /api/v1/announcements/{id}", h.deleteAnnouncement)
@@ -50,7 +51,70 @@ func (h *Handler) listAnnouncements(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	httpx.WriteJSON(w, http.StatusOK, items, nil)
+	httpx.WriteJSON(w, http.StatusOK, paginateAnnouncements(r, items), nil)
+}
+
+// paginateAnnouncements ?limit= (en fazla 100) ve ?offset= parametrelerini uygular.
+// Parametre verilmezse liste eskisi gibi tam döner.
+func paginateAnnouncements(r *http.Request, items []announcementdomain.Announcement) []announcementdomain.Announcement {
+	query := r.URL.Query()
+	rawLimit := strings.TrimSpace(query.Get("limit"))
+	rawOffset := strings.TrimSpace(query.Get("offset"))
+	if rawLimit == "" && rawOffset == "" {
+		return items
+	}
+	offset := parseIntParam(rawOffset, 0, 0, len(items))
+	limit := parseIntParam(rawLimit, 100, 1, 100)
+	if offset >= len(items) {
+		return []announcementdomain.Announcement{}
+	}
+	end := offset + limit
+	if end > len(items) {
+		end = len(items)
+	}
+	return items[offset:end]
+}
+
+// writeAnnouncementValidationError hedef/planlama doğrulama hatalarını 400 olarak yazar.
+func writeAnnouncementValidationError(w http.ResponseWriter, err error) bool {
+	switch {
+	case errors.Is(err, announcementapp.ErrInvalidRole):
+		httpx.WriteError(w, http.StatusBadRequest, "INVALID_AUDIENCE_ROLE", "Geçersiz hedef rol. İzin verilen roller: öğretmen, veli, öğrenci, rehberlik, müdür, personel, şoför.", nil)
+	case errors.Is(err, announcementapp.ErrInvalidTarget):
+		httpx.WriteError(w, http.StatusBadRequest, "INVALID_AUDIENCE_TARGET", "Seçilen sınıf, şube, öğrenci veya kullanıcı bu kuruma ait değil.", nil)
+	case errors.Is(err, announcementapp.ErrScheduleInPast):
+		httpx.WriteError(w, http.StatusBadRequest, "SCHEDULE_IN_PAST", "Planlanan zaman geçmişte olamaz.", nil)
+	default:
+		return false
+	}
+	return true
+}
+
+func (h *Handler) previewAnnouncementAudience(w http.ResponseWriter, r *http.Request) {
+	principal, ok := requirePrincipalRole(w, r, identity.RolePrincipal, identity.RoleSystemAdmin, identity.RoleSuperAdmin)
+	if !ok {
+		return
+	}
+	var input struct {
+		Audiences []announcementdomain.AudienceTarget `json:"audiences"`
+	}
+	if err := httpx.DecodeJSON(r, &input); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Hedef kitle okunamadı.", nil)
+		return
+	}
+	count, err := h.announcements.PreviewAudienceCount(r.Context(), principal.TenantID, input.Audiences)
+	if writeAnnouncementValidationError(w, err) {
+		return
+	}
+	if errors.Is(err, announcementapp.ErrInvalidInput) {
+		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "En az bir hedef seçilmelidir.", nil)
+		return
+	}
+	if err != nil {
+		httpx.WriteError(w, http.StatusInternalServerError, "ANNOUNCEMENT_AUDIENCE_PREVIEW_FAILED", "Alıcı sayısı hesaplanamadı.", nil)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]int{"recipientCount": count}, nil)
 }
 
 func (h *Handler) createAnnouncement(w http.ResponseWriter, r *http.Request) {
@@ -67,6 +131,9 @@ func (h *Handler) createAnnouncement(w http.ResponseWriter, r *http.Request) {
 		input.Publish = true
 	}
 	created, err := h.announcements.Create(r.Context(), principal.TenantID, principal.UserID, input)
+	if writeAnnouncementValidationError(w, err) {
+		return
+	}
 	if errors.Is(err, announcementapp.ErrInvalidInput) {
 		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Başlık, içerik ve hedef kitle zorunludur.", nil)
 		return
@@ -114,6 +181,9 @@ func (h *Handler) updateAnnouncement(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	updated, err := h.announcements.Update(r.Context(), principal.TenantID, principal.UserID, r.PathValue("id"), input)
+	if writeAnnouncementValidationError(w, err) {
+		return
+	}
 	if errors.Is(err, announcementapp.ErrInvalidInput) {
 		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Güncellenecek duyuru alanları geçerli olmalıdır.", nil)
 		return
@@ -304,5 +374,5 @@ func (h *Handler) guardianAnnouncements(w http.ResponseWriter, r *http.Request) 
 		httpx.WriteError(w, http.StatusInternalServerError, "ANNOUNCEMENTS_LIST_FAILED", "Duyurular okunamadı.", nil)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, items, nil)
+	httpx.WriteJSON(w, http.StatusOK, paginateAnnouncements(r, items), nil)
 }

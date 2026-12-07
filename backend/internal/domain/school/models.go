@@ -34,6 +34,8 @@ type Teacher struct {
 	TenantID string `json:"tenantId"`
 	FullName string `json:"fullName"`
 	Title    string `json:"title"`
+	// WeeklyLessonHours ders programı oluşturucunun kullandığı haftalık kapasitedir.
+	WeeklyLessonHours int `json:"weeklyLessonHours"`
 }
 
 type Subject struct {

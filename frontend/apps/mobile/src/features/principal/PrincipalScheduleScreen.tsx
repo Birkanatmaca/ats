@@ -31,6 +31,7 @@ import { LoadingBlock } from "@/shared/ui/LoadingBlock";
 import { PageSheet } from "@/shared/ui/PageSheet";
 import { SheetStats } from "@/shared/ui/SheetStats";
 import { sortLessons } from "@/shared/utils/lessonSchedule";
+import { weekdayLabel } from "@/shared/utils/lessonSchedule";
 
 type TabMode = "program" | "planlama" | "musaitlik";
 type ViewMode = "class" | "teacher";
@@ -665,7 +666,7 @@ function scheduleChangeSummary(item: ScheduleChangeLog) {
   const after = item.after ?? {};
   const parts: string[] = [];
   if (before.dayOfWeek !== after.dayOfWeek || before.startTime !== after.startTime || before.endTime !== after.endTime) {
-    parts.push(`${after.dayOfWeek ?? "-"}. gün ${after.startTime ?? "-"}-${after.endTime ?? "-"}`);
+    parts.push(`${after.dayOfWeek ? weekdayLabel(Number(after.dayOfWeek)) : "-"} ${after.startTime ?? "-"}-${after.endTime ?? "-"}`);
   }
   if (before.teacherId !== after.teacherId) {
     parts.push("öğretmen değişti");

@@ -45,6 +45,8 @@ type Note struct {
 	Sensitivity string    `json:"sensitivity"`
 	CreatedAt   time.Time `json:"createdAt"`
 	UpdatedAt   time.Time `json:"updatedAt"`
+	// Masked: gizli not, rehber öğretmen dışındaki rol için başlık ve içeriği gizlenerek döndü.
+	Masked bool `json:"masked,omitempty"`
 }
 
 type CreateNoteInput struct {

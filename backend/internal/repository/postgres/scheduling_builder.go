@@ -41,7 +41,8 @@ SELECT COALESCE(MAX(version), 0) + 1 FROM schedules WHERE tenant_id = $1`, tenan
 	defer func() { _ = tx.Rollback() }()
 
 	var newID string
-	name := fmt.Sprintf("Kopya — %s", source.Name)
+	// Kopya yayınlanabileceği için "Kopya — " öneki yerine kalıcı ad verilir.
+	name := schedulingapp.DraftScheduleName(s.clock(), version)
 	err = tx.QueryRowContext(ctx, `
 INSERT INTO schedules (tenant_id, name, status, version, score, created_by, updated_at)
 VALUES ($1, $2, 'draft', $3, $4, $5, now())

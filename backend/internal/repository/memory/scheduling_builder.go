@@ -33,9 +33,10 @@ func (s *Store) CloneSchedule(_ context.Context, tenantID, scheduleID, actorUser
 	newID := fmt.Sprintf("schedule-clone-%d", len(s.schedules)+1)
 	cloned := source
 	cloned.ID = newID
-	cloned.Name = fmt.Sprintf("Kopya — %s", source.Name)
 	cloned.Status = scheduling.ScheduleDraft
 	cloned.Version = source.Version + 1
+	// Kopya yayınlanabileceği için "Kopya — " öneki yerine kalıcı ad verilir.
+	cloned.Name = schedulingapp.DraftScheduleName(s.clock(), cloned.Version)
 	cloned.UpdatedAt = s.clock()
 	clonedLessons := make([]scheduling.Lesson, len(source.Lessons))
 	for i, lesson := range source.Lessons {

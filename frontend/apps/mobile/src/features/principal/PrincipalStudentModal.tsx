@@ -18,6 +18,7 @@ import { colors } from "@/shared/theme/colors";
 import { BottomSheet } from "@/shared/ui/BottomSheet";
 import { attendanceLabel } from "@/shared/utils/labels";
 import { themed } from "@/shared/theme/dynamic";
+import { formatDate } from "@/shared/utils/labels";
 
 const emptyForm = (classId = ""): StudentFormPayload => ({
   schoolNumber: "",
@@ -506,7 +507,7 @@ function BillingStudentPanel({ student }: { student: PrincipalRosterStudent }) {
               <View style={styles.recordCopy}>
                 <Text style={styles.recordTitle}>{item.planName ?? "Ödeme planı"}</Text>
                 <Text style={styles.recordMeta}>
-                  {item.dueDate} · {money(item.remainingAmount)}
+                  {formatDate(item.dueDate)} · {money(item.remainingAmount)}
                 </Text>
               </View>
               <Pressable

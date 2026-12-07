@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { ChevronRight, MapPin, PauseCircle, PlayCircle, UserRound } from "lucide-react-native";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { formatLiveStatus } from "@/features/transport/formatLiveStatus";
 import { plannedPathFor } from "@/features/transport/liveMapShared";
@@ -14,6 +14,8 @@ import { colors } from "@/shared/theme/colors";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
 import { Screen } from "@/shared/ui/Screen";
+import { directionLabels, startDriverSharingForRoute, suggestDriverRoute } from "./driverApi";
+import { DriverStopList } from "./DriverStopList";
 
 function formatSeenAt(value?: string) {
   if (!value) return "Henüz konum paylaşılmadı";
@@ -40,7 +42,7 @@ export function DriverTrackingScreen() {
   });
 
   const startMut = useMutation({
-    mutationFn: () => api.startDriverSharing(),
+    mutationFn: (routeId?: string) => startDriverSharingForRoute(routeId),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.driverSession });
       await queryClient.invalidateQueries({ queryKey: queryKeys.serviceRoutes });
@@ -58,7 +60,12 @@ export function DriverTrackingScreen() {
   const summary = sessionQ.data;
   const activeTrip = summary?.activeTrip;
   const lastLocation = activeTrip?.lastLocation;
-  const route = summary?.routes?.[0];
+  const routes = summary?.routes ?? [];
+  // Birden fazla rota (ör. sabah + akşam) varsa şoför başlatmadan önce seçer; varsayılan saate göre önerilir.
+  const [pickedRouteId, setPickedRouteId] = useState<string | undefined>();
+  const selectedRoute = routes.find((item) => item.id === pickedRouteId) ?? suggestDriverRoute(routes);
+  const route = routes.find((item) => item.id === activeTrip?.routeId) ?? selectedRoute;
+  const showRoutePicker = routes.length > 1 && !activeTrip;
   const sharingActive = summary?.isSharing ?? summary?.staff.sharingStatus === "active";
   const busy = startMut.isPending || stopMut.isPending;
   const locationShare = useDriverLocationSharing(summary ? sharingActive : undefined, activeTrip?.id);
@@ -74,7 +81,8 @@ export function DriverTrackingScreen() {
       await stopMut.mutateAsync();
       return;
     }
-    await startMut.mutateAsync();
+    // Hata mesajı startMut.isError ile kartta gösterilir.
+    await startMut.mutateAsync(routes.length > 1 ? selectedRoute?.id : undefined).catch(() => undefined);
   }
 
   return (
@@ -132,7 +140,7 @@ export function DriverTrackingScreen() {
             emptyText="İlk konum bekleniyor…"
             linkLabel="Son konumu haritada aç"
             plannedPath={plannedPathFor(
-              summary?.routes?.find((item) => item.id === activeTrip?.routeId) ?? route,
+              route,
               activeTrip?.direction
             )}
             vehicles={[
@@ -155,6 +163,7 @@ export function DriverTrackingScreen() {
           </Text>
         ) : null}
 
+        {startMut.isError ? <Text style={styles.shareError}>Servis başlatılamadı. Rota seçimini kontrol edip tekrar deneyin.</Text> : null}
         {locationShare.error ? <Text style={styles.shareError}>{locationShare.error}</Text> : null}
         {locationShare.permissionDenied && driverSharingRunsInBackground ? (
           <Pressable accessibilityRole="button" onPress={() => void Linking.openSettings()} style={styles.settingsButton}>
@@ -165,17 +174,34 @@ export function DriverTrackingScreen() {
           <Text style={styles.shareMeta}>Son GPS gönderimi: {formatSeenAt(locationShare.lastSentAt)}</Text>
         ) : null}
 
-        {(route?.stops ?? []).slice(0, 4).map((stop, index) => (
-          <View key={stop.id} style={styles.stopRow}>
-            <View style={[styles.stopIndex, sharingActive && styles.stopIndexActive]}>
-              <Text style={styles.stopIndexText}>{index + 1}</Text>
-            </View>
-            <View style={styles.stopCopy}>
-              <Text style={styles.stopName}>{stop.name}</Text>
-              <Text style={styles.stopTime}>{stop.plannedTime}</Text>
-            </View>
+        {showRoutePicker ? (
+          <View style={styles.pickerWrap}>
+            <Text style={styles.pickerTitle}>Başlatılacak rota</Text>
+            {routes.map((item) => {
+              const selected = item.id === selectedRoute?.id;
+              return (
+                <Pressable
+                  key={item.id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  disabled={busy}
+                  onPress={() => setPickedRouteId(item.id)}
+                  style={({ pressed }) => [styles.pickerRow, selected && styles.pickerRowSelected, pressed && styles.pickerRowPressed]}
+                >
+                  <View style={[styles.pickerRadio, selected && styles.pickerRadioSelected]} />
+                  <View style={styles.pickerCopy}>
+                    <Text style={styles.pickerName}>{item.name}</Text>
+                    <Text style={styles.pickerMeta}>
+                      {directionLabels[item.direction] ?? item.direction} · {item.vehiclePlate || "Araç yok"} · {item.stops?.length ?? 0} durak
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
           </View>
-        ))}
+        ) : null}
+
+        <DriverStopList route={route} tripId={sharingActive ? activeTrip?.id : undefined} highlight={sharingActive} />
       </View>
 
       <Pressable
@@ -243,13 +269,27 @@ const styles = StyleSheet.create({
   settingsButton: { alignSelf: "flex-start", paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.14)" },
   settingsButtonText: { color: "#fff", fontSize: 13, fontWeight: "700" },
   shareMeta: { color: "rgba(255,255,255,0.65)", fontSize: 11, fontWeight: "600" },
-  stopRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.08)" },
-  stopIndex: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.12)" },
-  stopIndexActive: { backgroundColor: colors.accent },
-  stopIndexText: { color: "#fff", fontSize: 12, fontWeight: "700" },
-  stopCopy: { flex: 1, gap: 2 },
-  stopName: { color: "#fff", fontSize: 13, fontWeight: "600" },
-  stopTime: { color: "rgba(255,255,255,0.72)", fontSize: 12, fontWeight: "600" },
+  pickerWrap: { gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.08)" },
+  pickerTitle: { color: "rgba(255,255,255,0.72)", fontSize: 12, fontWeight: "700" },
+  pickerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minHeight: 48,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 14,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    borderWidth: 1,
+    borderColor: "transparent"
+  },
+  pickerRowSelected: { borderColor: colors.accent, backgroundColor: "rgba(255,255,255,0.12)" },
+  pickerRowPressed: { opacity: 0.75 },
+  pickerRadio: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: "rgba(255,255,255,0.5)" },
+  pickerRadioSelected: { borderColor: colors.accent, backgroundColor: colors.accent },
+  pickerCopy: { flex: 1, gap: 2 },
+  pickerName: { color: "#fff", fontSize: 13, fontWeight: "700" },
+  pickerMeta: { color: "rgba(255,255,255,0.65)", fontSize: 11, fontWeight: "600" },
   action: {
     minHeight: 154,
     borderRadius: 77,

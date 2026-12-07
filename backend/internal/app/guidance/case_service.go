@@ -96,6 +96,9 @@ func (s *Service) CreateCase(ctx context.Context, tenantID, actorID, role string
 	if priority == "" {
 		priority = domain.CasePriorityMedium
 	}
+	if !validCasePriority(priority) {
+		return domain.Case{}, ErrInvalidPriority
+	}
 	sensitivity := strings.TrimSpace(input.Sensitivity)
 	if sensitivity == "" {
 		sensitivity = "guidance_confidential"
@@ -130,6 +133,24 @@ func (s *Service) UpdateCase(ctx context.Context, tenantID, userID, role, caseID
 	}
 	if !s.repo.GuidanceCanAccessStudent(ctx, tenantID, userID, current.StudentID) {
 		return domain.Case{}, ErrStudentOutScope
+	}
+	if input.Status != nil && !validCaseStatus(*input.Status) {
+		return domain.Case{}, ErrInvalidCaseStatus
+	}
+	if input.Priority != nil && !validCasePriority(*input.Priority) {
+		return domain.Case{}, ErrInvalidPriority
+	}
+	if input.OwnerUserID != nil {
+		owner := strings.TrimSpace(*input.OwnerUserID)
+		input.OwnerUserID = &owner
+		// Vaka sorumlusu yalnızca bu kurumdaki etkin bir rehber öğretmen olabilir (vakaları yalnızca
+		// rehber rolü yönetir). Mevcut sorumlu değişmiyorsa yeniden doğrulanmaz.
+		if owner != "" && owner != current.OwnerUserID {
+			checker, ok := s.repo.(guidanceStaffChecker)
+			if !ok || !checker.IsGuidanceStaff(ctx, tenantID, owner) {
+				return domain.Case{}, ErrInvalidCaseOwner
+			}
+		}
 	}
 	if input.OwnerUserID != nil && strings.TrimSpace(*input.OwnerUserID) != "" && *input.OwnerUserID != current.OwnerUserID {
 		meta, _ := json.Marshal(map[string]string{
@@ -242,6 +263,9 @@ func (s *Service) CreateCaseEvent(ctx context.Context, tenantID, userID, role, c
 	if body == "" && title == "" {
 		return domain.CaseEvent{}, ErrInvalidInput
 	}
+	if !validOccurredAt(input.OccurredAt) {
+		return domain.CaseEvent{}, ErrInvalidOccurredAt
+	}
 	eventType := input.EventType
 	if eventType == "" {
 		eventType = domain.CaseEventTypeNote
@@ -277,6 +301,9 @@ func (s *Service) UpdateCaseEvent(ctx context.Context, tenantID, userID, role, c
 	}
 	if !s.repo.GuidanceCanAccessStudent(ctx, tenantID, userID, current.StudentID) {
 		return domain.CaseEvent{}, ErrStudentOutScope
+	}
+	if !validOccurredAt(input.OccurredAt) {
+		return domain.CaseEvent{}, ErrInvalidOccurredAt
 	}
 	updated, ok := s.repo.UpdateGuidanceCaseEvent(ctx, tenantID, strings.TrimSpace(caseID), strings.TrimSpace(eventID), input)
 	if !ok {
@@ -315,12 +342,17 @@ func (s *Service) StudentCaseSummary(ctx context.Context, tenantID, userID, role
 	cases := s.ListCases(ctx, tenantID, userID, role, studentID, "")
 	mode := caseViewModeForRole(role)
 	active := make([]domain.Case, 0)
-	critical := 0
+	// Kritik sayısı vaka kutusu istatistiğiyle aynı kuralı izler: yalnızca "critical" öncelikli
+	// açık vakalar. "high" öncelik ayrı alanda döner.
+	critical, high := 0, 0
 	for _, item := range cases {
 		if item.Status != domain.CaseStatusClosed {
 			active = append(active, maskCase(item, mode))
-			if item.Priority == domain.CasePriorityCritical || item.Priority == domain.CasePriorityHigh {
+			switch item.Priority {
+			case domain.CasePriorityCritical:
 				critical++
+			case domain.CasePriorityHigh:
+				high++
 			}
 		}
 	}
@@ -345,6 +377,7 @@ func (s *Service) StudentCaseSummary(ctx context.Context, tenantID, userID, role
 		ClassName:       className,
 		ActiveCaseCount: len(active),
 		CriticalCount:   critical,
+		HighCount:       high,
 		OpenPlanCount:   openPlans,
 		Cases:           active,
 	}, nil
@@ -360,8 +393,15 @@ func (s *Service) CaseInboxStats(ctx context.Context, tenantID, userID, role str
 		case domain.CaseStatusMonitoring:
 			stats.MonitoringCount++
 		}
-		if item.Priority == domain.CasePriorityCritical {
+		// Kapalı vakalar kritik/yüksek sayısına girmez (öğrenci vaka özetiyle aynı kural).
+		if item.Status == domain.CaseStatusClosed {
+			continue
+		}
+		switch item.Priority {
+		case domain.CasePriorityCritical:
 			stats.CriticalCount++
+		case domain.CasePriorityHigh:
+			stats.HighCount++
 		}
 	}
 	plans := s.ListPlans(ctx, tenantID, userID, "")

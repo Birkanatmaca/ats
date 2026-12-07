@@ -63,6 +63,7 @@ principal = login("mudur", "mudur@demo.com")
 teacher = login("ogretmen", "ogretmen@demo.com")
 login("ogrenci", "ogrenci@demo.com")
 login("veli", "veli@demo.com")
+login("rehberlik", "rehberlik@demo.com")
 staff_user = login("personel", "personel@demo.com")
 
 if call("mudur", "GET", "/homework/assignments")[1]:
@@ -131,6 +132,10 @@ if generated:
         if len(lessons) != len(grid):
             WARNINGS.append(f"{room}: taslakta {len(lessons)} ders oluştu, {len(grid)} bekleniyordu")
     must("mudur", "POST", f"/schedules/{draft['id']}/publish", what="program yayını")
+    # Haftalık kapasite: ders programı oluşturucu öğretmen yükünü bu değerle karşılaştırır.
+    for item in must("mudur", "GET", "/teachers") or []:
+        if item.get("userId") in staff_teachers.values():
+            must("mudur", "PATCH", f"/teachers/{item['id']}", {"weeklyLessonHours": 24}, "haftalık ders saati")
 
 # ------------------------------------------------------------------ Yoklama
 print("Yoklama")
@@ -195,10 +200,32 @@ for role, subject, name, kind, max_score, offset, base in (
 # ------------------------------------------------------------------ Gözlemler
 print("Gözlemler")
 for student, category, note in (
-    (demo_student, "academic", "Son iki haftada derse katılımı belirgin şekilde arttı; kesirlerde hâlâ desteğe ihtiyacı var."),
+    (demo_student, "participation", "Son iki haftada derse katılımı belirgin şekilde arttı; kesirlerde hâlâ desteğe ihtiyacı var."),
     (class_students[0]["id"] if class_students else demo_student, "behavior", "Grup çalışmasında arkadaşlarına yardım etti, sorumluluk aldı."),
 ):
     must("ogretmen", "POST", "/observations", {"studentId": student, "category": category, "note": note}, "gözlem")
+
+# ------------------------------------------------------------------ Rehberlik
+# Rehber öğretmen ekranları boş kalmasın: bir öğrenci için risk takibi, görüşme notu, destek planı
+# ve vaka dosyası açılır. Veliyle paylaşılan tek kayıt, veli uygulamasındaki rehberlik bilgisidir.
+print("Rehberlik")
+guidance_student = next((s for s in class_students if s["id"] != demo_student), None)
+if guidance_student:
+    gid = guidance_student["id"]
+    must("ogretmen", "POST", "/observations", {"studentId": gid, "category": "attention", "note": "Son iki derste dikkati çabuk dağıldı, ödevleri eksik getirdi."}, "gözlem (rehberlik)")
+    must("rehberlik", "POST", "/guidance/risk-trackings", {"studentId": gid, "reason": "Tekrarlayan dikkat sorunu ve ödev eksikliği"}, "risk takibi")
+    must("rehberlik", "POST", "/guidance/notes", {"studentId": gid, "noteType": "meeting", "title": "Öğrenciyle ilk görüşme",
+                                                  "body": "Öğrenci uyku düzeninin bozulduğunu ve ödevlere yetişemediğini anlattı. Haftalık takip önerildi."}, "rehberlik notu")
+    must("rehberlik", "POST", "/guidance/support-plans", {"studentId": gid, "title": "Dikkat ve ödev düzeni destek planı",
+                                                          "description": "Haftalık kısa görüşme, sınıf öğretmeniyle ödev takibi, veliyle iki haftada bir bilgilendirme.",
+                                                          "status": "open", "dueDate": day(28)}, "destek planı")
+    case = must("rehberlik", "POST", "/guidance/cases", {"studentId": gid, "title": "Dikkat ve ödev takibi", "summary": "Öğretmen gözlemleri ve görüşme sonrası açıldı.",
+                                                         "priority": "high", "sensitivity": "sensitive_student"}, "vaka dosyası")
+    if case:
+        must("rehberlik", "POST", f"/guidance/cases/{case['id']}/events", {"eventType": "meeting", "title": "Öğrenci görüşmesi",
+                                                                          "body": "Uyku düzeni ve ders çalışma planı konuşuldu.", "visibility": "guidance_only"}, "vaka görüşmesi")
+        must("rehberlik", "POST", f"/guidance/cases/{case['id']}/events", {"eventType": "follow_up", "title": "Veliye bilgilendirme",
+                                                                          "body": "Ödev takibi için evde günlük kısa kontrol önerildi.", "visibility": "shared_with_guardian"}, "veli bilgilendirmesi")
 
 # ------------------------------------------------------------------ Tahsilat
 print("Tahsilat")

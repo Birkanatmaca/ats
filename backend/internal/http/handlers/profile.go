@@ -72,6 +72,10 @@ func (h *Handler) updateProfile(w http.ResponseWriter, r *http.Request) {
 	}
 	input.CurrentPassword = nil
 	profile, err := h.superAdmin.UpdateSelfProfile(r.Context(), principal, input)
+	if errors.Is(err, superadminapp.ErrInvalidAvatarURL) {
+		httpx.WriteError(w, http.StatusBadRequest, "INVALID_AVATAR_URL", "Profil görseli yalnızca uygulamaya yüklenen bir dosya olabilir.", nil)
+		return
+	}
 	if errors.Is(err, superadminapp.ErrInvalidUser) {
 		httpx.WriteError(w, http.StatusBadRequest, "INVALID_PROFILE", "Ad, e-posta veya görsel ayarlar geçersiz.", nil)
 		return

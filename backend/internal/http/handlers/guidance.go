@@ -28,6 +28,31 @@ func (h *Handler) RegisterGuidanceRoutes(mux *http.ServeMux) {
 	h.RegisterGuidanceCaseRoutes(mux)
 }
 
+// writeGuidanceValidationError alan bazlı doğrulama hatalarını özel mesajla 400 olarak yazar.
+func writeGuidanceValidationError(w http.ResponseWriter, err error) bool {
+	var code, message string
+	switch {
+	case errors.Is(err, guidanceapp.ErrInvalidNoteType):
+		code, message = "INVALID_NOTE_TYPE", "Not türü geçersiz."
+	case errors.Is(err, guidanceapp.ErrInvalidPlanStatus):
+		code, message = "INVALID_PLAN_STATUS", "Destek planı durumu geçersiz."
+	case errors.Is(err, guidanceapp.ErrInvalidDueDate):
+		code, message = "INVALID_DUE_DATE", "Son tarih YYYY-AA-GG biçiminde geçerli bir tarih olmalıdır."
+	case errors.Is(err, guidanceapp.ErrInvalidPriority):
+		code, message = "INVALID_CASE_PRIORITY", "Vaka önceliği geçersiz."
+	case errors.Is(err, guidanceapp.ErrInvalidCaseStatus):
+		code, message = "INVALID_CASE_STATUS", "Vaka durumu geçersiz."
+	case errors.Is(err, guidanceapp.ErrInvalidCaseOwner):
+		code, message = "INVALID_CASE_OWNER", "Vaka sorumlusu yalnızca bu okuldaki bir rehber öğretmen olabilir."
+	case errors.Is(err, guidanceapp.ErrInvalidOccurredAt):
+		code, message = "INVALID_OCCURRED_AT", "Olay tarihi ileri bir tarih olamaz."
+	default:
+		return false
+	}
+	httpx.WriteError(w, http.StatusBadRequest, code, message, nil)
+	return true
+}
+
 func requireGuidanceRole(w http.ResponseWriter, r *http.Request) (identity.Principal, bool) {
 	return requirePrincipalRole(w, r, identity.RoleGuidance, identity.RolePrincipal, identity.RoleSystemAdmin)
 }
@@ -64,7 +89,8 @@ func (h *Handler) listGuidanceNotes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	studentID := strings.TrimSpace(r.URL.Query().Get("studentId"))
-	items := h.guidance.ListNotes(r.Context(), principal.TenantID, principal.UserID, studentID)
+	// Müdür gizli notların içeriğini göremez; vaka özeti, olaylar ve PDF ile aynı maskeleme.
+	items := h.guidance.ListNotesForRole(r.Context(), principal.TenantID, principal.UserID, string(principal.Role), studentID)
 	httpx.WriteJSON(w, http.StatusOK, items, nil)
 }
 
@@ -79,6 +105,9 @@ func (h *Handler) createGuidanceNote(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	created, err := h.guidance.CreateNote(r.Context(), principal.TenantID, principal.UserID, input)
+	if writeGuidanceValidationError(w, err) {
+		return
+	}
 	if errors.Is(err, guidanceapp.ErrStudentOutScope) {
 		httpx.WriteError(w, http.StatusForbidden, "STUDENT_OUT_OF_SCOPE", "Bu öğrenci için not oluşturamazsınız.", nil)
 		return
@@ -105,6 +134,9 @@ func (h *Handler) updateGuidanceNote(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	updated, err := h.guidance.UpdateNote(r.Context(), principal.TenantID, principal.UserID, r.PathValue("id"), input)
+	if writeGuidanceValidationError(w, err) {
+		return
+	}
 	if errors.Is(err, guidanceapp.ErrStudentOutScope) {
 		httpx.WriteError(w, http.StatusForbidden, "STUDENT_OUT_OF_SCOPE", "Bu rehberlik notunu güncelleyemezsiniz.", nil)
 		return
@@ -117,7 +149,8 @@ func (h *Handler) updateGuidanceNote(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusInternalServerError, "GUIDANCE_NOTE_UPDATE_FAILED", "Rehberlik notu güncellenemedi.", nil)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, updated, nil)
+	// Boş bir güncelleme ile gizli not içeriği okunamasın: yanıt da rolün görünümüne göre maskelenir.
+	httpx.WriteJSON(w, http.StatusOK, guidanceapp.MaskNoteForRole(updated, string(principal.Role)), nil)
 }
 
 func (h *Handler) deleteGuidanceNote(w http.ResponseWriter, r *http.Request) {
@@ -159,6 +192,9 @@ func (h *Handler) createSupportPlan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	created, err := h.guidance.CreatePlan(r.Context(), principal.TenantID, principal.UserID, input)
+	if writeGuidanceValidationError(w, err) {
+		return
+	}
 	if errors.Is(err, guidanceapp.ErrStudentOutScope) {
 		httpx.WriteError(w, http.StatusForbidden, "STUDENT_OUT_OF_SCOPE", "Bu öğrenci için plan oluşturamazsınız.", nil)
 		return
@@ -185,6 +221,9 @@ func (h *Handler) updateSupportPlan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	updated, err := h.guidance.UpdatePlan(r.Context(), principal.TenantID, principal.UserID, r.PathValue("id"), input)
+	if writeGuidanceValidationError(w, err) {
+		return
+	}
 	if errors.Is(err, guidanceapp.ErrStudentOutScope) {
 		httpx.WriteError(w, http.StatusForbidden, "STUDENT_OUT_OF_SCOPE", "Bu destek planını güncelleyemezsiniz.", nil)
 		return

@@ -8,7 +8,6 @@ import (
 	"time"
 
 	announcementdomain "ots/backend/internal/domain/announcement"
-	"ots/backend/internal/domain/identity"
 	pushdomain "ots/backend/internal/domain/push"
 )
 
@@ -276,6 +275,10 @@ func (s *Store) CountAnnouncementPushDeliveries(_ context.Context, tenantID, ann
 func (s *Store) GetUserTargetContext(_ context.Context, tenantID, userID string) (announcementdomain.UserTargetContext, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
+	return s.userTargetContextLocked(tenantID, userID), nil
+}
+
+func (s *Store) userTargetContextLocked(tenantID, userID string) announcementdomain.UserTargetContext {
 	ctxData := announcementdomain.UserTargetContext{
 		UserID:            userID,
 		StudentClassIDs:   map[string]string{},
@@ -299,78 +302,99 @@ func (s *Store) GetUserTargetContext(_ context.Context, tenantID, userID string)
 			}
 		}
 	}
-	return ctxData, nil
+	// Öğrenci hesabının kendi öğrenci kaydı.
+	if studentID, ok := s.studentAccounts[userID]; ok && studentID != "" {
+		ctxData.OwnStudentIDs = append(ctxData.OwnStudentIDs, studentID)
+		for _, student := range s.students {
+			if student.ID == studentID && student.ClassID != "" {
+				ctxData.StudentClassIDs[studentID] = student.ClassID
+				ctxData.StudentSectionIDs[studentID] = student.ClassID + "-default"
+			}
+		}
+	}
+	// Öğretmenin yayınlanmış programa göre derse girdiği sınıflar.
+	if string(s.schedule.Status) == "published" {
+		teacherIDs := map[string]struct{}{}
+		for _, teacher := range s.teachers {
+			if teacher.UserID == userID && (teacher.TenantID == "" || teacher.TenantID == tenantID) {
+				teacherIDs[teacher.ID] = struct{}{}
+			}
+		}
+		seenClass := map[string]struct{}{}
+		for _, lesson := range s.schedule.Lessons {
+			if _, ok := teacherIDs[lesson.TeacherID]; !ok {
+				continue
+			}
+			if _, ok := seenClass[lesson.ClassID]; ok {
+				continue
+			}
+			seenClass[lesson.ClassID] = struct{}{}
+			ctxData.TaughtClassIDs = append(ctxData.TaughtClassIDs, lesson.ClassID)
+		}
+	}
+	return ctxData
 }
 
+// ResolveTargetUserIDs aktif kullanıcıları görünürlük kuralıyla (MatchesAudience) filtreler;
+// böylece teslim ve görünürlük her zaman aynı sonucu verir.
 func (s *Store) ResolveTargetUserIDs(_ context.Context, tenantID string, audiences []announcementdomain.AudienceTarget) ([]string, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	seen := map[string]struct{}{}
 	out := make([]string, 0)
-	for _, audience := range audiences {
-		for _, userID := range s.resolveAudienceUserIDsLocked(tenantID, audience) {
-			if _, ok := seen[userID]; ok {
-				continue
-			}
-			seen[userID] = struct{}{}
-			out = append(out, userID)
+	for _, user := range s.users {
+		if user.TenantID != tenantID || user.Status != "active" {
+			continue
 		}
+		if _, ok := seen[user.ID]; ok {
+			continue
+		}
+		if !announcementdomain.MatchesAudience(s.userTargetContextLocked(tenantID, user.ID), audiences) {
+			continue
+		}
+		seen[user.ID] = struct{}{}
+		out = append(out, user.ID)
 	}
 	return out, nil
 }
 
-func (s *Store) resolveAudienceUserIDsLocked(tenantID string, audience announcementdomain.AudienceTarget) []string {
-	out := make([]string, 0)
-	switch audience.Type {
-	case announcementdomain.AudienceAll:
-		for _, user := range s.users {
-			if user.TenantID == tenantID && user.Status == "active" {
-				out = append(out, user.ID)
+// AudienceTargetsBelongToTenant hedef ID'lerinin bu kuruma ait olduğunu doğrular.
+func (s *Store) AudienceTargetsBelongToTenant(_ context.Context, tenantID string, audiences []announcementdomain.AudienceTarget) (bool, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for _, audience := range audiences {
+		found := false
+		switch audience.Type {
+		case announcementdomain.AudienceClass, announcementdomain.AudienceSection:
+			classID := announcementdomain.SectionClassID(audience.ID)
+			for _, class := range s.classes {
+				if class.ID == classID && class.TenantID == tenantID {
+					found = true
+					break
+				}
 			}
-		}
-	case announcementdomain.AudienceRole:
-		for _, user := range s.users {
-			if user.TenantID != tenantID || user.Status != "active" {
-				continue
-			}
-			if string(user.Role) == audience.Role || (audience.Role == "teacher" && user.Role == identity.RoleTeacher) || (audience.Role == "guardian" && user.Role == identity.RoleGuardian) {
-				out = append(out, user.ID)
-			}
-		}
-	case announcementdomain.AudienceClass:
-		for _, link := range s.studentGuardians {
+		case announcementdomain.AudienceStudent:
 			for _, student := range s.students {
-				if student.ID != link.StudentID || student.ClassID != audience.ID {
-					continue
+				if student.ID == audience.ID && student.TenantID == tenantID {
+					found = true
+					break
 				}
-				out = append(out, link.GuardianUserID)
 			}
-		}
-	case announcementdomain.AudienceSection:
-		for _, link := range s.studentGuardians {
-			for _, student := range s.students {
-				sectionID := ""
-				if student.ClassID != "" {
-					sectionID = student.ClassID + "-default"
+		case announcementdomain.AudienceUser:
+			for _, user := range s.users {
+				if user.ID == audience.ID && user.TenantID == tenantID {
+					found = true
+					break
 				}
-				if student.ID != link.StudentID || sectionID != audience.ID {
-					continue
-				}
-				out = append(out, link.GuardianUserID)
 			}
+		default:
+			found = true
 		}
-	case announcementdomain.AudienceStudent:
-		for _, link := range s.studentGuardians {
-			if link.StudentID == audience.ID {
-				out = append(out, link.GuardianUserID)
-			}
-		}
-	case announcementdomain.AudienceUser:
-		if audience.ID != "" {
-			out = append(out, audience.ID)
+		if !found {
+			return false, nil
 		}
 	}
-	return out
+	return true, nil
 }
 
 func (s *Store) ListTemplates(_ context.Context, tenantID string) ([]announcementdomain.Template, error) {

@@ -36,6 +36,14 @@ export const announcementAudienceOptions = [
 
 export function announcementAudienceLabel(value: string, audiences?: Array<{ type: string; id?: string; role?: string }>) {
   if (audiences?.length) {
+    // Rol + sınıf birlikte seçildiyse hedef "o sınıfın o rolü"dür (ör. Veliler + 5/A = 5/A velileri).
+    const roles = audiences.filter((item) => item.type === "role");
+    const scoped = audiences.filter((item) => item.type === "class" || item.type === "section");
+    if (roles.length === 1 && scoped.length > 0 && roles.length + scoped.length === audiences.length) {
+      const scopedRole: Record<string, string> = { guardian: "Sınıf velileri", teacher: "Sınıf öğretmenleri", student: "Sınıf öğrencileri" };
+      return scopedRole[roles[0].role ?? ""] ?? "Sınıf / şube";
+    }
+    if (scoped.length === audiences.length) return "Sınıf / şube";
     if (audiences.length > 1) return "Karma hedef";
     const target = audiences[0];
     if (target.type === "all") return "Tüm kurum";

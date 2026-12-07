@@ -15,6 +15,9 @@ import (
 )
 
 var ErrInvalidDeviceToken = errors.New("invalid device token")
+
+// ErrInvalidPlatform: cihaz platformu desteklenmiyor. ErrInvalidDeviceToken'ı sarar.
+var ErrInvalidPlatform = fmt.Errorf("%w: platform", ErrInvalidDeviceToken)
 var ErrDeviceTokenNotFound = errors.New("device token not found")
 
 type Repository interface {
@@ -62,9 +65,16 @@ func (s *Service) RegisterDeviceToken(ctx context.Context, tenantID, userID stri
 	if token == "" {
 		return pushdomain.DeviceToken{}, ErrInvalidDeviceToken
 	}
-	platform := strings.TrimSpace(input.Platform)
+	platform := strings.ToLower(strings.TrimSpace(input.Platform))
 	if platform == "" {
 		platform = "expo"
+	}
+	// Yalnızca bilinen platformlar kabul edilir. "expo", mobil uygulamanın web/diğer ortamlarda
+	// gönderdiği ve veritabanı varsayılanı olan eski değerdir; uyumluluk için korunur.
+	switch platform {
+	case "ios", "android", "web", "expo":
+	default:
+		return pushdomain.DeviceToken{}, ErrInvalidPlatform
 	}
 	item, err := s.repo.UpsertDeviceToken(ctx, tenantID, userID, token, platform)
 	if err != nil {

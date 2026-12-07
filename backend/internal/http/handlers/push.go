@@ -44,6 +44,10 @@ func (h *Handler) registerDeviceToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	item, err := h.push.RegisterDeviceToken(r.Context(), principal.TenantID, principal.UserID, input)
+	if errors.Is(err, pushapp.ErrInvalidPlatform) {
+		httpx.WriteError(w, http.StatusBadRequest, "INVALID_PLATFORM", "Cihaz platformu yalnızca ios, android veya web olabilir.", nil)
+		return
+	}
 	if errors.Is(err, pushapp.ErrInvalidDeviceToken) {
 		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Geçerli bir cihaz tokenı gerekli.", nil)
 		return

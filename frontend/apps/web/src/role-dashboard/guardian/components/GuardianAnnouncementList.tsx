@@ -47,10 +47,12 @@ export function GuardianAnnouncementList({ announcements, detailed = false }: { 
   );
 }
 
-function audienceLabel(value: string) {
+export function audienceLabel(value: string) {
   const labels: Record<string, string> = {
     guardians: "Veliler",
     teachers: "Öğretmenler",
+    students: "Öğrenciler",
+    staff: "Personel",
     all: "Tüm kurum"
   };
   return labels[value] ?? value;

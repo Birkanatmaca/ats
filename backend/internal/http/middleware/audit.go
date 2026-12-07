@@ -2,12 +2,12 @@ package middleware
 
 import (
 	"context"
-	"net"
 	"net/http"
 	"strings"
 
 	"ots/backend/internal/domain/identity"
 	platformaudit "ots/backend/internal/platform/audit"
+	"ots/backend/internal/platform/httpx"
 )
 
 type AuditWriter func(ctx context.Context, tenantID, actorUserID, action, resourceType, resourceID, metadata string)
@@ -114,22 +114,10 @@ func requestDetails(r *http.Request) platformaudit.RequestDetails {
 	}
 }
 
+// clientIP denetim kaydı için istemci adresini döner; vekil başlıklarına yalnızca güvenilir
+// vekilden gelindiğinde bakılır (bkz. httpx.ClientIP).
 func clientIP(r *http.Request) string {
-	forwarded := strings.TrimSpace(r.Header.Get("X-Forwarded-For"))
-	if forwarded != "" {
-		parts := strings.Split(forwarded, ",")
-		if first := strings.TrimSpace(parts[0]); first != "" {
-			return first
-		}
-	}
-	if realIP := strings.TrimSpace(r.Header.Get("X-Real-Ip")); realIP != "" {
-		return realIP
-	}
-	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
-	if err == nil {
-		return host
-	}
-	return strings.TrimSpace(r.RemoteAddr)
+	return httpx.ClientIP(r)
 }
 
 func auditMeta(method, path string) (action, resourceType, resourceID string) {

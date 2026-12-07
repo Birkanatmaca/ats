@@ -122,7 +122,15 @@ WHERE tenant_id = $1 AND id = $2`, tenantID, announcementID).Scan(
 func (s *Store) PrincipalSummary(ctx context.Context, tenantID string) dashboarddomain.PrincipalSummary {
 	var students, teachers, classes int
 	_ = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM students WHERE tenant_id = $1 AND status = 'active' AND deleted_at IS NULL`, tenantID).Scan(&students)
-	_ = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM teachers WHERE tenant_id = $1`, tenantID).Scan(&teachers)
+	// Öğretmenler listesiyle aynı küme: aktif, öğretmen rolündeki hesaplar (rehber öğretmen ve pasif hesaplar hariç).
+	_ = s.db.QueryRowContext(ctx, `
+SELECT COUNT(DISTINCT t.id)
+FROM teachers t
+JOIN users u ON u.id = t.user_id AND u.is_active = true
+JOIN tenant_memberships tm ON tm.user_id = u.id AND tm.tenant_id = t.tenant_id AND tm.status = 'active'
+JOIN user_roles ur ON ur.user_id = u.id AND ur.tenant_id = t.tenant_id
+JOIN roles r ON r.id = ur.role_id AND r.code = 'teacher'
+WHERE t.tenant_id = $1`, tenantID).Scan(&teachers)
 	_ = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM classes WHERE tenant_id = $1 AND deleted_at IS NULL`, tenantID).Scan(&classes)
 
 	todayWeekday := isoWeekday(s.clock())
@@ -135,17 +143,28 @@ WHERE sl.tenant_id = $1 AND sc.status = 'published' AND sl.day_of_week = $2`, te
 
 	dayStart := time.Date(s.clock().Year(), s.clock().Month(), s.clock().Day(), 0, 0, 0, 0, s.clock().Location())
 	dayEnd := dayStart.Add(24 * time.Hour)
+	// Gün içinde program yeniden yayınlanırsa eski programın ders ID'lerine bağlı oturumlar da sayılmalı.
+	// Bu yüzden schedule ID yerine sınıf + başlangıç saati bazında tekilleştirilir; sınıf başına
+	// tamamlanan sayısı o sınıfın bugünkü ders sayısıyla sınırlandırılır.
 	_ = s.db.QueryRowContext(ctx, `
-SELECT COUNT(DISTINCT sess.schedule_lesson_id)
-FROM attendance_sessions sess
-JOIN schedule_lessons sl ON sl.id = sess.schedule_lesson_id
-JOIN schedules sc ON sc.id = sl.schedule_id
-WHERE sess.tenant_id = $1
-  AND sc.status = 'published'
-  AND sl.day_of_week = $2
-  AND sess.finalized_at IS NOT NULL
-  AND sess.started_at >= $3
-  AND sess.started_at < $4`, tenantID, todayWeekday, dayStart, dayEnd).Scan(&finalizedToday)
+WITH done AS (
+  SELECT sl.class_id, COUNT(DISTINCT sl.starts_at) AS n
+  FROM attendance_sessions sess
+  JOIN schedule_lessons sl ON sl.id = sess.schedule_lesson_id
+  WHERE sess.tenant_id = $1
+    AND sess.finalized_at IS NOT NULL
+    AND sess.started_at >= $3
+    AND sess.started_at < $4
+  GROUP BY sl.class_id
+), planned AS (
+  SELECT sl.class_id, COUNT(*) AS n
+  FROM schedule_lessons sl
+  JOIN schedules sc ON sc.id = sl.schedule_id
+  WHERE sl.tenant_id = $1 AND sc.status = 'published' AND sl.day_of_week = $2
+  GROUP BY sl.class_id
+)
+SELECT COALESCE(SUM(LEAST(done.n, planned.n)), 0)
+FROM done JOIN planned ON planned.class_id = done.class_id`, tenantID, todayWeekday, dayStart, dayEnd).Scan(&finalizedToday)
 
 	var absentToday int
 	_ = s.db.QueryRowContext(ctx, `
@@ -178,12 +197,12 @@ SELECT c.id::text, c.name,
            AND sc.status = 'published' AND sl.day_of_week = $2
        ), 0) AS total_lessons,
        COALESCE((
-         SELECT COUNT(DISTINCT sl.id)
-         FROM schedule_lessons sl
-         JOIN schedules sc ON sc.id = sl.schedule_id
-         JOIN attendance_sessions sess ON sess.schedule_lesson_id = sl.id
-         WHERE sl.tenant_id = c.tenant_id AND sl.class_id = c.id
-           AND sc.status = 'published' AND sl.day_of_week = $2
+         -- Yeniden yayına dayanıklı: hangi programa ait olursa olsun bugünkü kesinleşmiş
+         -- oturumlar sınıf + başlangıç saati bazında tekilleştirilir.
+         SELECT COUNT(DISTINCT sl.starts_at)
+         FROM attendance_sessions sess
+         JOIN schedule_lessons sl ON sl.id = sess.schedule_lesson_id
+         WHERE sess.tenant_id = c.tenant_id AND sl.class_id = c.id
            AND sess.finalized_at IS NOT NULL
            AND sess.started_at >= $3 AND sess.started_at < $4
        ), 0) AS completed_lessons,
@@ -199,8 +218,7 @@ SELECT c.id::text, c.name,
        ), 0) AS absent_count
 FROM classes c
 WHERE c.tenant_id = $1 AND c.deleted_at IS NULL
-ORDER BY c.name
-LIMIT 6`, tenantID, todayWeekday, dayStart, dayEnd)
+ORDER BY c.name`, tenantID, todayWeekday, dayStart, dayEnd)
 	classAttendance := []dashboarddomain.ClassAttendance{}
 	if err == nil {
 		defer classRows.Close()
@@ -210,19 +228,13 @@ LIMIT 6`, tenantID, todayWeekday, dayStart, dayEnd)
 			if err := classRows.Scan(&classID, &name, &totalLessons, &completedLessons, &absentCount); err != nil {
 				continue
 			}
-			attention := "Normal"
-			if completedLessons < totalLessons {
-				attention = "Yoklama bekliyor"
-			}
-			if absentCount > 0 {
-				attention = "Devamsızlık"
-			}
+			completedLessons = min(completedLessons, totalLessons)
 			classAttendance = append(classAttendance, dashboarddomain.ClassAttendance{
 				ClassName:     name,
 				Completed:     completedLessons,
-				Total:         max(1, totalLessons),
+				Total:         totalLessons,
 				Absent:        absentCount,
-				AttentionNeed: attention,
+				AttentionNeed: classAttentionNeed(totalLessons, completedLessons, absentCount),
 			})
 		}
 	}
@@ -408,6 +420,21 @@ WHERE tenant_id = $1
 	)
 
 	return report
+}
+
+// classAttentionNeed, sınıfın bugünkü durum etiketini belirler. Bugün dersi olmayan sınıf "Ders yok",
+// devamsızlık ise yalnızca en az bir yoklama tamamlanmışsa gösterilir.
+func classAttentionNeed(totalLessons, completedLessons, absentCount int) string {
+	switch {
+	case totalLessons == 0:
+		return "Ders yok"
+	case completedLessons > 0 && absentCount > 0:
+		return "Devamsızlık"
+	case completedLessons < totalLessons:
+		return "Yoklama bekliyor"
+	default:
+		return "Normal"
+	}
 }
 
 func buildPrincipalOperations(todayLessons, finalizedToday, publishedSchedules int, classAttendance []dashboarddomain.ClassAttendance) []dashboarddomain.OperationItem {

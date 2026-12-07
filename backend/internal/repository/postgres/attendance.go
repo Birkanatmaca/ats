@@ -15,11 +15,16 @@ func (s *Store) GetAttendanceSession(ctx context.Context, tenantID string, sessi
 }
 
 func (s *Store) GetAttendanceSessionByLesson(ctx context.Context, tenantID string, lessonID string) (attendancedomain.Session, bool) {
-	return s.loadAttendanceSessionByLesson(ctx, tenantID, lessonID)
+	return s.loadAttendanceSessionByLesson(ctx, tenantID, lessonID, s.clock())
+}
+
+// attendanceDay oturumun ait olduğu okul gününü (yerel saat) döner.
+func attendanceDay(t time.Time) string {
+	return t.In(time.Local).Format("2006-01-02")
 }
 
 func (s *Store) GetOrCreateAttendanceSession(ctx context.Context, tenantID string, lessonID string, takenByUserID string) (attendancedomain.Session, bool) {
-	if session, ok := s.loadAttendanceSessionByLesson(ctx, tenantID, lessonID); ok {
+	if session, ok := s.loadAttendanceSessionByLesson(ctx, tenantID, lessonID, s.clock()); ok {
 		return session, true
 	}
 	return s.createAttendanceSession(ctx, tenantID, lessonID, takenByUserID)
@@ -116,7 +121,7 @@ WHERE tenant_id = $1 AND id = $2 AND finalized_at IS NOT NULL`,
 	return session, true
 }
 
-func (s *Store) loadAttendanceSessionByLesson(ctx context.Context, tenantID string, lessonID string) (attendancedomain.Session, bool) {
+func (s *Store) loadAttendanceSessionByLesson(ctx context.Context, tenantID string, lessonID string, day time.Time) (attendancedomain.Session, bool) {
 	var session attendancedomain.Session
 	var finalizedAt sql.NullTime
 
@@ -136,8 +141,8 @@ JOIN schedule_lessons sl ON sl.id = sess.schedule_lesson_id
 JOIN classes c ON c.id = sl.class_id
 JOIN subjects sub ON sub.id = sl.subject_id
 JOIN teachers t ON t.id = sl.teacher_id
-WHERE sess.tenant_id = $1 AND sess.schedule_lesson_id = $2`,
-		tenantID, lessonID).Scan(
+WHERE sess.tenant_id = $1 AND sess.schedule_lesson_id = $2 AND sess.session_date = $3::date`,
+		tenantID, lessonID, attendanceDay(day)).Scan(
 		&session.ID,
 		&session.TenantID,
 		&session.LessonID,
@@ -273,9 +278,9 @@ WHERE sl.tenant_id = $1 AND sl.id = $2`, tenantID, lessonID).Scan(&classID, &cla
 	startedAt := s.clock()
 	var sessionID string
 	err = tx.QueryRowContext(ctx, `
-INSERT INTO attendance_sessions (tenant_id, schedule_lesson_id, taken_by, started_at)
-VALUES ($1, $2, $3, $4)
-RETURNING id::text`, tenantID, lessonID, takenByUserID, startedAt).Scan(&sessionID)
+INSERT INTO attendance_sessions (tenant_id, schedule_lesson_id, taken_by, started_at, session_date)
+VALUES ($1, $2, $3, $4, $5::date)
+RETURNING id::text`, tenantID, lessonID, takenByUserID, startedAt, attendanceDay(startedAt)).Scan(&sessionID)
 	if err != nil {
 		return attendancedomain.Session{}, false
 	}
@@ -294,7 +299,7 @@ VALUES ($1, $2, $3, $4)`,
 		return attendancedomain.Session{}, false
 	}
 
-	return s.loadAttendanceSessionByLesson(ctx, tenantID, lessonID)
+	return s.loadAttendanceSessionByLesson(ctx, tenantID, lessonID, startedAt)
 }
 
 type classStudent struct {

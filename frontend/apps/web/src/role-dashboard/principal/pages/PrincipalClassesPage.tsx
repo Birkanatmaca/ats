@@ -118,7 +118,11 @@ export function PrincipalClassesPage({
     const sc = (sectionsByClass.get(item.id) ?? []).length;
     const st = studentsByClass.get(item.id) ?? 0;
     let msg = `"${item.name}" sınıfını silmek istediğinize emin misiniz?`;
-    if (sc > 0 || st > 0) msg += ` Bu işlem ${sc} şube ve ${st} öğrenci kaydını da kaldırır.`;
+    if (st > 0) {
+      window.alert(`"${item.name}" sınıfında ${st} aktif öğrenci var. Önce öğrencileri başka bir sınıfa taşıyın.`);
+      return;
+    }
+    void sc;
     if (!window.confirm(msg)) return;
     if (view.kind === "class" && view.classId === item.id) setView({ kind: "school" });
     onDeleteClass(item.id);
@@ -177,14 +181,7 @@ export function PrincipalClassesPage({
             Sınıf ekle
           </button>
         ) : (
-          <button
-            type="button"
-            className="clp-add-btn primary-action"
-            onClick={() => navigate(`/dashboard/classes/${selectedClass!.id}`)}
-          >
-            <Plus size={16} />
-            Şube ekle
-          </button>
+null
         )}
       </div>
 

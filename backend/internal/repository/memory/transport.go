@@ -31,6 +31,13 @@ func (s *Store) CreateServiceVehicle(_ context.Context, tenantID string, input t
 	if tenantID != s.tenant.ID {
 		return transportdomain.Vehicle{}, errors.New("tenant not found")
 	}
+	plate := strings.ToUpper(strings.TrimSpace(input.Plate))
+	for _, existing := range s.serviceVehicles {
+		if existing.TenantID == tenantID && existing.Plate == plate {
+			// Postgres'teki UNIQUE (tenant_id, plate) kısıtını taklit eder.
+			return transportdomain.Vehicle{}, errors.New("duplicate key value violates unique constraint (SQLSTATE 23505)")
+		}
+	}
 	now := s.clock()
 	item := transportdomain.Vehicle{
 		ID:        fmt.Sprintf("service-vehicle-%d", len(s.serviceVehicles)+1),
@@ -747,6 +754,10 @@ func (s *Store) serviceTripSnapshotLocked(item transportdomain.Trip) transportdo
 		location := s.serviceTripLocations[index]
 		if location.TripID != item.ID {
 			continue
+		}
+		// Cihaz saati ileri olan noktalar sunucu kayıt zamanıyla sınırlanır.
+		if location.CapturedAt.After(location.CreatedAt) {
+			location.CapturedAt = location.CreatedAt
 		}
 		if item.LastLocation == nil || location.CapturedAt.After(item.LastLocation.CapturedAt) {
 			copy := location

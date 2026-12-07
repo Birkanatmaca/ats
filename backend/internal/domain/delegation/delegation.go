@@ -5,6 +5,7 @@
 package delegation
 
 import (
+	"context"
 	"net/http"
 	"sort"
 	"strings"
@@ -39,13 +40,59 @@ var pagePrefixes = map[string][]string{
 	PageAnnouncements: {"/api/v1/announcements", "/api/v1/announcement-templates"},
 }
 
-// lookupPaths, devredilen sayfaların seçim listeleri için ihtiyaç duyduğu salt okunur uçlardır
-// (öğrenci, sınıf, öğretmen listesi). En az bir yetkisi olan öğretmen bunları okuyabilir.
-var lookupPaths = map[string]bool{
-	"/api/v1/students":                true,
-	"/api/v1/classes":                 true,
-	"/api/v1/principal/school/roster": true,
-	"/api/v1/principal/teachers":      true,
+// lookupPaths, devredilen sayfaların seçim listeleri için ihtiyaç duyduğu salt okunur uçlardır.
+// Her uç yalnızca ona gerçekten ihtiyaç duyan sayfalara açılır. Tam öğrenci listesi
+// (/api/v1/students) burada yoktur: yalnızca "students" sayfası yetkisiyle (önek) açılır.
+// Okul listesi (roster) devredilmiş isteklerde, öğrenci kişisel verisi gerektirmeyen sayfalar
+// için asgari izdüşümle döner (bkz. NeedsStudentPII).
+var lookupPaths = map[string][]string{
+	"/api/v1/classes":                 {PageGuardians, PageBilling, PageSchedule, PageLife, PageAnnouncements},
+	"/api/v1/principal/school/roster": {PageGuardians, PageBilling, PageSchedule, PageLife, PageAnnouncements},
+	"/api/v1/principal/teachers":      {PageSchedule, PageLife, PageAnnouncements},
+}
+
+// studentPIIPages, öğrencinin doğum tarihi, veli telefonu gibi kişisel verilerine
+// gerçekten ihtiyaç duyan sayfalardır.
+var studentPIIPages = map[string]bool{PageStudents: true, PageGuardians: true, PageBilling: true}
+
+// NeedsStudentPII, verilen yetkilerden biri öğrencinin tam kişisel verisini gerektiriyor mu?
+func NeedsStudentPII(pages []string) bool {
+	for _, page := range pages {
+		if studentPIIPages[page] {
+			return true
+		}
+	}
+	return false
+}
+
+// Info, devredilmiş isteğin asıl rolünü ve dayandığı sayfa yetkilerini taşır.
+type Info struct {
+	OriginalRole string
+	Pages        []string
+}
+
+type infoContextKey struct{}
+
+// WithInfo, devredilmiş isteğin bilgisini bağlama ekler.
+func WithInfo(ctx context.Context, info Info) context.Context {
+	info.Pages = append([]string(nil), info.Pages...)
+	return context.WithValue(ctx, infoContextKey{}, info)
+}
+
+// InfoFromContext, devredilmiş isteğin bilgisini döner.
+func InfoFromContext(ctx context.Context) (Info, bool) {
+	info, ok := ctx.Value(infoContextKey{}).(Info)
+	return info, ok
+}
+
+// AllowsFullStudentPII, devredilmiş istek öğrencinin tam kişisel verisini görebilir mi?
+// Personel (staff) rolü hiçbir koşulda tam öğrenci kişisel verisi almaz; öğretmen yalnızca
+// öğrenci verisi gerektiren bir sayfanın yetkisine sahipse alır.
+func AllowsFullStudentPII(info Info) bool {
+	if info.OriginalRole == "staff" {
+		return false
+	}
+	return NeedsStudentPII(info.Pages)
 }
 
 // IsValidPage bilinen bir sayfa anahtarı mı?
@@ -93,8 +140,14 @@ func Grants(pages []string, method, path string) bool {
 			}
 		}
 	}
-	if (method == http.MethodGet || method == http.MethodHead) && lookupPaths[path] {
-		return true
+	if method == http.MethodGet || method == http.MethodHead {
+		for _, needed := range lookupPaths[path] {
+			for _, page := range pages {
+				if page == needed {
+					return true
+				}
+			}
+		}
 	}
 	return false
 }

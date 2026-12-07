@@ -15,7 +15,6 @@ func (s *Store) ListGuardianGuidanceUpdates(ctx context.Context, tenantID string
 SELECT
   e.id::text,
   e.case_id::text,
-  c.title,
   e.event_type,
   e.title,
   e.body,
@@ -42,7 +41,6 @@ LIMIT 50`, tenantID, studentID)
 		if err := rows.Scan(
 			&item.ID,
 			&item.CaseID,
-			&item.CaseTitle,
 			&item.EventType,
 			&item.Title,
 			&item.Body,

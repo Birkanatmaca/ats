@@ -109,8 +109,11 @@ func (h *Handler) createClass(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	item, err := h.school.CreateClass(r.Context(), principal.TenantID, input)
-	if errors.Is(err, schoolapp.ErrInvalidInput) {
-		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Geçerli sınıf adı gönderilmelidir.", nil)
+	if writeSchoolValidationError(w, err, "Geçerli sınıf adı gönderilmelidir.") {
+		return
+	}
+	if errors.Is(err, schoolapp.ErrDuplicateClassName) {
+		httpx.WriteError(w, http.StatusConflict, "DUPLICATE_CLASS_NAME", "Bu isimde bir sınıf zaten var.", nil)
 		return
 	}
 	if err != nil {
@@ -131,8 +134,11 @@ func (h *Handler) updateClass(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	item, err := h.school.UpdateClass(r.Context(), principal.TenantID, r.PathValue("id"), input)
-	if errors.Is(err, schoolapp.ErrInvalidInput) {
-		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Geçerli sınıf bilgisi gönderilmelidir.", nil)
+	if writeSchoolValidationError(w, err, "Geçerli sınıf bilgisi gönderilmelidir.") {
+		return
+	}
+	if errors.Is(err, schoolapp.ErrDuplicateClassName) {
+		httpx.WriteError(w, http.StatusConflict, "DUPLICATE_CLASS_NAME", "Bu isimde bir sınıf zaten var.", nil)
 		return
 	}
 	if errors.Is(err, schoolapp.ErrClassNotFound) {
@@ -144,6 +150,48 @@ func (h *Handler) updateClass(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, item, nil)
+}
+
+func (h *Handler) deleteClass(w http.ResponseWriter, r *http.Request) {
+	principal, ok := requireSchoolOperator(w, r)
+	if !ok {
+		return
+	}
+	err := h.school.DeleteClass(r.Context(), principal.TenantID, r.PathValue("id"))
+	if writeSchoolValidationError(w, err, "Geçerli sınıf kimliği gönderilmelidir.") {
+		return
+	}
+	if errors.Is(err, schoolapp.ErrClassNotFound) {
+		httpx.WriteError(w, http.StatusNotFound, "CLASS_NOT_FOUND", "Sınıf bulunamadı.", nil)
+		return
+	}
+	if errors.Is(err, schoolapp.ErrClassHasStudents) {
+		httpx.WriteError(w, http.StatusConflict, "CLASS_HAS_STUDENTS", "Sınıfta aktif öğrenciler olduğu için silinemez. Önce öğrencileri başka bir sınıfa aktarın.", nil)
+		return
+	}
+	if errors.Is(err, schoolapp.ErrClassHasLessons) {
+		httpx.WriteError(w, http.StatusConflict, "CLASS_HAS_LESSONS", "Sınıfın ders programında dersleri olduğu için silinemez. Önce ders programından kaldırın.", nil)
+		return
+	}
+	if err != nil {
+		httpx.WriteError(w, http.StatusInternalServerError, "CLASS_DELETE_FAILED", "Sınıf silinemedi.", nil)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// writeSchoolValidationError doğrulama hatalarını 400 olarak yazar; hata kendi Türkçe mesajını
+// taşıyorsa onu, yoksa verilen genel mesajı kullanır. Hata yazıldıysa true döner.
+func writeSchoolValidationError(w http.ResponseWriter, err error, fallback string) bool {
+	if !errors.Is(err, schoolapp.ErrInvalidInput) {
+		return false
+	}
+	message := fallback
+	if specific, ok := schooldomain.ValidationMessage(err); ok {
+		message = specific
+	}
+	httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", message, nil)
+	return true
 }
 
 func (h *Handler) listStudents(w http.ResponseWriter, r *http.Request) {
@@ -180,8 +228,7 @@ func (h *Handler) createStudent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	item, err := h.school.CreateStudent(r.Context(), principal.TenantID, input)
-	if errors.Is(err, schoolapp.ErrInvalidInput) {
-		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Geçerli öğrenci bilgisi gönderilmelidir.", nil)
+	if writeSchoolValidationError(w, err, "Geçerli öğrenci bilgisi gönderilmelidir.") {
 		return
 	}
 	if errors.Is(err, schoolapp.ErrDuplicateNumber) {
@@ -210,8 +257,7 @@ func (h *Handler) updateStudent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	item, err := h.school.UpdateStudent(r.Context(), principal.TenantID, r.PathValue("id"), input)
-	if errors.Is(err, schoolapp.ErrInvalidInput) {
-		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Geçerli öğrenci bilgisi gönderilmelidir.", nil)
+	if writeSchoolValidationError(w, err, "Geçerli öğrenci bilgisi gönderilmelidir.") {
 		return
 	}
 	if errors.Is(err, schoolapp.ErrStudentNotFound) {
@@ -326,6 +372,10 @@ func (h *Handler) updateTeacher(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	item, err := h.school.UpdateTeacher(r.Context(), principal.TenantID, r.PathValue("id"), input)
+	if errors.Is(err, schoolapp.ErrInvalidInput) {
+		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Ad soyad boş olamaz; haftalık ders saati 0–60 arasında olmalıdır.", nil)
+		return
+	}
 	if errors.Is(err, schoolapp.ErrTeacherNotFound) {
 		httpx.WriteError(w, http.StatusNotFound, "TEACHER_NOT_FOUND", "Öğretmen bulunamadı.", nil)
 		return
@@ -348,8 +398,7 @@ func (h *Handler) assignClassStudent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	item, err := h.school.AssignClassStudent(r.Context(), principal.TenantID, r.PathValue("id"), input)
-	if errors.Is(err, schoolapp.ErrInvalidInput) {
-		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Geçerli öğrenci kimliği gönderilmelidir.", nil)
+	if writeSchoolValidationError(w, err, "Geçerli öğrenci kimliği gönderilmelidir.") {
 		return
 	}
 	if errors.Is(err, schoolapp.ErrClassNotFound) {

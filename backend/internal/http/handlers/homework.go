@@ -42,6 +42,10 @@ func (h *Handler) createHomeworkAssignment(w http.ResponseWriter, r *http.Reques
 		httpx.WriteError(w, http.StatusForbidden, "FORBIDDEN", "Öğretmen yalnızca kendi sınıfı için ödev oluşturabilir.", nil)
 		return
 	}
+	if errors.Is(err, homeworkapp.ErrDueDateOutOfRange) {
+		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Son teslim tarihi en fazla 7 gün geçmişte ve en fazla 1 yıl ileride olabilir.", nil)
+		return
+	}
 	if errors.Is(err, homeworkapp.ErrInvalidInput) {
 		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "classId, title ve dueDate zorunludur (YYYY-MM-DD).", nil)
 		return

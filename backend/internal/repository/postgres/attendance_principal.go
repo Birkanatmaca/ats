@@ -51,7 +51,7 @@ func (s *Store) buildClassAttendanceSheet(
 	}
 
 	sheet.LessonID = lessonID
-	session, sessionOK := s.loadAttendanceSessionByLesson(ctx, tenantID, lessonID)
+	session, sessionOK := s.loadAttendanceSessionByLesson(ctx, tenantID, lessonID, dayStart)
 	if !sessionOK {
 		if !save {
 			sheet.Students = s.mergeClassAttendanceStudents(rosterStudents, nil, s.dayStatusByStudent(ctx, tenantID, dayStart))
@@ -136,7 +136,7 @@ LIMIT 1`, tenantID, classID).Scan(&lessonID)
 }
 
 func (s *Store) createAttendanceSessionForDate(ctx context.Context, tenantID string, lessonID string, takenByUserID string, sessionDate time.Time) (attendancedomain.Session, bool) {
-	if session, ok := s.loadAttendanceSessionByLesson(ctx, tenantID, lessonID); ok {
+	if session, ok := s.loadAttendanceSessionByLesson(ctx, tenantID, lessonID, sessionDate); ok {
 		return session, true
 	}
 
@@ -174,9 +174,9 @@ WHERE sl.tenant_id = $1 AND sl.id = $2`, tenantID, lessonID).Scan(&classID, &cla
 	startedAt := time.Date(sessionDate.Year(), sessionDate.Month(), sessionDate.Day(), 12, 0, 0, 0, sessionDate.Location())
 	var sessionID string
 	err = tx.QueryRowContext(ctx, `
-INSERT INTO attendance_sessions (tenant_id, schedule_lesson_id, taken_by, started_at)
-VALUES ($1, $2, $3, $4)
-RETURNING id::text`, tenantID, lessonID, takenByUserID, startedAt).Scan(&sessionID)
+INSERT INTO attendance_sessions (tenant_id, schedule_lesson_id, taken_by, started_at, session_date)
+VALUES ($1, $2, $3, $4, $5::date)
+RETURNING id::text`, tenantID, lessonID, takenByUserID, startedAt, attendanceDay(startedAt)).Scan(&sessionID)
 	if err != nil {
 		return attendancedomain.Session{}, false
 	}
@@ -195,7 +195,7 @@ VALUES ($1, $2, $3, $4)`,
 		return attendancedomain.Session{}, false
 	}
 
-	return s.loadAttendanceSessionByLesson(ctx, tenantID, lessonID)
+	return s.loadAttendanceSessionByLesson(ctx, tenantID, lessonID, sessionDate)
 }
 
 func (s *Store) dayStatusByStudent(ctx context.Context, tenantID string, dayStart time.Time) map[string]attendancedomain.Status {

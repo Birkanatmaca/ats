@@ -128,8 +128,9 @@ func (s *Service) Capabilities(role identity.Role) aidomain.CapabilitiesResult {
 	switch role {
 	case identity.RoleTeacher:
 		result.Capabilities = []aidomain.Capability{
-			{Key: "search_students", Label: "Öğrenci arama", Description: "Yetkili öğrencilerinizi arayın."},
 			{Key: "create_observation", Label: "Gözlem kaydı", Description: "Onaylı gözlem kaydı oluşturun."},
+			{Key: "today_lessons", Label: "Bugünkü dersler", Description: "Yayınlanmış programa göre bugünkü derslerinizi görün."},
+			{Key: "active_lesson", Label: "Aktif ders", Description: "Yoklama için aktif veya sıradaki dersinizi bulun."},
 		}
 		result.Suggestions = []string{
 			"Bugünkü derslerimi özetle",

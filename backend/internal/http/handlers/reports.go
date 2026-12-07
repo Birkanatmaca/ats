@@ -136,7 +136,7 @@ func (h *Handler) generateBillingReceiptPDF(w http.ResponseWriter, r *http.Reque
 		PaidAt:          payment.PaidAt,
 		Note:            payment.Note,
 		Currency:        plan.Currency,
-		RecordedBy:      payment.RecordedBy,
+		RecordedBy:      h.reportUserName(r.Context(), principal.TenantID, payment.RecordedBy),
 	}
 	content, err := pdf.NewReportGenerator().GenerateBillingReceiptPDF(reportInput)
 	if err != nil {
@@ -319,8 +319,10 @@ func (h *Handler) findReportStudent(ctx context.Context, tenantID, studentID str
 		classByID[item.ID] = item.Name
 	}
 	sectionByID := make(map[string]schooldomain.PrincipalRosterSection, len(roster.Sections))
+	sectionsPerClass := make(map[string]int, len(roster.Classes))
 	for _, item := range roster.Sections {
 		sectionByID[item.ID] = item
+		sectionsPerClass[item.ClassID]++
 	}
 	for _, item := range roster.Students {
 		if item.ID != studentID {
@@ -330,14 +332,7 @@ func (h *Handler) findReportStudent(ctx context.Context, tenantID, studentID str
 		if fullName == "" {
 			fullName = item.ID
 		}
-		className := classByID[item.ClassID]
-		if section, ok := sectionByID[item.SectionID]; ok {
-			if className != "" {
-				className += " / " + section.Name
-			} else {
-				className = section.Name
-			}
-		}
+		className := reportClassLabel(classByID[item.ClassID], sectionByID[item.SectionID], sectionsPerClass[item.ClassID])
 		return reportStudent{
 			ID:           item.ID,
 			FullName:     fullName,
@@ -572,6 +567,35 @@ func (h *Handler) reportSchoolName(ctx context.Context, tenantID string) string 
 	return "OGTA"
 }
 
+// reportClassLabel, raporlarda gösterilecek sınıf adını üretir. Sınıfın tek şubesi
+// varsa ya da sınıf adı şube adını zaten içeriyorsa ("5/A" + "A") yalnızca sınıf adı
+// yazılır; aksi halde web panelindeki gibi "5 / A şubesi" biçimi kullanılır.
+func reportClassLabel(className string, section schooldomain.PrincipalRosterSection, sectionCount int) string {
+	className = strings.TrimSpace(className)
+	sectionName := strings.TrimSpace(section.Name)
+	if sectionName == "" {
+		return className
+	}
+	if className == "" {
+		return sectionName + " şubesi"
+	}
+	if sectionCount <= 1 || strings.EqualFold(className, sectionName) || classNameIncludesSection(className, sectionName) {
+		return className
+	}
+	return className + " / " + sectionName + " şubesi"
+}
+
+// classNameIncludesSection, "5/A", "5-A", "5 A" gibi adların şube adıyla bittiğini denetler.
+func classNameIncludesSection(className, sectionName string) bool {
+	lowerClass := strings.ToLower(className)
+	lowerSection := strings.ToLower(sectionName)
+	if !strings.HasSuffix(lowerClass, lowerSection) {
+		return false
+	}
+	prefix := strings.TrimSuffix(lowerClass, lowerSection)
+	return strings.HasSuffix(prefix, "/") || strings.HasSuffix(prefix, "-") || strings.HasSuffix(prefix, " ")
+}
+
 func (h *Handler) reportNow() time.Time {
 	if h.clock != nil {
 		return h.clock()
@@ -642,4 +666,22 @@ func writeAcademicReportError(w http.ResponseWriter, err error) bool {
 	}
 	httpx.WriteError(w, http.StatusInternalServerError, "ACADEMIC_REPORT_FAILED", "Gelişim raporu oluşturulamadı.", nil)
 	return true
+}
+
+// reportUserName makbuzda "Kaydeden" alanı için kullanıcı kimliği yerine ad soyad döner.
+func (h *Handler) reportUserName(ctx context.Context, tenantID, userID string) string {
+	userID = strings.TrimSpace(userID)
+	if userID == "" || h.superAdmin == nil {
+		return "—"
+	}
+	users, err := h.superAdmin.InstitutionUsers(ctx, tenantID)
+	if err != nil {
+		return "—"
+	}
+	for _, user := range users {
+		if user.ID == userID && strings.TrimSpace(user.FullName) != "" {
+			return user.FullName
+		}
+	}
+	return "—"
 }

@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
+	"unicode/utf8"
 
 	domain "ots/backend/internal/domain/school"
 )
@@ -18,6 +20,7 @@ type Repository interface {
 	ListClasses(ctx context.Context, tenantID string) ([]domain.PrincipalRosterClass, error)
 	CreateClass(ctx context.Context, tenantID string, input domain.CreateClassInput) (domain.PrincipalRosterClass, error)
 	UpdateClass(ctx context.Context, tenantID string, classID string, input domain.UpdateClassInput) (domain.PrincipalRosterClass, error)
+	DeleteClass(ctx context.Context, tenantID string, classID string) error
 
 	ListStudents(ctx context.Context, tenantID string) ([]domain.PrincipalRosterStudent, error)
 	ListStudentsForTeacher(ctx context.Context, tenantID, teacherUserID string) ([]domain.PrincipalRosterStudent, error)
@@ -70,6 +73,9 @@ var (
 	ErrInvalidInput         = domain.ErrInvalidInput
 	ErrInvalidAnnouncement  = domain.ErrInvalidAnnouncement
 	ErrAnnouncementNotFound = domain.ErrAnnouncementNotFound
+	ErrDuplicateClassName   = domain.ErrDuplicateClassName
+	ErrClassHasStudents     = domain.ErrClassHasStudents
+	ErrClassHasLessons      = domain.ErrClassHasLessons
 )
 
 type Service struct {
@@ -131,6 +137,9 @@ func (s *Service) CreateClass(ctx context.Context, tenantID string, input domain
 	if strings.TrimSpace(input.Name) == "" {
 		return domain.PrincipalRosterClass{}, ErrInvalidInput
 	}
+	if utf8.RuneCountInString(strings.TrimSpace(input.Name)) > domain.MaxClassNameLength {
+		return domain.PrincipalRosterClass{}, domain.Invalid("Sınıf adı en fazla 100 karakter olabilir.")
+	}
 	if strings.TrimSpace(input.Level) == "" {
 		input.Level = "Genel"
 	}
@@ -144,11 +153,23 @@ func (s *Service) UpdateClass(ctx context.Context, tenantID string, classID stri
 	if input.Name != nil && strings.TrimSpace(*input.Name) == "" {
 		return domain.PrincipalRosterClass{}, ErrInvalidInput
 	}
+	if input.Name != nil && utf8.RuneCountInString(strings.TrimSpace(*input.Name)) > domain.MaxClassNameLength {
+		return domain.PrincipalRosterClass{}, domain.Invalid("Sınıf adı en fazla 100 karakter olabilir.")
+	}
 	item, err := s.repo.UpdateClass(ctx, tenantID, classID, input)
 	if errors.Is(err, domain.ErrClassNotFound) {
 		return domain.PrincipalRosterClass{}, ErrClassNotFound
 	}
 	return item, err
+}
+
+// DeleteClass sınıfı siler (soft delete). Aktif öğrencisi veya arşivlenmemiş ders programında
+// dersi olan sınıf silinemez.
+func (s *Service) DeleteClass(ctx context.Context, tenantID string, classID string) error {
+	if strings.TrimSpace(classID) == "" {
+		return ErrInvalidInput
+	}
+	return s.repo.DeleteClass(ctx, tenantID, strings.TrimSpace(classID))
 }
 
 func (s *Service) ListStudents(ctx context.Context, tenantID string) ([]domain.PrincipalRosterStudent, error) {
@@ -170,6 +191,9 @@ func (s *Service) CreateStudent(ctx context.Context, tenantID string, input doma
 	if domain.JoinFullName(input.FirstName, input.LastName) == "" {
 		return domain.PrincipalRosterStudent{}, ErrInvalidInput
 	}
+	if err := normalizeCreateStudentInput(&input, time.Now()); err != nil {
+		return domain.PrincipalRosterStudent{}, err
+	}
 	item, err := s.repo.CreateStudent(ctx, tenantID, input)
 	if errors.Is(err, domain.ErrDuplicateNumber) {
 		return domain.PrincipalRosterStudent{}, ErrDuplicateNumber
@@ -186,6 +210,9 @@ func (s *Service) UpdateStudent(ctx context.Context, tenantID string, studentID 
 	}
 	if input.SchoolNumber != nil && strings.TrimSpace(*input.SchoolNumber) == "" {
 		return domain.PrincipalRosterStudent{}, ErrInvalidInput
+	}
+	if err := normalizeUpdateStudentInput(&input, time.Now()); err != nil {
+		return domain.PrincipalRosterStudent{}, err
 	}
 	item, err := s.repo.UpdateStudent(ctx, tenantID, studentID, input)
 	if errors.Is(err, domain.ErrStudentNotFound) {
@@ -387,6 +414,12 @@ func (s *Service) UpdateTeacher(ctx context.Context, tenantID string, teacherID 
 	if strings.TrimSpace(teacherID) == "" {
 		return domain.Teacher{}, ErrInvalidInput
 	}
+	if input.FullName != nil && strings.TrimSpace(*input.FullName) == "" {
+		return domain.Teacher{}, ErrInvalidInput
+	}
+	if input.WeeklyLessonHours != nil && (*input.WeeklyLessonHours < 0 || *input.WeeklyLessonHours > 60) {
+		return domain.Teacher{}, ErrInvalidInput
+	}
 	item, err := s.repo.UpdateTeacher(ctx, tenantID, teacherID, input)
 	if errors.Is(err, domain.ErrTeacherNotFound) {
 		return domain.Teacher{}, ErrTeacherNotFound
@@ -440,4 +473,90 @@ func (s *Service) CreateTerm(ctx context.Context, tenantID string, input domain.
 		return domain.Term{}, ErrAcademicYearNotFound
 	}
 	return item, err
+}
+
+// normalizeCreateStudentInput öğrenci alanlarını doğrular ve normalleştirir (doğum tarihi,
+// cinsiyet, veli telefonu, ad uzunluğu, okul numarası).
+func normalizeCreateStudentInput(input *domain.CreateStudentInput, now time.Time) error {
+	input.FirstName = strings.TrimSpace(input.FirstName)
+	input.LastName = strings.TrimSpace(input.LastName)
+	if err := domain.ValidateStudentName(input.FirstName, input.LastName); err != nil {
+		return err
+	}
+	input.SchoolNumber = strings.TrimSpace(input.SchoolNumber)
+	if err := domain.ValidateSchoolNumber(input.SchoolNumber); err != nil {
+		return err
+	}
+	input.ClassID = strings.TrimSpace(input.ClassID)
+	birthDate, err := domain.NormalizeBirthDate(input.BirthDate, now)
+	if err != nil {
+		return err
+	}
+	input.BirthDate = birthDate
+	gender, err := domain.NormalizeGender(input.Gender)
+	if err != nil {
+		return err
+	}
+	input.Gender = gender
+	phone, err := domain.NormalizePhone(input.GuardianPhone)
+	if err != nil {
+		return err
+	}
+	input.GuardianPhone = phone
+	if utf8.RuneCountInString(strings.TrimSpace(input.GuardianName)) > domain.MaxStudentNameLength {
+		return domain.Invalid("Veli adı en fazla 100 karakter olabilir.")
+	}
+	return nil
+}
+
+// normalizeUpdateStudentInput yalnızca gönderilen alanları doğrular ve normalleştirir.
+func normalizeUpdateStudentInput(input *domain.UpdateStudentInput, now time.Time) error {
+	first, last := "", ""
+	if input.FirstName != nil {
+		first = strings.TrimSpace(*input.FirstName)
+		input.FirstName = &first
+	}
+	if input.LastName != nil {
+		last = strings.TrimSpace(*input.LastName)
+		input.LastName = &last
+	}
+	if err := domain.ValidateStudentName(first, last); err != nil {
+		return err
+	}
+	if input.SchoolNumber != nil {
+		number := strings.TrimSpace(*input.SchoolNumber)
+		if err := domain.ValidateSchoolNumber(number); err != nil {
+			return err
+		}
+		input.SchoolNumber = &number
+	}
+	if input.ClassID != nil {
+		classID := strings.TrimSpace(*input.ClassID)
+		input.ClassID = &classID
+	}
+	if input.BirthDate != nil {
+		birthDate, err := domain.NormalizeBirthDate(*input.BirthDate, now)
+		if err != nil {
+			return err
+		}
+		input.BirthDate = &birthDate
+	}
+	if input.Gender != nil {
+		gender, err := domain.NormalizeGender(*input.Gender)
+		if err != nil {
+			return err
+		}
+		input.Gender = &gender
+	}
+	if input.GuardianPhone != nil {
+		phone, err := domain.NormalizePhone(*input.GuardianPhone)
+		if err != nil {
+			return err
+		}
+		input.GuardianPhone = &phone
+	}
+	if input.GuardianName != nil && utf8.RuneCountInString(strings.TrimSpace(*input.GuardianName)) > domain.MaxStudentNameLength {
+		return domain.Invalid("Veli adı en fazla 100 karakter olabilir.")
+	}
+	return nil
 }

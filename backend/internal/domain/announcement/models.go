@@ -116,4 +116,8 @@ type UserTargetContext struct {
 	GuardianStudentIDs  []string
 	StudentClassIDs     map[string]string
 	StudentSectionIDs   map[string]string
+	// OwnStudentIDs öğrenci hesabının bağlı olduğu öğrenci kayıtlarıdır (sınıfı StudentClassIDs içinde).
+	OwnStudentIDs []string
+	// TaughtClassIDs yayınlanmış programa göre öğretmenin derse girdiği sınıflardır.
+	TaughtClassIDs []string
 }

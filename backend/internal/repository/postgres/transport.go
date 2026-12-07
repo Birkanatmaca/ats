@@ -902,7 +902,7 @@ JOIN service_staff driver ON driver.id = trip.driver_staff_id AND driver.tenant_
 WHERE trip.tenant_id = $1::uuid AND trip.id = $2::uuid`, tenantID, tripID)
 	trip, ok := scanServiceTrip(row)
 	if !ok {
-		return transportdomain.Trip{}, errors.New("trip not found")
+		return transportdomain.Trip{}, errServiceTripNotFound
 	}
 	if location, ok, err := s.latestServiceTripLocation(ctx, tenantID, trip.ID); err != nil {
 		return transportdomain.Trip{}, err
@@ -931,9 +931,13 @@ SELECT id::text, tenant_id::text, trip_id::text, latitude, longitude,
        accuracy_meters, speed_kph, heading_degrees, captured_at, created_at
 FROM service_trip_locations
 WHERE tenant_id = $1::uuid AND trip_id = $2::uuid
-ORDER BY captured_at DESC, created_at DESC
+-- Cihaz saati ileri olan eski kayıtlar haritayı dondurmasın: sunucu kayıt zamanını üst sınır al.
+ORDER BY LEAST(captured_at, created_at) DESC, created_at DESC
 LIMIT 1`, tenantID, tripID)
 	location, ok := scanServiceTripLocation(row)
+	if ok && location.CapturedAt.After(location.CreatedAt) {
+		location.CapturedAt = location.CreatedAt
+	}
 	return location, ok, nil
 }
 
@@ -1101,10 +1105,16 @@ func sortServiceStops(stops []transportdomain.RouteStop) {
 func (s *Store) GetServiceTrip(ctx context.Context, tenantID, tripID string) (transportdomain.Trip, bool, error) {
 	trip, err := s.getServiceTrip(ctx, tenantID, tripID)
 	if err != nil {
+		// Bilinmeyen sefer 500 değil, ok=false (404) olarak dönmeli.
+		if errors.Is(err, errServiceTripNotFound) {
+			return transportdomain.Trip{}, false, nil
+		}
 		return transportdomain.Trip{}, false, err
 	}
 	return trip, true, nil
 }
+
+var errServiceTripNotFound = errors.New("trip not found")
 
 func (s *Store) ListStopsForRoute(ctx context.Context, tenantID, routeID string) ([]transportdomain.RouteStop, error) {
 	return s.listServiceStops(ctx, tenantID, routeID)
@@ -1137,7 +1147,7 @@ SELECT id::text, tenant_id::text, trip_id::text, latitude, longitude,
        accuracy_meters, speed_kph, heading_degrees, captured_at, created_at
 FROM service_trip_locations
 WHERE tenant_id = $1::uuid AND trip_id = $2::uuid
-ORDER BY captured_at DESC, created_at DESC
+ORDER BY LEAST(captured_at, created_at) DESC, created_at DESC
 LIMIT $3`, tenantID, tripID, limit)
 	if err != nil {
 		return nil, err

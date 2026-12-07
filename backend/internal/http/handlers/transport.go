@@ -2,8 +2,10 @@ package handlers
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strconv"
 
@@ -295,7 +297,17 @@ func (h *Handler) startDriverSharing(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	item, trip, err := h.transport.StartDriverSharing(r.Context(), principal.TenantID, principal.UserID, principal.UserID)
+	// Gövde isteğe bağlıdır: {"routeId": "..."} ile şoför başlatılacak rotayı seçebilir.
+	var input struct {
+		RouteID string `json:"routeId"`
+	}
+	if r.Body != nil {
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil && !errors.Is(err, io.EOF) {
+			httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Servis başlatma verisi okunamadı.", nil)
+			return
+		}
+	}
+	item, trip, err := h.transport.StartDriverSharing(r.Context(), principal.TenantID, principal.UserID, principal.UserID, input.RouteID)
 	if writeTransportError(w, err) {
 		return
 	}
@@ -618,6 +630,9 @@ func (h *Handler) dispatchTransportTripEventPush(tenantID string, event transpor
 	case "student_left":
 		title = "Servis iniş bildirimi"
 		body = "Öğrenciniz servisten indi."
+	case "student_absent":
+		title = "Servis devamsızlık bildirimi"
+		body = "Öğrenciniz bugün servise binmedi."
 	default:
 		return
 	}
@@ -638,16 +653,27 @@ func writeTransportError(w http.ResponseWriter, err error) bool {
 	if err == nil {
 		return false
 	}
+	message := transportapp.UserMessage(err)
+	withDefault := func(fallback string) string {
+		if message != "" {
+			return message
+		}
+		return fallback
+	}
 	if errors.Is(err, transportapp.ErrInvalidInput) {
-		httpx.WriteError(w, http.StatusBadRequest, "SERVICE_VALIDATION_ERROR", "Servis verisi eksik veya geçersiz.", nil)
+		httpx.WriteError(w, http.StatusBadRequest, "SERVICE_VALIDATION_ERROR", withDefault("Servis verisi eksik veya geçersiz."), nil)
 		return true
 	}
 	if errors.Is(err, transportapp.ErrForbidden) {
-		httpx.WriteError(w, http.StatusForbidden, "FORBIDDEN", "Bu servis bilgisine erişim yetkiniz yok.", nil)
+		httpx.WriteError(w, http.StatusForbidden, "FORBIDDEN", withDefault("Bu servis bilgisine erişim yetkiniz yok."), nil)
 		return true
 	}
 	if errors.Is(err, transportapp.ErrNotFound) {
-		httpx.WriteError(w, http.StatusNotFound, "SERVICE_NOT_FOUND", "Servis kaydı bulunamadı.", nil)
+		httpx.WriteError(w, http.StatusNotFound, "SERVICE_NOT_FOUND", withDefault("Servis kaydı bulunamadı."), nil)
+		return true
+	}
+	if errors.Is(err, transportapp.ErrConflict) {
+		httpx.WriteError(w, http.StatusConflict, "SERVICE_CONFLICT", withDefault("Bu kayıt zaten mevcut."), nil)
 		return true
 	}
 	httpx.WriteError(w, http.StatusInternalServerError, "SERVICE_OPERATION_FAILED", "Servis işlemi tamamlanamadı.", nil)

@@ -19,6 +19,10 @@ var (
 	ErrStudentNotFound    = errors.New("academic student not found")
 	ErrClassNotFound      = errors.New("academic class not found")
 	ErrForbidden          = errors.New("academic access forbidden")
+	// ErrInvalidAssessmentType bilinmeyen ölçme türü için döner (ErrInvalidInput'u sarar).
+	ErrInvalidAssessmentType = fmt.Errorf("%w: unknown assessment type", ErrInvalidInput)
+	// ErrInvalidStudentReference öğrenci kimliği biçimce geçersizse döner (ErrInvalidInput'u sarar).
+	ErrInvalidStudentReference = fmt.Errorf("%w: invalid student reference", ErrInvalidInput)
 )
 
 type Repository interface {
@@ -83,6 +87,9 @@ func (s *Service) GetAssessment(ctx context.Context, actor identity.Principal, a
 
 func (s *Service) CreateAssessment(ctx context.Context, actor identity.Principal, input domain.CreateAssessmentInput) (domain.Assessment, error) {
 	input = normalizeCreateAssessment(input)
+	if !ValidAssessmentType(input.AssessmentType) {
+		return domain.Assessment{}, ErrInvalidAssessmentType
+	}
 	if !validAssessmentInput(input.Name, input.SubjectID, input.AssessmentType, input.MaxScore, input.AssessmentDate) {
 		return domain.Assessment{}, ErrInvalidInput
 	}
@@ -99,6 +106,10 @@ func (s *Service) CreateAssessment(ctx context.Context, actor identity.Principal
 }
 
 func (s *Service) UpdateAssessment(ctx context.Context, actor identity.Principal, assessmentID string, input domain.UpdateAssessmentInput) (domain.Assessment, error) {
+	input = normalizeUpdateAssessment(input)
+	if input.AssessmentType != nil && !ValidAssessmentType(*input.AssessmentType) {
+		return domain.Assessment{}, ErrInvalidAssessmentType
+	}
 	current, err := s.GetAssessment(ctx, actor, assessmentID)
 	if err != nil {
 		return domain.Assessment{}, err
@@ -114,7 +125,7 @@ func (s *Service) UpdateAssessment(ctx context.Context, actor identity.Principal
 	if actor.Role == identity.RoleTeacher && (nextClassID == "" || nextSubjectID == "" || !s.repo.TeacherCanManageClassSubject(ctx, actor.TenantID, actor.UserID, nextClassID, nextSubjectID)) {
 		return domain.Assessment{}, ErrForbidden
 	}
-	updated, err := s.repo.UpdateAcademicAssessment(ctx, actor.TenantID, current.ID, normalizeUpdateAssessment(input))
+	updated, err := s.repo.UpdateAcademicAssessment(ctx, actor.TenantID, current.ID, input)
 	if err != nil {
 		return domain.Assessment{}, err
 	}
@@ -307,6 +318,10 @@ func (s *Service) validResultRows(ctx context.Context, actor identity.Principal,
 	for _, row := range rows {
 		student, ok, err := s.repo.ResolveAcademicStudent(ctx, tenantID, row)
 		if err != nil {
+			// "not-a-uuid" gibi biçimsiz kimlikler istemci hatasıdır, 500 değil 400 dönmeli.
+			if isInvalidSyntaxError(err) {
+				return nil, ErrInvalidStudentReference
+			}
 			return nil, err
 		}
 		if !ok || row.Score < 0 || row.Score > assessment.MaxScore {
@@ -372,13 +387,34 @@ func validAssessmentInput(name, subjectID string, assessmentType domain.Assessme
 	return err == nil
 }
 
+// AllowedAssessmentTypes geçerli ölçme türlerinin listesidir.
+var AllowedAssessmentTypes = []domain.AssessmentType{
+	domain.AssessmentExam, domain.AssessmentQuiz, domain.AssessmentHomework,
+	domain.AssessmentProject, domain.AssessmentPerformance, domain.AssessmentBehavior,
+}
+
+// normalizeAssessmentType boş türü "exam" kabul eder; bilinmeyen türler olduğu gibi
+// bırakılır ve ValidAssessmentType ile reddedilir (sessizce "exam"e çevrilmez).
 func normalizeAssessmentType(value domain.AssessmentType) domain.AssessmentType {
-	switch value {
-	case domain.AssessmentQuiz, domain.AssessmentHomework, domain.AssessmentProject, domain.AssessmentPerformance, domain.AssessmentBehavior:
-		return value
-	default:
+	normalized := domain.AssessmentType(strings.ToLower(strings.TrimSpace(string(value))))
+	if normalized == "" {
 		return domain.AssessmentExam
 	}
+	return normalized
+}
+
+func ValidAssessmentType(value domain.AssessmentType) bool {
+	for _, allowed := range AllowedAssessmentTypes {
+		if value == allowed {
+			return true
+		}
+	}
+	return false
+}
+
+func isInvalidSyntaxError(err error) bool {
+	text := strings.ToLower(err.Error())
+	return strings.Contains(text, "sqlstate 22p02") || strings.Contains(text, "invalid input syntax")
 }
 
 func BuildStudentSummary(dataset domain.StudentAcademicDataset) domain.StudentAcademicSummary {

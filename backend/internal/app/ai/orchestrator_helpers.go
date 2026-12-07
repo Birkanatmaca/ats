@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"regexp"
 	"strings"
 
@@ -206,9 +207,22 @@ func isRiskCategory(category observationdomain.Category) bool {
 }
 
 func validatePayloadHash(payload []byte, expected string) error {
-	hash := sha256.Sum256(payload)
-	if hex.EncodeToString(hash[:]) != expected {
+	if payloadHash(payload) != expected {
 		return ErrInvalidMessage
 	}
 	return nil
+}
+
+// payloadHash yükü kanonik JSON'a çevirip özetler. Postgres JSONB anahtar sırasını ve boşlukları
+// değiştirdiği için ham baytların özeti, veritabanından geri okunan yükle hiç eşleşmiyordu.
+func payloadHash(payload []byte) string {
+	canonical := payload
+	var decoded any
+	if err := json.Unmarshal(payload, &decoded); err == nil {
+		if encoded, err := json.Marshal(decoded); err == nil {
+			canonical = encoded
+		}
+	}
+	hash := sha256.Sum256(canonical)
+	return hex.EncodeToString(hash[:])
 }

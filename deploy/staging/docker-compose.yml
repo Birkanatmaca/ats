@@ -55,6 +55,9 @@ services:
       # Askıdaki modüller. Hepsini açmak için .env içinde SUSPENDED_MODULES=none yazın.
       SUSPENDED_MODULES: ${SUSPENDED_MODULES:-guidance,transport}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      # Caddy -> web nginx -> backend zinciri Docker özel ağında olduğundan varsayılan olarak güvenilir.
+      # Özel ağ dışındaki ek vekiller için virgülle ayrılmış IP/CIDR yazın.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       FILE_STORAGE_PATH: /app/uploads
       LOG_LEVEL: ${LOG_LEVEL:-info}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}

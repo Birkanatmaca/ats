@@ -44,7 +44,7 @@ export function GuardianGuidanceUpdatesList({ items, limit = 4 }: { items: Guard
               <span>{eventTypeLabel(item.eventType)}</span>
               <time dateTime={item.occurredAt}>{formatOccurredAt(item.occurredAt)}</time>
             </div>
-            <strong>{item.title || item.caseTitle}</strong>
+            <strong>{item.title || eventTypeLabel(item.eventType)}</strong>
             {item.body ? <p>{item.body}</p> : null}
             <small>{item.actorName}</small>
           </div>

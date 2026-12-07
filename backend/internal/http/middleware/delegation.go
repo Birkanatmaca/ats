@@ -30,9 +30,10 @@ func DelegatedAccess(loader DelegationLoader) Middleware {
 				next.ServeHTTP(w, r)
 				return
 			}
+			ctx := delegation.WithInfo(r.Context(), delegation.Info{OriginalRole: string(principal.Role), Pages: pages})
 			principal.Role = identity.RolePrincipal
 			principal.Delegated = true
-			next.ServeHTTP(w, r.WithContext(identity.WithPrincipal(r.Context(), principal)))
+			next.ServeHTTP(w, r.WithContext(identity.WithPrincipal(ctx, principal)))
 		})
 	}
 }

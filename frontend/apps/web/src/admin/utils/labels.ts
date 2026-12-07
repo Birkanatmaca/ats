@@ -43,7 +43,12 @@ export function statusLabel(value: string) {
     low: "Düşük",
     normal: "Normal",
     high: "Yüksek",
-    urgent: "Acil"
+    urgent: "Acil",
+    pending: "Bekliyor",
+    in_progress: "Sürüyor",
+    completed: "Tamamlandı",
+    done: "Tamamlandı",
+    cancelled: "İptal edildi"
   };
   return labels[value] ?? value;
 }

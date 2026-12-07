@@ -3,6 +3,7 @@ package guidance
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -21,7 +22,89 @@ var (
 	ErrCaseEventNotFound  = errors.New("guidance case event not found")
 	ErrCaseClosed         = errors.New("guidance case closed")
 	ErrGuidanceForbidden  = errors.New("guidance action forbidden for role")
+
+	// Alan bazlı doğrulama hataları; hepsi ErrInvalidInput'u sarar, böylece eski denetimler çalışmaya devam eder.
+	ErrInvalidNoteType   = fmt.Errorf("%w: note type", ErrInvalidInput)
+	ErrInvalidPlanStatus = fmt.Errorf("%w: plan status", ErrInvalidInput)
+	ErrInvalidDueDate    = fmt.Errorf("%w: due date", ErrInvalidInput)
+	ErrInvalidPriority   = fmt.Errorf("%w: case priority", ErrInvalidInput)
+	ErrInvalidCaseStatus = fmt.Errorf("%w: case status", ErrInvalidInput)
+	ErrInvalidCaseOwner  = fmt.Errorf("%w: case owner", ErrInvalidInput)
+	ErrInvalidOccurredAt = fmt.Errorf("%w: occurred at", ErrInvalidInput)
 )
+
+// guidanceStaffChecker, vaka sorumlusunun rehber öğretmen olduğunu doğrulayan isteğe bağlı depo yeteneğidir.
+type guidanceStaffChecker interface {
+	IsGuidanceStaff(ctx context.Context, tenantID, userID string) bool
+}
+
+// confidentialSensitivity, müdür görünümünde içeriği gizlenen hassasiyet düzeyleridir.
+func confidentialSensitivity(value string) bool {
+	return value == "guidance_confidential" || value == "sensitive_student"
+}
+
+// maskNote, rehberlik notunu rolün görünümüne göre maskeler. Vaka özeti, vaka olayları ve PDF'deki
+// kuralla aynıdır: rehber öğretmen dışındaki roller gizli notun başlığını ve içeriğini göremez.
+func maskNote(item domain.Note, mode CaseViewMode) domain.Note {
+	if mode != CaseViewSummary {
+		return item
+	}
+	if confidentialSensitivity(item.Sensitivity) || strings.TrimSpace(item.Sensitivity) == "" {
+		item.Title = "[Gizli kayıt]"
+		item.Body = ""
+		item.Masked = true
+	}
+	return item
+}
+
+func validNoteType(value domain.NoteType) bool {
+	switch value {
+	case domain.NoteTypeMeeting, domain.NoteTypeParentContact, domain.NoteTypeFollowUp, domain.NoteTypeObservation, domain.NoteTypeReport:
+		return true
+	}
+	return false
+}
+
+func validPlanStatus(value domain.PlanStatus) bool {
+	switch value {
+	case domain.PlanStatusOpen, domain.PlanStatusMonitoring, domain.PlanStatusClosed:
+		return true
+	}
+	return false
+}
+
+// validDueDate boş ya da YYYY-AA-GG biçiminde geçerli bir tarih mi?
+func validDueDate(value string) bool {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return true
+	}
+	_, err := time.Parse("2006-01-02", value)
+	return err == nil
+}
+
+func validCasePriority(value domain.CasePriority) bool {
+	switch value {
+	case domain.CasePriorityLow, domain.CasePriorityMedium, domain.CasePriorityHigh, domain.CasePriorityCritical:
+		return true
+	}
+	return false
+}
+
+func validCaseStatus(value domain.CaseStatus) bool {
+	switch value {
+	case domain.CaseStatusOpen, domain.CaseStatusMonitoring, domain.CaseStatusClosed:
+		return true
+	}
+	return false
+}
+
+// maxFutureOccurredAt: olay tarihi en fazla bir gün ileri olabilir (saat dilimi farkları için pay).
+const maxFutureOccurredAt = 24 * time.Hour
+
+func validOccurredAt(value *time.Time) bool {
+	return value == nil || !value.After(time.Now().Add(maxFutureOccurredAt))
+}
 
 type Repository interface {
 	ListGuidanceStudents(ctx context.Context, tenantID, userID string) ([]domain.Student, error)
@@ -73,6 +156,22 @@ func (s *Service) CanAccessStudent(ctx context.Context, tenantID, userID, studen
 	return s.repo.GuidanceCanAccessStudent(ctx, tenantID, userID, studentID)
 }
 
+// ListNotesForRole, notları rolün görünümüne göre maskeleyerek döner (müdür gizli not içeriğini görmez).
+func (s *Service) ListNotesForRole(ctx context.Context, tenantID, userID, role, studentID string) []domain.Note {
+	items := s.ListNotes(ctx, tenantID, userID, studentID)
+	mode := caseViewModeForRole(role)
+	for i := range items {
+		items[i] = maskNote(items[i], mode)
+	}
+	return items
+}
+
+// MaskNoteForRole tek bir notu rolün görünümüne göre maskeler.
+func MaskNoteForRole(item domain.Note, role string) domain.Note {
+	return maskNote(item, caseViewModeForRole(role))
+}
+
+// ListNotes notları maskelemeden döner; yalnızca içeride (maskeleyen çağıranlar) kullanılır.
 func (s *Service) ListNotes(ctx context.Context, tenantID, userID, studentID string) []domain.Note {
 	if studentID != "" && !s.repo.GuidanceCanAccessStudent(ctx, tenantID, userID, studentID) {
 		return nil
@@ -100,6 +199,9 @@ func (s *Service) CreateNote(ctx context.Context, tenantID, authorID string, inp
 	if noteType == "" {
 		noteType = domain.NoteTypeMeeting
 	}
+	if !validNoteType(noteType) {
+		return domain.Note{}, ErrInvalidNoteType
+	}
 	created, ok := s.repo.CreateGuidanceNote(ctx, tenantID, authorID, domain.CreateNoteInput{
 		StudentID: studentID,
 		NoteType:  noteType,
@@ -117,6 +219,9 @@ func (s *Service) UpdateNote(ctx context.Context, tenantID, userID, noteID strin
 	noteID = strings.TrimSpace(noteID)
 	if noteID == "" {
 		return domain.Note{}, ErrNoteNotFound
+	}
+	if input.NoteType != nil && !validNoteType(*input.NoteType) {
+		return domain.Note{}, ErrInvalidNoteType
 	}
 	note, ok := s.repo.GetGuidanceNote(ctx, tenantID, noteID)
 	if !ok {
@@ -175,6 +280,13 @@ func (s *Service) CreatePlan(ctx context.Context, tenantID, ownerID string, inpu
 	if status == "" {
 		status = domain.PlanStatusOpen
 	}
+	if !validPlanStatus(status) {
+		return domain.SupportPlan{}, ErrInvalidPlanStatus
+	}
+	// Biçimi bozuk son tarih (ör. 31/12/2026) sessizce atılmaz, reddedilir.
+	if !validDueDate(input.DueDate) {
+		return domain.SupportPlan{}, ErrInvalidDueDate
+	}
 	created, ok := s.repo.CreateSupportPlan(ctx, tenantID, ownerID, domain.CreatePlanInput{
 		StudentID:   studentID,
 		Title:       title,
@@ -190,6 +302,12 @@ func (s *Service) CreatePlan(ctx context.Context, tenantID, ownerID string, inpu
 }
 
 func (s *Service) UpdatePlan(ctx context.Context, tenantID, userID, planID string, input domain.UpdatePlanInput) (domain.SupportPlan, error) {
+	if input.Status != nil && !validPlanStatus(*input.Status) {
+		return domain.SupportPlan{}, ErrInvalidPlanStatus
+	}
+	if input.DueDate != nil && !validDueDate(*input.DueDate) {
+		return domain.SupportPlan{}, ErrInvalidDueDate
+	}
 	plan, ok := s.repo.GetSupportPlan(ctx, tenantID, strings.TrimSpace(planID))
 	if !ok {
 		return domain.SupportPlan{}, ErrPlanNotFound

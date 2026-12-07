@@ -51,8 +51,10 @@ export function TeacherOverviewScreen() {
   const focusLesson =
     activeLesson ??
     todayLessons.find((lesson) => isLessonInAttendanceWindow(lesson)) ??
-    todayLessons[0] ??
+    // Sıradaki ders henüz bitmemiş ilk derstir; gün bittiyse geçmiş bir ders "sıradaki" gösterilmez.
+    todayLessons.find((lesson) => new Date(lesson.endsAt).getTime() > Date.now()) ??
     null;
+  const dayFinished = !focusLesson && todayLessons.length > 0;
   const focusLessonInWindow = focusLesson ? isLessonInAttendanceWindow(focusLesson) : false;
 
   const sessionQ = useQuery({
@@ -125,7 +127,7 @@ export function TeacherOverviewScreen() {
           lesson={focusLesson}
           loading={sessionQ.isFetching && focusLessonInWindow}
           pendingCount={pendingAttendance}
-          reason={lessonQ.data?.reason}
+          reason={dayFinished ? "Bugünkü dersleriniz tamamlandı." : lessonQ.data?.reason}
           totalCount={attendanceTotal}
         />
         <TeacherTodayLessonsPanel activeLessonId={activeLesson?.id} lessons={todayLessons} />

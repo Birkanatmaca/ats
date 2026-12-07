@@ -8,7 +8,9 @@ RUN CGO_ENABLED=0 GOOS=linux go build -o /out/ots-api ./cmd/api
 
 FROM alpine:3.21
 
-RUN addgroup -S app && adduser -S app -G app
+# Ders saatleri ve yoklama pencereleri okul saatine göre hesaplanır.
+ENV TZ=Europe/Istanbul
+RUN apk add --no-cache tzdata && addgroup -S app && adduser -S app -G app
 WORKDIR /app
 COPY --from=build /out/ots-api /app/ots-api
 # Yükleme klasörü uygulama kullanıcısına ait olmalı; bağlanan volume bu sahipliği devralır.

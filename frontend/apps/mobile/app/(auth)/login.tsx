@@ -1,7 +1,7 @@
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -34,6 +34,7 @@ export default function LoginScreen() {
   const { signIn } = useAuth();
   const insets = useSafeAreaInsets();
   const dark = useColorScheme() === "dark";
+  const passwordRef = useRef<TextInput>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [focused, setFocused] = useState<"email" | "password" | null>(null);
@@ -128,7 +129,9 @@ export default function LoginScreen() {
                 onBlur={() => setFocused(null)}
                 onChangeText={setEmail}
                 onFocus={() => setFocused("email")}
+                onSubmitEditing={() => passwordRef.current?.focus()}
                 placeholder="ornek@kurum.com"
+                returnKeyType="next"
                 placeholderTextColor={colors.textMuted}
                 style={[styles.input, focused === "email" && styles.inputFocused]}
                 value={email}
@@ -138,11 +141,14 @@ export default function LoginScreen() {
             <View style={styles.field}>
               <Text style={styles.label}>Şifre</Text>
               <TextInput
+                ref={passwordRef}
                 autoComplete="password"
+                onSubmitEditing={() => void submit()}
+                returnKeyType="go"
                 onBlur={() => setFocused(null)}
                 onChangeText={setPassword}
                 onFocus={() => setFocused("password")}
-                placeholder="••••••••"
+                placeholder="Şifrenizi girin"
                 placeholderTextColor={colors.textMuted}
                 secureTextEntry
                 style={[styles.input, focused === "password" && styles.inputFocused]}

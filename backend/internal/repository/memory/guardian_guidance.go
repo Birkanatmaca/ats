@@ -31,7 +31,6 @@ func (s *Store) ListGuardianGuidanceUpdates(_ context.Context, tenantID string, 
 		out = append(out, guardiandomain.GuidanceUpdate{
 			ID:         eventRec.ID,
 			CaseID:     eventRec.CaseID,
-			CaseTitle:  caseRec.Title,
 			EventType:  string(eventRec.EventType),
 			Title:      eventRec.Title,
 			Body:       eventRec.Body,

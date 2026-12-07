@@ -3,6 +3,7 @@ package homework
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -13,6 +14,15 @@ var (
 	ErrInvalidInput = errors.New("invalid homework input")
 	ErrNotFound     = errors.New("homework not found")
 	ErrForbidden    = errors.New("homework forbidden")
+	// ErrDueDateOutOfRange son teslim tarihi izin verilen aralığın dışındaysa döner (ErrInvalidInput'u sarar).
+	ErrDueDateOutOfRange = fmt.Errorf("%w: due date out of range", ErrInvalidInput)
+)
+
+const (
+	// Geriye dönük ödev kaydına (ör. derste verilip sonradan girilen ödev) en fazla bu kadar izin verilir.
+	maxDueDatePastDays = 7
+	// Son teslim tarihi en fazla bir yıl ileri olabilir.
+	maxDueDateFutureDays = 365
 )
 
 // Repository defines all persistence operations for the homework module.
@@ -67,10 +77,14 @@ func (s *Service) CreateAssignment(ctx context.Context, tenantID, teacherID stri
 	if !s.repo.TeacherCanManageClass(ctx, tenantID, teacherID, input.ClassID) {
 		return domain.Assignment{}, ErrForbidden
 	}
-	if _, err := time.Parse("2006-01-02", input.DueDate); err != nil {
+	dueDate, err := time.Parse("2006-01-02", input.DueDate)
+	if err != nil {
 		return domain.Assignment{}, ErrInvalidInput
 	}
 	now := s.clock()
+	if !dueDateInRange(dueDate, now) {
+		return domain.Assignment{}, ErrDueDateOutOfRange
+	}
 	item := domain.Assignment{
 		TenantID:       tenantID,
 		ClassID:        input.ClassID,
@@ -206,6 +220,11 @@ func (s *Service) ListAssignmentsForStaff(ctx context.Context, tenantID string, 
 	allowed := map[string]bool{}
 	out := make([]domain.Assignment, 0, len(items))
 	for _, item := range items {
+		// Öğretmen listesi "verdiğiniz ödevler"dir: teslim ve değerlendirme yalnızca ödevi verene
+		// açık olduğundan, başka öğretmenin ödevi listede görünüp açılınca hata vermemeli.
+		if item.CreatedBy != actor.UserID {
+			continue
+		}
 		ok, seen := allowed[item.ClassID]
 		if !seen {
 			ok = s.repo.TeacherCanManageClass(ctx, tenantID, actor.UserID, item.ClassID)
@@ -247,7 +266,7 @@ func (s *Service) Roster(ctx context.Context, tenantID string, actor Actor, assi
 	if err != nil {
 		return domain.AssignmentRoster{}, err
 	}
-	if !s.canManage(ctx, tenantID, actor, item.ClassID) {
+	if !s.canManageSubmissions(ctx, tenantID, actor, item) {
 		return domain.AssignmentRoster{}, ErrForbidden
 	}
 	students, err := s.repo.ListClassRoster(ctx, tenantID, item.ClassID)
@@ -312,7 +331,7 @@ func (s *Service) SaveChecks(ctx context.Context, tenantID string, actor Actor, 
 	if err != nil {
 		return domain.AssignmentRoster{}, err
 	}
-	if !s.canManage(ctx, tenantID, actor, item.ClassID) {
+	if !s.canManageSubmissions(ctx, tenantID, actor, item) {
 		return domain.AssignmentRoster{}, ErrForbidden
 	}
 	students, err := s.repo.ListClassRoster(ctx, tenantID, item.ClassID)
@@ -381,7 +400,7 @@ func (s *Service) GradeSubmission(ctx context.Context, tenantID string, actor Ac
 	if err != nil {
 		return domain.Submission{}, err
 	}
-	if !s.canManage(ctx, tenantID, actor, item.ClassID) {
+	if !s.canManageSubmissions(ctx, tenantID, actor, item) {
 		return domain.Submission{}, ErrForbidden
 	}
 	saved, err := s.repo.GradeSubmission(ctx, tenantID, sub.ID, input.Score, input.Feedback, actor.UserID, s.clock())
@@ -458,6 +477,24 @@ func (s *Service) statusFor(item domain.Assignment, sub *domain.Submission) stri
 		return domain.StatusOverdue
 	}
 	return domain.StatusPending
+}
+
+// dueDateInRange son teslim tarihinin yerel bugüne göre 7 günden eski veya 1 yıldan ileri olmadığını denetler.
+func dueDateInRange(dueDate, now time.Time) bool {
+	local := now.Local()
+	today := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC)
+	due := time.Date(dueDate.Year(), dueDate.Month(), dueDate.Day(), 0, 0, 0, 0, time.UTC)
+	return !due.Before(today.AddDate(0, 0, -maxDueDatePastDays)) && !due.After(today.AddDate(0, 0, maxDueDateFutureDays))
+}
+
+// canManageSubmissions teslim listesi, kontrol ve değerlendirme için yetkiyi denetler:
+// yalnızca ödevi veren öğretmen (sınıfı hâlâ yönetiyorsa) ve yönetim erişebilir.
+// Aynı sınıfa giren diğer öğretmenler başkasının ödev teslimlerini göremez.
+func (s *Service) canManageSubmissions(ctx context.Context, tenantID string, actor Actor, item domain.Assignment) bool {
+	if actor.Admin {
+		return true
+	}
+	return item.CreatedBy == actor.UserID && s.repo.TeacherCanManageClass(ctx, tenantID, actor.UserID, item.ClassID)
 }
 
 func isLate(submittedAt time.Time, dueDate string) bool {

@@ -65,7 +65,7 @@ func TestHomeworkSubmitGradeLifecycle(t *testing.T) {
 
 	create := func(classID, title string) homeworkdomain.Assignment {
 		rec := server.request(http.MethodPost, "/api/v1/homework/assignments", teacherToken, map[string]any{
-			"classId": classID, "course": "Matematik", "title": title, "dueDate": "2099-01-15",
+			"classId": classID, "course": "Matematik", "title": title, "dueDate": testHomeworkDueDate(),
 		})
 		if rec.Code != http.StatusCreated {
 			t.Fatalf("create homework status = %d, body = %s", rec.Code, rec.Body.String())

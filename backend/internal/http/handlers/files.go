@@ -67,7 +67,16 @@ func (h *Handler) uploadFile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	maxBytes := h.fileStorage.MaxUploadBytes()
+	// Gövde sınırı (BodyLimit) dosya sınırına 1 MB form payı ekler; bunu aşan istek okunmadan 413 alır.
+	if r.ContentLength > maxBytes+(1<<20) {
+		writeFileTooLarge(w, maxBytes)
+		return
+	}
 	if err := r.ParseMultipartForm(maxBytes); err != nil {
+		if isBodyTooLarge(err) {
+			writeFileTooLarge(w, maxBytes)
+			return
+		}
 		httpx.WriteError(w, http.StatusBadRequest, "INVALID_MULTIPART", "Dosya yükleme verisi okunamadı.", nil)
 		return
 	}
@@ -108,7 +117,7 @@ func (h *Handler) uploadFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if int64(len(content)) > maxBytes {
-		httpx.WriteError(w, http.StatusRequestEntityTooLarge, "FILE_TOO_LARGE", "Dosya boyutu sınırı aşıldı.", nil)
+		writeFileTooLarge(w, maxBytes)
 		return
 	}
 
@@ -132,7 +141,7 @@ func (h *Handler) uploadFile(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if errors.Is(err, storage.ErrFileTooLarge) {
-			httpx.WriteError(w, http.StatusRequestEntityTooLarge, "FILE_TOO_LARGE", "Dosya boyutu sınırı aşıldı.", nil)
+			writeFileTooLarge(w, maxBytes)
 			return
 		}
 		httpx.WriteError(w, http.StatusBadRequest, "FILE_SAVE_FAILED", "Dosya kaydedilemedi.", nil)
@@ -159,6 +168,11 @@ func (h *Handler) getFile(w http.ResponseWriter, r *http.Request) {
 	}
 	if h.fileStorage.KeyTenantID(key) != principal.TenantID {
 		httpx.WriteError(w, http.StatusForbidden, "FORBIDDEN", "Dosyaya erişim yetkiniz yok.", nil)
+		return
+	}
+	// Geçersiz anahtar (ör. "..%2f" ile dizin dışına çıkma denemesi) 500 değil 400 döner.
+	if _, keyErr := h.fileStorage.ResolvePath(key); keyErr != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "INVALID_FILE_KEY", "Dosya anahtarı geçersiz.", nil)
 		return
 	}
 	meta, found, err := h.fileStorage.Metadata(r.Context(), key)
@@ -202,6 +216,11 @@ func (h *Handler) getPublicFile(w http.ResponseWriter, r *http.Request) {
 	key := strings.TrimSpace(r.PathValue("key"))
 	if key == "" {
 		httpx.WriteError(w, http.StatusNotFound, "FILE_NOT_FOUND", "Dosya bulunamadı.", nil)
+		return
+	}
+	// Geçersiz anahtar (ör. "..%2f" ile dizin dışına çıkma denemesi) 500 değil 400 döner.
+	if _, keyErr := h.fileStorage.ResolvePath(key); keyErr != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "INVALID_FILE_KEY", "Dosya anahtarı geçersiz.", nil)
 		return
 	}
 	meta, found, err := h.fileStorage.Metadata(r.Context(), key)
@@ -250,6 +269,11 @@ func (h *Handler) getFileMeta(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Geçersiz anahtar (ör. "..%2f" ile dizin dışına çıkma denemesi) 500 değil 400 döner.
+	if _, keyErr := h.fileStorage.ResolvePath(key); keyErr != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "INVALID_FILE_KEY", "Dosya anahtarı geçersiz.", nil)
+		return
+	}
 	meta, found, err := h.fileStorage.Metadata(r.Context(), key)
 	if err != nil {
 		httpx.WriteError(w, http.StatusInternalServerError, "FILE_METADATA_FAILED", "Dosya metadata alınamadı.", nil)
@@ -291,6 +315,11 @@ func (h *Handler) listFiles(w http.ResponseWriter, r *http.Request) {
 	// Sahiplik temelli kaynaklarda liste açılır ama aşağıda yalnızca kullanıcının kendi dosyaları döner.
 	ownedOnly := (resourceType == "support_ticket" || resourceType == "homework_submission") &&
 		principal.Role != identity.RolePrincipal && principal.Role != identity.RoleSystemAdmin
+	// Öğrenci raporlarını yönetim ve rehber dışındakiler (öğretmen, veli) yalnızca kendi ürettikleriyle listeler.
+	if resourceType == "student_report" && principal.Role != identity.RolePrincipal &&
+		principal.Role != identity.RoleSystemAdmin && principal.Role != identity.RoleGuidance {
+		ownedOnly = true
+	}
 	if !ownedOnly && !h.canReadFileResource(r.Context(), principal, storage.FileMeta{
 		Category:     normalizeUploadCategory(category),
 		ResourceType: resourceType,
@@ -321,6 +350,25 @@ func (h *Handler) listFiles(w http.ResponseWriter, r *http.Request) {
 		items = own
 	}
 	httpx.WriteJSON(w, http.StatusOK, items, nil)
+}
+
+// isBodyTooLarge, hata gövde sınırının (http.MaxBytesReader) aşılmasından mı kaynaklanıyor?
+func isBodyTooLarge(err error) bool {
+	var maxErr *http.MaxBytesError
+	if errors.As(err, &maxErr) {
+		return true
+	}
+	// multipart okuyucusu hatayı her sürümde sarmayabilir; metinden de tanı.
+	return err != nil && strings.Contains(err.Error(), "request body too large")
+}
+
+// writeFileTooLarge 413 FILE_TOO_LARGE yanıtını dosya sınırıyla birlikte yazar.
+func writeFileTooLarge(w http.ResponseWriter, maxBytes int64) {
+	mb := maxBytes >> 20
+	if mb < 1 {
+		mb = 1
+	}
+	httpx.WriteError(w, http.StatusRequestEntityTooLarge, "FILE_TOO_LARGE", "Dosya en fazla "+strconv.FormatInt(mb, 10)+" MB olabilir.", nil)
 }
 
 func normalizeUploadCategory(value string) string {
@@ -372,7 +420,8 @@ func (h *Handler) canUploadFileResource(ctx context.Context, principal identity.
 	case "student", "student_import_job":
 		return principal.Role == identity.RolePrincipal || principal.Role == identity.RoleSystemAdmin
 	case "student_report":
-		return h.canViewStudentAttendanceSummary(ctx, principal, resourceID)
+		// Gelişim raporu rehberlik notu içerebilir: veli ve öğrenci bu kaynağa dosya yükleyemez.
+		return h.canWriteStudentReport(ctx, principal, resourceID)
 	case "billing_account", "service_trip":
 		return principal.Role == identity.RolePrincipal || principal.Role == identity.RoleSystemAdmin
 	case "homework_assignment":
@@ -381,7 +430,9 @@ func (h *Handler) canUploadFileResource(ctx context.Context, principal identity.
 		}
 		return principal.Role == identity.RoleTeacher && h.canReadHomeworkAssignmentFile(ctx, principal, resourceID)
 	case "homework_submission":
-		return principal.Role == identity.RoleGuardian || principal.Role == identity.RolePrincipal || principal.Role == identity.RoleSystemAdmin
+		// Ödev teslim ekleri bu fazda kapalı (bkz. writeHomeworkSubmission: fileKey kabul edilmez).
+		// Veli herhangi bir resourceId'ye dosya yükleyip depolamayı dolduramasın diye yalnızca yönetim yükleyebilir.
+		return principal.Role == identity.RolePrincipal || principal.Role == identity.RoleSystemAdmin
 	case "support_ticket":
 		return true
 	default:
@@ -403,7 +454,15 @@ func (h *Handler) canReadFileResource(ctx context.Context, principal identity.Pr
 	case "student", "student_import_job":
 		return false
 	case "student_report":
-		return h.canViewStudentAttendanceSummary(ctx, principal, meta.ResourceID)
+		// Öğrenci gelişim raporu öğretmen ve rehber notu içerir; yalnızca okul personeline açıktır.
+		// Rehber, erişebildiği öğrencinin raporlarını görür. Diğer herkes (öğretmen, veli) yalnızca
+		// kendi ürettiği raporu görür: veli kendi ürettiği devamsızlık raporunu indirebilir ama
+		// öğretmenin/rehberin ürettiği gelişim raporunu göremez.
+		if principal.Role == identity.RoleGuidance && h.guidance != nil &&
+			h.guidance.CanAccessStudent(ctx, principal.TenantID, principal.UserID, meta.ResourceID) {
+			return true
+		}
+		return meta.UploadedBy != "" && meta.UploadedBy == principal.UserID
 	case "billing_account", "service_trip":
 		return false
 	case "homework_assignment":
@@ -413,6 +472,21 @@ func (h *Handler) canReadFileResource(ctx context.Context, principal identity.Pr
 	case "support_ticket":
 		// Destek talebi ekleri yalnızca yükleyene (ve yukarıda yönetime) açıktır.
 		return meta.UploadedBy != "" && meta.UploadedBy == principal.UserID
+	default:
+		return false
+	}
+}
+
+// canWriteStudentReport öğrenci raporu kaynağına dosya yükleme yetkisidir: yönetim, öğrenciye
+// erişebilen rehber ve öğrencinin öğretmeni. Veli ve öğrenci yükleyemez.
+func (h *Handler) canWriteStudentReport(ctx context.Context, principal identity.Principal, studentID string) bool {
+	switch principal.Role {
+	case identity.RolePrincipal, identity.RoleSystemAdmin:
+		return true
+	case identity.RoleGuidance:
+		return h.guidance != nil && h.guidance.CanAccessStudent(ctx, principal.TenantID, principal.UserID, studentID)
+	case identity.RoleTeacher:
+		return h.canViewStudentAttendanceSummary(ctx, principal, studentID)
 	default:
 		return false
 	}

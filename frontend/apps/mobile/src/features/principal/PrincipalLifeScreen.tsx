@@ -10,6 +10,7 @@ import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
 import { PageSheet } from "@/shared/ui/PageSheet";
 import { SheetStats } from "@/shared/ui/SheetStats";
+import { formatDate } from "@/shared/utils/labels";
 
 function todayISODate() {
   return new Date().toISOString().slice(0, 10);
@@ -185,7 +186,7 @@ export function PrincipalLifeScreen() {
             <View style={styles.copy}>
               <Text style={styles.title}>{meal.title}</Text>
               <Text style={styles.meta}>
-                {meal.date} · {mealTypeLabel(meal.mealType)}
+                {formatDate(meal.date)} · {mealTypeLabel(meal.mealType)}
               </Text>
             </View>
           </View>

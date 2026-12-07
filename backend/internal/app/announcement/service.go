@@ -15,7 +15,34 @@ var (
 	ErrForbidden          = errors.New("announcement forbidden")
 	ErrPublishedImmutable = errors.New("published announcement cannot change audiences")
 	ErrTemplateNotFound   = errors.New("announcement template not found")
+	ErrInvalidRole        = errors.New("announcement audience role is invalid")
+	ErrInvalidTarget      = errors.New("announcement audience target is invalid")
+	ErrScheduleInPast     = errors.New("announcement scheduled time is in the past")
 )
+
+// AudienceTargetValidator hedef ID'lerinin kuruma ait olduğunu doğrulayan opsiyonel repository yeteneğidir.
+type AudienceTargetValidator interface {
+	AudienceTargetsBelongToTenant(ctx context.Context, tenantID string, audiences []domain.AudienceTarget) (bool, error)
+}
+
+// validateAudiences rol/biçim kontrolü ve kurum aidiyeti kontrolünü birlikte yapar.
+func (s *Service) validateAudiences(ctx context.Context, tenantID string, audiences []domain.AudienceTarget) error {
+	if err := ValidateAudiences(audiences); err != nil {
+		return err
+	}
+	validator, ok := s.repo.(AudienceTargetValidator)
+	if !ok {
+		return nil
+	}
+	valid, err := validator.AudienceTargetsBelongToTenant(ctx, tenantID, audiences)
+	if err != nil {
+		return err
+	}
+	if !valid {
+		return ErrInvalidTarget
+	}
+	return nil
+}
 
 type Repository interface {
 	ListTargetedAnnouncements(ctx context.Context, tenantID string, includeDrafts bool) ([]domain.Announcement, error)
@@ -114,7 +141,14 @@ func (s *Service) Create(ctx context.Context, tenantID, userID string, input dom
 	if title == "" || body == "" || len(audiences) == 0 {
 		return domain.Announcement{}, ErrInvalidInput
 	}
+	if err := s.validateAudiences(ctx, tenantID, audiences); err != nil {
+		return domain.Announcement{}, err
+	}
 	now := s.clock()
+	// Geçmiş bir planlama zamanı asla yayınlanmayan bir taslak üretirdi; reddedilir.
+	if input.ScheduledAt != nil && !input.ScheduledAt.After(now) {
+		return domain.Announcement{}, ErrScheduleInPast
+	}
 	status := domain.StatusDraft
 	var publishedAt *time.Time
 	var scheduledAt = input.ScheduledAt
@@ -167,10 +201,16 @@ func (s *Service) Update(ctx context.Context, tenantID, userID, announcementID s
 		if len(audiences) == 0 {
 			return domain.Announcement{}, ErrInvalidInput
 		}
+		if err := s.validateAudiences(ctx, tenantID, audiences); err != nil {
+			return domain.Announcement{}, err
+		}
 	}
 	if input.ScheduledAt != nil {
 		if current.Status == domain.StatusPublished || current.Status == domain.StatusArchived {
 			return domain.Announcement{}, ErrPublishedImmutable
+		}
+		if !input.ScheduledAt.After(s.clock()) {
+			return domain.Announcement{}, ErrScheduleInPast
 		}
 		scheduledAt = input.ScheduledAt
 		if scheduledAt != nil && scheduledAt.After(s.clock()) {
@@ -271,6 +311,22 @@ func (s *Service) PublishDueScheduled(ctx context.Context) ([]domain.Announcemen
 
 func (s *Service) ResolveTargetUserIDs(ctx context.Context, tenantID string, audiences []domain.AudienceTarget) ([]string, error) {
 	return s.repo.ResolveTargetUserIDs(ctx, tenantID, audiences)
+}
+
+// PreviewAudienceCount duyuru oluşturulmadan önce tahmini alıcı sayısını hesaplar.
+func (s *Service) PreviewAudienceCount(ctx context.Context, tenantID string, audiences []domain.AudienceTarget) (int, error) {
+	normalized := NormalizeAudiences("", audiences)
+	if len(normalized) == 0 {
+		return 0, ErrInvalidInput
+	}
+	if err := s.validateAudiences(ctx, tenantID, normalized); err != nil {
+		return 0, err
+	}
+	userIDs, err := s.repo.ResolveTargetUserIDs(ctx, tenantID, normalized)
+	if err != nil {
+		return 0, err
+	}
+	return len(userIDs), nil
 }
 
 func (s *Service) ListTemplates(ctx context.Context, tenantID string) ([]domain.Template, error) {

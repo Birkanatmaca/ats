@@ -971,7 +971,7 @@ export function PrincipalSchedulePage({
           <div className="principal-schedule-board-head">
             <div className="principal-schedule-card-head">
               <div>
-                <span>{activeSchedule ? "Aktif program" : draft ? "Kaydedilmemiş taslak" : "Program yok"}</span>
+                <span>{activeSchedule ? "Aktif program" : draft ? "Kaydedilmemiş taslak" : publishedApiSchedule ? "Yayındaki program" : apiDraftSchedule ? "Taslak program" : "Program yok"}</span>
                 <h2>Ders programı</h2>
               </div>
               <CalendarDays size={18} />
@@ -1066,7 +1066,17 @@ export function PrincipalSchedulePage({
           </button>
 
           <div className="principal-schedule-saved-list">
-            {savedSchedules.length === 0 ? (
+            {savedSchedules.length === 0 && (publishedApiSchedule ?? apiDraftSchedule) ? (
+              <div className="principal-schedule-saved-row">
+                <div>
+                  <strong>{(publishedApiSchedule ?? apiDraftSchedule)!.name}</strong>
+                  <span>{(publishedApiSchedule ?? apiDraftSchedule)!.lessons.length} ders</span>
+                </div>
+                <em className={`principal-schedule-state principal-schedule-state--${publishedApiSchedule ? "active" : "passive"}`}>
+                  {publishedApiSchedule ? "Yayında" : "Taslak"}
+                </em>
+              </div>
+            ) : savedSchedules.length === 0 ? (
               <p className="empty-text">Kayıtlı ders programı yok.</p>
             ) : (
               savedSchedules.slice(0, 4).map((schedule) => (
@@ -1157,8 +1167,8 @@ function WarningList({ warnings }: { warnings: string[] }) {
   }
   return (
     <div className="principal-schedule-warning-list">
-      {visible.map((warning) => (
-        <div className="principal-schedule-warning-row" key={warning}>
+      {visible.map((warning, index) => (
+        <div className="principal-schedule-warning-row" key={`${index}-${warning}`}>
           <AlertTriangle size={13} />
           <span>{warning}</span>
         </div>
@@ -1877,6 +1887,40 @@ function formatDate(value: string) {
   return new Date(value).toLocaleDateString("tr-TR");
 }
 
+function inferSettingsFromLessons(lessons: Lesson[], fallback: ScheduleSettings): ScheduleSettings {
+  const byStart = new Map<string, string>();
+  for (const lesson of lessons) {
+    const start = (lesson.startTime ?? "").slice(0, 5);
+    const end = (lesson.endTime ?? "").slice(0, 5);
+    if (start && end && !byStart.has(start)) {
+      byStart.set(start, end);
+    }
+  }
+  const pairs = [...byStart.entries()]
+    .map(([start, end]) => ({ start: timeToMinutes(start), end: timeToMinutes(end) }))
+    .sort((a, b) => a.start - b.start);
+  if (pairs.length === 0) {
+    return fallback;
+  }
+  const lessonMinutes = Math.max(1, pairs[0].end - pairs[0].start);
+  const gaps = pairs.slice(1).map((pair, index) => pair.start - pairs[index].end);
+  const breakMinutes = gaps.length > 0 ? Math.min(...gaps) : fallback.breakMinutes;
+  const longest = gaps.length > 0 ? Math.max(...gaps) : 0;
+  const lunchIndex = longest > breakMinutes ? gaps.indexOf(longest) + 1 : 0;
+  const candidate: ScheduleSettings = {
+    ...fallback,
+    startTime: minutesToTime(pairs[0].start),
+    lessonMinutes,
+    breakMinutes,
+    lunchAfterLesson: lunchIndex,
+    lunchMinutes: lunchIndex > 0 ? longest : fallback.lunchMinutes,
+    lessonsPerDay: Math.max(fallback.lessonsPerDay, pairs.length)
+  };
+  // Saatler düzenli bir ızgaraya oturmuyorsa (ör. elle taşınmış dersler) eldeki ayarlar korunur.
+  const generated = new Set(buildTimeSlots(candidate).map((slot) => slot.startTime));
+  return pairs.every((pair) => generated.has(minutesToTime(pair.start))) ? candidate : fallback;
+}
+
 function mapApiScheduleToDraft(
   schedule: { id: string; score: number; lessons: Lesson[]; updatedAt: string },
   settings: ScheduleSettings,
@@ -1884,6 +1928,9 @@ function mapApiScheduleToDraft(
   sections: SectionOption[],
   teachers: PrincipalManagedTeacher[]
 ): GeneratedScheduleDraft {
+  // Yayındaki programın saatleri tarayıcıdaki taslak ayarlarından farklı olabilir; eşleşmeyen dersler
+  // 1. ders yuvasına düşüp öğleden sonraki dersleri gizliyordu. Ayarlar derslerin kendi saatlerinden çıkarılır.
+  settings = inferSettingsFromLessons(schedule.lessons, settings);
   const slots = buildTimeSlots(settings);
   const slotByStart = new Map(slots.map((slot) => [slot.startTime, slot.slotIndex]));
 

@@ -54,6 +54,7 @@ import { OgtaAiDock } from "../ai/OgtaAiDock";
 import "../../styles/super-admin-app.css";
 import "./TeacherOverview.css";
 import "./TeacherConsole.css";
+import { audienceLabel } from "../guardian/components/GuardianAnnouncementList";
 
 const OBSERVATION_PAGE_SIZE = 12;
 
@@ -113,7 +114,12 @@ export function TeacherConsole({
   const activePath = location.pathname.replace(/^\/dashboard\/?/, "");
   const activeTab = activePath.split("/")[0] || "overview";
   const activeLesson = data.currentLesson?.found ? data.currentLesson.lesson : undefined;
-  const todayLessons = useMemo(() => sortLessons(data.teacherLessons), [data.teacherLessons]);
+  // Takvim uç noktası haftanın tüm derslerini döner; genel bakış yalnızca bugünü gösterir (1 = Pazartesi).
+  const todayLessons = useMemo(() => {
+    const jsDay = new Date().getDay();
+    const isoDay = jsDay === 0 ? 7 : jsDay;
+    return sortLessons(data.teacherLessons.filter((lesson) => lesson.dayOfWeek === isoDay));
+  }, [data.teacherLessons]);
   const suggestedLesson = activeLesson ?? todayLessons[0] ?? null;
   const teacherObservations = useMemo(
     () => data.observations.filter((item) => item.authorId === session.principal.userId || item.authorName === session.principal.name),
@@ -912,7 +918,7 @@ function AnnouncementList({ announcements, detailed = false }: { announcements: 
         <article className="teacher-announcement-row" key={announcement.id}>
           <div>
             <strong>{announcement.title}</strong>
-            <span>{announcement.audience} · {formatDateTime(announcement.publishedAt)}</span>
+            <span>{audienceLabel(announcement.audience)} · {formatDateTime(announcement.publishedAt)}</span>
           </div>
           {detailed && <p>{announcement.body}</p>}
         </article>

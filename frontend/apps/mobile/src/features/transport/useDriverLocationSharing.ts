@@ -79,7 +79,13 @@ export function useDriverLocationSharing(enabled: boolean | undefined, tripId?: 
         }, WEB_INTERVAL_MS);
       } catch (startError) {
         if (!cancelled) {
-          setError(startError instanceof Error ? startError.message : "Konum paylaşımı başlatılamadı.");
+          // Expo'nun hata metni İngilizce ve teknik; şoföre ne yapacağını söyleyen bir mesaj gösterilir.
+          const raw = startError instanceof Error ? startError.message : "";
+          setError(
+            /settings|disabled|unavailable|provider/i.test(raw)
+              ? "Telefonun konum hizmeti kapalı ya da yetersiz. Ayarlardan konumu açıp tekrar deneyin."
+              : "Konum paylaşımı başlatılamadı. Konum izninin ve internet bağlantısının açık olduğunu kontrol edin."
+          );
         }
       }
     }

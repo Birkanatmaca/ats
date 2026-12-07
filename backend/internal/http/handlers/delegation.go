@@ -7,6 +7,7 @@ import (
 
 	"ots/backend/internal/domain/delegation"
 	"ots/backend/internal/domain/identity"
+	schooldomain "ots/backend/internal/domain/school"
 	"ots/backend/internal/platform/httpx"
 )
 
@@ -142,4 +143,31 @@ func (h *Handler) setTeacherDelegatedPages(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, teacherPagesResponse{Pages: pages, Available: delegation.Pages}, nil)
+}
+
+// minimalRosterForDelegation, devredilmiş istekte öğrenci kişisel verisi gerekmiyorsa okul listesindeki
+// öğrencileri seçim listesi için gereken asgari alanlara (kimlik, ad, sınıf/şube, okul no, durum) indirger.
+// Doğum tarihi, cinsiyet, veli adı ve veli telefonu yalnızca öğrenci verisi gerektiren sayfalarda döner.
+func minimalRosterForDelegation(ctx context.Context, principal identity.Principal, roster schooldomain.PrincipalRoster) schooldomain.PrincipalRoster {
+	if !principal.Delegated {
+		return roster
+	}
+	if info, ok := delegation.InfoFromContext(ctx); ok && delegation.AllowsFullStudentPII(info) {
+		return roster
+	}
+	students := make([]schooldomain.PrincipalRosterStudent, 0, len(roster.Students))
+	for _, student := range roster.Students {
+		students = append(students, schooldomain.PrincipalRosterStudent{
+			ID:           student.ID,
+			ClassID:      student.ClassID,
+			SectionID:    student.SectionID,
+			SchoolNumber: student.SchoolNumber,
+			FirstName:    student.FirstName,
+			LastName:     student.LastName,
+			Status:       student.Status,
+			CreatedAt:    student.CreatedAt,
+		})
+	}
+	roster.Students = students
+	return roster
 }

@@ -180,6 +180,7 @@ export type SchoolTeacherRecord = {
   userId: string;
   fullName: string;
   title: string;
+  weeklyLessonHours?: number;
 };
 
 export type SchoolSubjectRecord = {
@@ -229,7 +230,6 @@ export type GuardianNotification = {
 export type GuardianGuidanceUpdate = {
   id: string;
   caseId: string;
-  caseTitle: string;
   eventType: GuidanceCaseEventType;
   title: string;
   body: string;
@@ -2760,6 +2760,10 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify(payload)
     }),
+  deleteClass: (classId: string) =>
+    request<void>(`/api/v1/classes/${encodeURIComponent(classId)}`, {
+      method: "DELETE"
+    }),
   listStudents: () => request<SchoolStudentRecord[] | null>("/api/v1/students").then(asArray),
   listStudentsPage: (params?: { page?: number; limit?: number; q?: string }) => {
     const search = new URLSearchParams();
@@ -2820,7 +2824,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload)
     }),
-  updateTeacher: (teacherId: string, payload: { title?: string }) =>
+  updateTeacher: (teacherId: string, payload: { title?: string; fullName?: string; weeklyLessonHours?: number }) =>
     request<SchoolTeacherRecord>(`/api/v1/teachers/${teacherId}`, {
       method: "PATCH",
       body: JSON.stringify(payload)
@@ -2844,6 +2848,11 @@ export const api = {
     request<Announcement>("/api/v1/announcements", {
       method: "POST",
       body: JSON.stringify(payload)
+    }),
+  previewAnnouncementAudience: (audiences: AnnouncementAudienceTarget[]) =>
+    request<{ recipientCount: number }>("/api/v1/announcements/audience-preview", {
+      method: "POST",
+      body: JSON.stringify({ audiences })
     }),
   updateAnnouncement: (
     announcementId: string,

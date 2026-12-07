@@ -14,6 +14,16 @@ const (
 	CategoryTeacherNote   Category = "teacher_note"
 )
 
+// IsValid kategori izin verilen listede mi?
+func (c Category) IsValid() bool {
+	switch c {
+	case CategoryParticipation, CategoryAttention, CategoryBehavior, CategorySocial,
+		CategoryAbsenceRisk, CategoryAcademicDrop, CategoryTeacherNote:
+		return true
+	}
+	return false
+}
+
 type Observation struct {
 	ID          string    `json:"id"`
 	TenantID    string    `json:"tenantId"`

@@ -13,6 +13,8 @@ var (
 	ErrInvalidObservation  = errors.New("invalid observation")
 	ErrObservationNotFound = errors.New("observation not found")
 	ErrStudentOutOfScope   = errors.New("student out of teacher scope")
+	// ErrInvalidCategory gözlem kategorisi izin verilen listede değil. ErrInvalidObservation'ı sarar.
+	ErrInvalidCategory = fmt.Errorf("%w: unknown category", ErrInvalidObservation)
 )
 
 type Repository interface {
@@ -53,6 +55,9 @@ func (s *Service) Create(ctx context.Context, tenantID string, authorID string, 
 	if strings.TrimSpace(input.StudentID) == "" || strings.TrimSpace(input.Note) == "" || strings.TrimSpace(string(input.Category)) == "" {
 		return domain.Observation{}, ErrInvalidObservation
 	}
+	if !input.Category.IsValid() {
+		return domain.Observation{}, ErrInvalidCategory
+	}
 	created, ok := s.repo.CreateObservation(ctx, tenantID, authorID, input)
 	if !ok {
 		return domain.Observation{}, ErrInvalidObservation
@@ -70,6 +75,9 @@ func (s *Service) Update(ctx context.Context, tenantID string, observationID str
 	}
 	if input.Category != nil && strings.TrimSpace(string(*input.Category)) == "" {
 		return domain.Observation{}, ErrInvalidObservation
+	}
+	if input.Category != nil && !input.Category.IsValid() {
+		return domain.Observation{}, ErrInvalidCategory
 	}
 	if input.Note != nil && strings.TrimSpace(*input.Note) == "" {
 		return domain.Observation{}, ErrInvalidObservation

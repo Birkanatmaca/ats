@@ -6,6 +6,7 @@ import { queryKeys } from "@/shared/api/queryKeys";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { colors } from "@/shared/theme/colors";
 import { themed } from "@/shared/theme/dynamic";
+import { formatDate } from "@/shared/utils/labels";
 
 function money(value?: number) {
   return `${Math.round(value ?? 0).toLocaleString("tr-TR")} TL`;
@@ -37,30 +38,30 @@ export function GuardianBillingCard({ studentId, standalone = false }: { student
         <Text style={styles.amount}>{billingQ.isLoading ? "..." : money(summary?.outstandingAmount)}</Text>
       </View>
 
-      {(summary?.overdueInstallments ?? []).slice(0, 2).map((item) => (
+      {(standalone ? summary?.overdueInstallments ?? [] : (summary?.overdueInstallments ?? []).slice(0, 2)).map((item) => (
         <View key={item.id} style={styles.row}>
           <ReceiptText color={colors.danger} size={14} strokeWidth={2.3} />
           <View style={styles.rowCopy}>
             <Text style={styles.rowTitle}>Gecikmiş taksit</Text>
-            <Text style={styles.rowMeta}>{item.dueDate}</Text>
+            <Text style={styles.rowMeta}>Vade: {formatDate(item.dueDate)}</Text>
           </View>
           <Text style={styles.rowAmount}>{money(item.remainingAmount)}</Text>
         </View>
       ))}
 
-      {(summary?.upcomingInstallments ?? []).slice(0, 3).map((item) => (
+      {(standalone ? summary?.upcomingInstallments ?? [] : (summary?.upcomingInstallments ?? []).slice(0, 3)).map((item) => (
         <View key={item.id} style={styles.row}>
           <ReceiptText color={colors.accent} size={14} strokeWidth={2.3} />
           <View style={styles.rowCopy}>
             <Text style={styles.rowTitle}>{item.planName ?? "Ödeme planı"}</Text>
-            <Text style={styles.rowMeta}>{item.dueDate}</Text>
+            <Text style={styles.rowMeta}>Vade: {formatDate(item.dueDate)}</Text>
           </View>
           <Text style={styles.rowAmount}>{money(item.remainingAmount)}</Text>
         </View>
       ))}
 
       {summary?.paymentHistory?.[0] ? (
-        <Text style={styles.history}>Son ödeme: {money(summary.paymentHistory[0].amount)} · {summary.paymentHistory[0].paidAt.slice(0, 10)}</Text>
+        <Text style={styles.history}>Son ödeme: {money(summary.paymentHistory[0].amount)} · {formatDate(summary.paymentHistory[0].paidAt)}</Text>
       ) : null}
     </View>
   );

@@ -3,7 +3,6 @@ package handlers
 import (
 	"context"
 	"errors"
-	"net"
 	"net/http"
 	"os"
 	"ots/backend/internal/platform/ratelimit"
@@ -240,6 +239,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/classes", h.listClasses)
 	mux.HandleFunc("POST /api/v1/classes", h.createClass)
 	mux.HandleFunc("PATCH /api/v1/classes/{id}", h.updateClass)
+	mux.HandleFunc("DELETE /api/v1/classes/{id}", h.deleteClass)
 	mux.HandleFunc("GET /api/v1/students", h.listStudents)
 	mux.HandleFunc("POST /api/v1/students", h.createStudent)
 	mux.HandleFunc("PATCH /api/v1/students/{id}", h.updateStudent)
@@ -369,6 +369,10 @@ func (h *Handler) changePassword(w http.ResponseWriter, r *http.Request) {
 	session, err := h.identity.ChangePassword(r.Context(), principal, input)
 	if errors.Is(err, identityapp.ErrWeakPassword) {
 		httpx.WriteError(w, http.StatusBadRequest, "WEAK_PASSWORD", "Şifre en az 8 karakter olmalıdır.", nil)
+		return
+	}
+	if errors.Is(err, identityapp.ErrPasswordReused) {
+		httpx.WriteError(w, http.StatusBadRequest, "PASSWORD_REUSED", "Yeni şifre mevcut şifrenizle aynı olamaz.", nil)
 		return
 	}
 	if writeCurrentPasswordError(w, err) {
@@ -699,9 +703,16 @@ func (h *Handler) principalTeachers(w http.ResponseWriter, r *http.Request) {
 	}
 	teachers := make([]superadminDomain.UserAccount, 0, len(users))
 	for _, user := range users {
-		if user.Role == string(identity.RoleTeacher) && user.Status == "active" {
-			teachers = append(teachers, user)
+		// İlk girişini henüz yapmamış (first_login) öğretmenler de listede kalmalı; yalnızca
+		// pasif/askıya alınmış hesaplar dışarıda bırakılır.
+		if user.Role != string(identity.RoleTeacher) {
+			continue
 		}
+		switch strings.ToLower(strings.TrimSpace(user.Status)) {
+		case "passive", "suspended", "inactive", "disabled":
+			continue
+		}
+		teachers = append(teachers, user)
 	}
 	httpx.WriteJSON(w, http.StatusOK, teachers, nil)
 }
@@ -768,7 +779,7 @@ func (h *Handler) principalSchoolRoster(w http.ResponseWriter, r *http.Request) 
 		httpx.WriteError(w, http.StatusInternalServerError, "ROSTER_FAILED", "Okul listesi alınamadı.", nil)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, roster, nil)
+	httpx.WriteJSON(w, http.StatusOK, minimalRosterForDelegation(r.Context(), principal, roster), nil)
 }
 
 func (h *Handler) superAdminInstitutionUsers(w http.ResponseWriter, r *http.Request) {
@@ -1235,6 +1246,11 @@ func (h *Handler) updateScheduleLesson(w http.ResponseWriter, r *http.Request) {
 	}
 	lesson, found, err := h.scheduling.UpdateLesson(r.Context(), principal.TenantID, r.PathValue("id"), r.PathValue("lessonId"), principal.UserID, input)
 	if err != nil {
+		var conflictErr *schedulingapp.ConflictError
+		if errors.As(err, &conflictErr) {
+			httpx.WriteError(w, http.StatusConflict, "LESSON_CONFLICT", "Ders güncellenemedi: "+conflictErr.Error(), nil)
+			return
+		}
 		httpx.WriteError(w, http.StatusBadRequest, "LESSON_UPDATE_FAILED", "Ders güncellenemedi.", nil)
 		return
 	}
@@ -1709,6 +1725,15 @@ func (h *Handler) createObservation(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Gözlem kaydı okunamadı.", nil)
 		return
 	}
+	// Alan doğrulaması kapsam denetiminden önce yapılır: boş istek 403 değil 400 döner.
+	if strings.TrimSpace(input.StudentID) == "" || strings.TrimSpace(input.Note) == "" || strings.TrimSpace(string(input.Category)) == "" {
+		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Öğrenci, kategori ve not zorunludur.", nil)
+		return
+	}
+	if !input.Category.IsValid() {
+		httpx.WriteError(w, http.StatusBadRequest, "INVALID_CATEGORY", "Gözlem kategorisi geçersiz.", nil)
+		return
+	}
 	switch principal.Role {
 	case identity.RoleTeacher:
 		// Öğretmen, kendi sınıfında olmasa da okulundaki her öğrenci için gözlem yazabilir
@@ -1735,6 +1760,10 @@ func (h *Handler) createObservation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	created, err := h.observation.Create(r.Context(), principal.TenantID, principal.UserID, input)
+	if errors.Is(err, observationapp.ErrInvalidCategory) {
+		httpx.WriteError(w, http.StatusBadRequest, "INVALID_CATEGORY", "Gözlem kategorisi geçersiz.", nil)
+		return
+	}
 	if errors.Is(err, observationapp.ErrInvalidObservation) {
 		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Öğrenci, kategori ve not zorunludur.", nil)
 		return
@@ -1867,17 +1896,11 @@ func denyDelegated(w http.ResponseWriter, principal identity.Principal) bool {
 	return true
 }
 
-// requestIP istemcinin adresini döner; ters vekil arkasında X-Forwarded-For'un ilk değeri kullanılır.
+// requestIP istemcinin adresini döner. Vekil başlıklarına yalnızca doğrudan bağlanan taraf
+// güvenilir bir vekilse (geri döngü, özel ağ ya da TRUSTED_PROXIES) bakılır; aksi halde istemci
+// X-Forwarded-For yazarak giriş ve şifre sıfırlama hız sınırlarını aşabilirdi.
 func requestIP(r *http.Request) string {
-	if forwarded := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); forwarded != "" {
-		if first := strings.TrimSpace(strings.Split(forwarded, ",")[0]); first != "" {
-			return first
-		}
-	}
-	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
-		return host
-	}
-	return r.RemoteAddr
+	return httpx.ClientIP(r)
 }
 
 func requireSuperAdmin(w http.ResponseWriter, r *http.Request) (identity.Principal, bool) {
@@ -1907,6 +1930,10 @@ func (h *Handler) forgotPassword(w http.ResponseWriter, r *http.Request) {
 	}
 	h.forgotByIP.Fail(ip)
 	result, err := h.identity.ForgotPassword(r.Context(), input)
+	if errors.Is(err, identityapp.ErrInvalidEmail) {
+		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Geçerli bir e-posta adresi girin.", nil)
+		return
+	}
 	if err != nil {
 		httpx.WriteError(w, http.StatusInternalServerError, "PASSWORD_FORGOT_FAILED", "Şifre sıfırlama isteği işlenemedi.", nil)
 		return
@@ -1937,10 +1964,10 @@ func (h *Handler) resetPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.identity.ResetPassword(r.Context(), input); errors.Is(err, identityapp.ErrWeakPassword) {
-		httpx.WriteError(w, http.StatusBadRequest, "WEAK_PASSWORD", "Şifre en az 8 karacter olmalıdır.", nil)
+		httpx.WriteError(w, http.StatusBadRequest, "WEAK_PASSWORD", "Şifre en az 8 karakter olmalıdır.", nil)
 		return
 	} else if errors.Is(err, identityapp.ErrInvalidResetToken) {
-		httpx.WriteError(w, http.StatusBadRequest, "INVALID_RESET_TOKEN", "Geçersiz veya süresi dolmuş sıfırlama bağlantısı.", nil)
+		httpx.WriteError(w, http.StatusBadRequest, "INVALID_RESET_TOKEN", "Bağlantı geçersiz veya süresi dolmuş.", nil)
 		return
 	} else if err != nil {
 		httpx.WriteError(w, http.StatusInternalServerError, "PASSWORD_RESET_FAILED", "Şifre sıfırlanamadı.", nil)

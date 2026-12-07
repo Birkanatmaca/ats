@@ -16,7 +16,42 @@ var (
 	ErrInvalidInput = errors.New("invalid transport input")
 	ErrNotFound     = errors.New("transport record not found")
 	ErrForbidden    = errors.New("transport access forbidden")
+	ErrConflict     = errors.New("transport record conflict")
 )
+
+// userError temel hatayı (ErrInvalidInput, ErrConflict vb.) kullanıcıya gösterilecek
+// Türkçe bir mesajla taşır; errors.Is ile temel hata yakalanabilir.
+type userError struct {
+	base    error
+	message string
+}
+
+func (e *userError) Error() string { return e.message }
+func (e *userError) Unwrap() error { return e.base }
+
+func newUserError(base error, message string) error {
+	return &userError{base: base, message: message}
+}
+
+// UserMessage hata kullanıcıya özel bir Türkçe mesaj taşıyorsa onu döndürür.
+func UserMessage(err error) string {
+	var target *userError
+	if errors.As(err, &target) {
+		return target.message
+	}
+	return ""
+}
+
+var (
+	errTripAlreadyCompleted = newUserError(ErrInvalidInput, "Sefer zaten tamamlanmış.")
+	errDuplicatePlate       = newUserError(ErrConflict, "Bu plakaya sahip bir servis aracı zaten kayıtlı.")
+	errInvalidStopTime      = newUserError(ErrInvalidInput, "Durak saati SS:DD biçiminde ve geçerli bir saat olmalıdır (ör. 07:45).")
+	errRouteNameTooLong     = newUserError(ErrInvalidInput, fmt.Sprintf("Rota adı en fazla %d karakter olabilir.", maxRouteNameLength))
+	errLocationTimeInvalid  = newUserError(ErrInvalidInput, "Konum zamanı geçersiz: cihaz saati ileri ya da konum 24 saatten eski.")
+	errAssignmentRefMissing = newUserError(ErrNotFound, "Öğrenci veya servis rotası bulunamadı.")
+)
+
+const maxRouteNameLength = 120
 
 type Repository interface {
 	ListServiceVehicles(ctx context.Context, tenantID string) ([]transportdomain.Vehicle, error)
@@ -80,7 +115,7 @@ func (s *Service) CreateVehicle(ctx context.Context, tenantID, actorUserID strin
 	}
 	created, err := s.repo.CreateServiceVehicle(ctx, tenantID, input)
 	if err != nil {
-		return transportdomain.Vehicle{}, err
+		return transportdomain.Vehicle{}, mapVehicleError(err)
 	}
 	s.repo.RecordOperationalAudit(ctx, tenantID, actorUserID, "service.vehicle.create", "service_vehicle", created.ID, `{}`)
 	return created, nil
@@ -111,7 +146,7 @@ func (s *Service) UpdateVehicle(ctx context.Context, tenantID, vehicleID, actorU
 	}
 	item, err := s.repo.UpdateServiceVehicle(ctx, tenantID, strings.TrimSpace(vehicleID), input)
 	if err != nil {
-		return transportdomain.Vehicle{}, mapNotFound(err)
+		return transportdomain.Vehicle{}, mapVehicleError(err)
 	}
 	s.repo.RecordOperationalAudit(ctx, tenantID, actorUserID, "service.vehicle.update", "service_vehicle", item.ID, `{}`)
 	return item, nil
@@ -131,18 +166,45 @@ func (s *Service) CreateStaff(ctx context.Context, tenantID, actorUserID string,
 	}
 	created, err := s.repo.CreateServiceStaff(ctx, tenantID, input)
 	if err != nil {
-		return transportdomain.Staff{}, err
+		return transportdomain.Staff{}, mapNotFound(err)
 	}
 	s.repo.RecordOperationalAudit(ctx, tenantID, actorUserID, "service.staff.create", "service_staff", created.ID, `{}`)
 	return created, nil
 }
 
-func (s *Service) StartDriverSharing(ctx context.Context, tenantID, userID, actorUserID string) (transportdomain.Staff, *transportdomain.Trip, error) {
-	staff, err := s.repo.SetDriverSharing(ctx, tenantID, strings.TrimSpace(userID), true, s.clock())
+// StartDriverSharing konum paylaşımını açar ve gerekirse sefer başlatır.
+// routeID verilirse yalnızca şoföre ait bir rota kabul edilir (başka şoförün rotası 403, olmayan rota 404).
+// routeID boşsa rota yönüne ve günün saatine göre seçim yapılır.
+func (s *Service) StartDriverSharing(ctx context.Context, tenantID, userID, actorUserID, routeID string) (transportdomain.Staff, *transportdomain.Trip, error) {
+	userID = strings.TrimSpace(userID)
+	routeID = strings.TrimSpace(routeID)
+	if routeID != "" {
+		summary, ok, err := s.repo.DriverServiceSummary(ctx, tenantID, userID)
+		if err != nil {
+			return transportdomain.Staff{}, nil, err
+		}
+		if !ok {
+			return transportdomain.Staff{}, nil, ErrNotFound
+		}
+		owned := false
+		for _, route := range summary.Routes {
+			if route.ID == routeID {
+				owned = true
+				break
+			}
+		}
+		if !owned {
+			if _, exists, lookupErr := s.repo.GetServiceRoute(ctx, tenantID, routeID); lookupErr == nil && exists {
+				return transportdomain.Staff{}, nil, ErrForbidden
+			}
+			return transportdomain.Staff{}, nil, ErrNotFound
+		}
+	}
+	staff, err := s.repo.SetDriverSharing(ctx, tenantID, userID, true, s.clock())
 	if err != nil {
 		return transportdomain.Staff{}, nil, mapNotFound(err)
 	}
-	s.ensureActiveTripForDriver(ctx, tenantID, userID)
+	s.ensureActiveTripForDriver(ctx, tenantID, userID, routeID)
 	var trip *transportdomain.Trip
 	if activeTrip, ok, tripErr := s.repo.ActiveServiceTripForDriver(ctx, tenantID, userID); tripErr == nil && ok {
 		trip = &activeTrip
@@ -215,15 +277,22 @@ func (s *Service) CreateRoute(ctx context.Context, tenantID, actorUserID string,
 	input.DriverID = strings.TrimSpace(input.DriverID)
 	input.AttendantID = strings.TrimSpace(input.AttendantID)
 	input.Status = normalizeStatus(input.Status)
-	input.Stops = normalizeStops(input.Stops)
+	if input.Name == "" {
+		return transportdomain.Route{}, ErrInvalidInput
+	}
+	if len([]rune(input.Name)) > maxRouteNameLength {
+		return transportdomain.Route{}, errRouteNameTooLong
+	}
+	stops, err := normalizeStops(input.Stops)
+	if err != nil {
+		return transportdomain.Route{}, err
+	}
+	input.Stops = stops
 	path, err := normalizePath(input.Path)
 	if err != nil {
 		return transportdomain.Route{}, err
 	}
 	input.Path = path
-	if input.Name == "" {
-		return transportdomain.Route{}, ErrInvalidInput
-	}
 	route, err := s.repo.CreateServiceRoute(ctx, tenantID, input)
 	if err != nil {
 		return transportdomain.Route{}, mapNotFound(err)
@@ -237,6 +306,9 @@ func (s *Service) UpdateRoute(ctx context.Context, tenantID, routeID, actorUserI
 		value := strings.TrimSpace(*input.Name)
 		if value == "" {
 			return transportdomain.Route{}, ErrInvalidInput
+		}
+		if len([]rune(value)) > maxRouteNameLength {
+			return transportdomain.Route{}, errRouteNameTooLong
 		}
 		input.Name = &value
 	}
@@ -261,7 +333,10 @@ func (s *Service) UpdateRoute(ctx context.Context, tenantID, routeID, actorUserI
 		input.AttendantID = &value
 	}
 	if input.Stops != nil {
-		stops := normalizeStops(*input.Stops)
+		stops, err := normalizeStops(*input.Stops)
+		if err != nil {
+			return transportdomain.Route{}, err
+		}
 		input.Stops = &stops
 	}
 	path, err := normalizePath(input.Path)
@@ -343,6 +418,9 @@ func (s *Service) CompleteTrip(ctx context.Context, tenantID, tripID, actorUserI
 	if !ok {
 		return transportdomain.Trip{}, ErrNotFound
 	}
+	if trip.Status == transportdomain.TripCompleted {
+		return transportdomain.Trip{}, errTripAlreadyCompleted
+	}
 	if trip.Status != transportdomain.TripActive || strings.TrimSpace(trip.DriverUserID) == "" {
 		return transportdomain.Trip{}, ErrInvalidInput
 	}
@@ -400,7 +478,7 @@ func (s *Service) AssignStudent(ctx context.Context, tenantID, actorUserID strin
 	}
 	assignment, err := s.repo.UpsertStudentServiceAssignment(ctx, tenantID, input)
 	if err != nil {
-		return transportdomain.Assignment{}, mapNotFound(err)
+		return transportdomain.Assignment{}, mapAssignmentError(err)
 	}
 	s.repo.RecordOperationalAudit(ctx, tenantID, actorUserID, "service.assignment.upsert", "student_service_assignment", assignment.ID, fmt.Sprintf(`{"studentId":"%s","routeId":"%s"}`, input.StudentID, input.RouteID))
 	return assignment, nil
@@ -425,7 +503,7 @@ func (s *Service) UpdateAssignment(ctx context.Context, tenantID, assignmentID, 
 	}
 	assignment, err := s.repo.UpdateStudentServiceAssignment(ctx, tenantID, strings.TrimSpace(assignmentID), input)
 	if err != nil {
-		return transportdomain.Assignment{}, mapNotFound(err)
+		return transportdomain.Assignment{}, mapAssignmentError(err)
 	}
 	s.repo.RecordOperationalAudit(ctx, tenantID, actorUserID, "service.assignment.update", "student_service_assignment", assignment.ID, `{}`)
 	return assignment, nil
@@ -762,7 +840,7 @@ func (s *Service) tripEventPayload(ctx context.Context, tenantID, routeID, event
 	studentID := strings.TrimSpace(input.StudentID)
 	stopID := strings.TrimSpace(input.StopID)
 	note := strings.TrimSpace(input.Note)
-	if eventType == "student_boarded" || eventType == "student_left" {
+	if eventType == "student_boarded" || eventType == "student_left" || eventType == "student_absent" {
 		if studentID == "" {
 			return nil, ErrInvalidInput
 		}
@@ -881,13 +959,9 @@ func (s *Service) RecordDriverLocation(ctx context.Context, tenantID, driverUser
 	if tripID == "" || input.Latitude < -90 || input.Latitude > 90 || input.Longitude < -180 || input.Longitude > 180 {
 		return transportdomain.TripLocation{}, ErrInvalidInput
 	}
-	capturedAt := s.clock()
-	if raw := strings.TrimSpace(input.CapturedAt); raw != "" {
-		parsed, err := time.Parse(time.RFC3339, raw)
-		if err != nil {
-			return transportdomain.TripLocation{}, ErrInvalidInput
-		}
-		capturedAt = parsed
+	capturedAt, err := normalizeCapturedAt(input.CapturedAt, s.clock())
+	if err != nil {
+		return transportdomain.TripLocation{}, err
 	}
 	location, err := s.repo.RecordServiceTripLocation(ctx, tenantID, driverUserID, tripID, input, capturedAt)
 	if err != nil {
@@ -896,7 +970,35 @@ func (s *Service) RecordDriverLocation(ctx context.Context, tenantID, driverUser
 	return location, nil
 }
 
-func (s *Service) ensureActiveTripForDriver(ctx context.Context, tenantID, driverUserID string) {
+const (
+	// Cihaz saati sunucudan en fazla bu kadar ileride olabilir; fazlası reddedilir.
+	maxLocationClockSkew = 2 * time.Minute
+	// Bundan eski konum noktaları canlı takip için anlamsızdır ve reddedilir.
+	maxLocationAge = 24 * time.Hour
+)
+
+// normalizeCapturedAt cihazdan gelen zamanı sunucu saatine göre doğrular.
+// Boşsa sunucu saati kullanılır; gelecekteki (2 dk üzeri) veya 24 saatten eski zamanlar reddedilir.
+func normalizeCapturedAt(raw string, now time.Time) (time.Time, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return now, nil
+	}
+	parsed, err := time.Parse(time.RFC3339, raw)
+	if err != nil {
+		return time.Time{}, ErrInvalidInput
+	}
+	if parsed.After(now.Add(maxLocationClockSkew)) || parsed.Before(now.Add(-maxLocationAge)) {
+		return time.Time{}, errLocationTimeInvalid
+	}
+	if parsed.After(now) {
+		// Küçük saat kaymalarında noktayı sunucu saatine sabitle.
+		parsed = now
+	}
+	return parsed, nil
+}
+
+func (s *Service) ensureActiveTripForDriver(ctx context.Context, tenantID, driverUserID, routeID string) {
 	summary, ok, err := s.repo.DriverServiceSummary(ctx, tenantID, driverUserID)
 	if err != nil || !ok || len(summary.Routes) == 0 {
 		return
@@ -904,8 +1006,71 @@ func (s *Service) ensureActiveTripForDriver(ctx context.Context, tenantID, drive
 	if _, ok, err := s.repo.ActiveServiceTripForDriver(ctx, tenantID, driverUserID); err != nil || ok {
 		return
 	}
-	route := summary.Routes[0]
-	_, _ = s.repo.StartServiceTrip(ctx, tenantID, driverUserID, route.ID, route.Direction, s.clock())
+	route, found := selectDriverRoute(summary.Routes, routeID, s.clock())
+	if !found {
+		return
+	}
+	direction := route.Direction
+	if direction == transportdomain.DirectionBoth {
+		// Çift yönlü rotada seferin yönü günün saatine göre belirlenir.
+		direction = directionForTime(s.clock())
+	}
+	_, _ = s.repo.StartServiceTrip(ctx, tenantID, driverUserID, route.ID, direction, s.clock())
+}
+
+// schoolLocation okul saatini (Türkiye) döndürür; tz verisi yoksa sabit UTC+3 kullanılır.
+var schoolLocation = func() *time.Location {
+	if loc, err := time.LoadLocation("Europe/Istanbul"); err == nil {
+		return loc
+	}
+	return time.FixedZone("TRT", 3*60*60)
+}()
+
+// directionForTime öğleden önce sabah, sonrasında akşam yönünü döndürür.
+func directionForTime(now time.Time) transportdomain.Direction {
+	if now.In(schoolLocation).Hour() < 12 {
+		return transportdomain.DirectionMorning
+	}
+	return transportdomain.DirectionEvening
+}
+
+// selectDriverRoute şoförün rotaları arasından başlatılacak rotayı seçer.
+// routeID verilmişse o rota döner; aksi halde saate uygun yöndeki aktif rota,
+// yoksa çift yönlü rota, o da yoksa ilk rota seçilir.
+func selectDriverRoute(routes []transportdomain.Route, routeID string, now time.Time) (transportdomain.Route, bool) {
+	if len(routes) == 0 {
+		return transportdomain.Route{}, false
+	}
+	routeID = strings.TrimSpace(routeID)
+	if routeID != "" {
+		for _, route := range routes {
+			if route.ID == routeID {
+				return route, true
+			}
+		}
+		return transportdomain.Route{}, false
+	}
+	candidates := make([]transportdomain.Route, 0, len(routes))
+	for _, route := range routes {
+		if route.Status == "" || route.Status == transportdomain.StatusActive {
+			candidates = append(candidates, route)
+		}
+	}
+	if len(candidates) == 0 {
+		candidates = routes
+	}
+	want := directionForTime(now)
+	for _, route := range candidates {
+		if route.Direction == want {
+			return route, true
+		}
+	}
+	for _, route := range candidates {
+		if route.Direction == transportdomain.DirectionBoth {
+			return route, true
+		}
+	}
+	return candidates[0], true
 }
 
 func normalizeDirection(value transportdomain.Direction) transportdomain.Direction {
@@ -938,12 +1103,14 @@ func normalizeStaffRole(value transportdomain.StaffRole) transportdomain.StaffRo
 func normalizeTripEventType(value string) string {
 	normalized := strings.TrimSpace(strings.ToLower(value))
 	switch normalized {
-	case "student_boarded", "student_left", "stop_arrived", "stop_departed", "delay_note", "incident", "manual_note":
+	case "student_boarded", "student_left", "student_absent", "stop_arrived", "stop_departed", "delay_note", "incident", "manual_note":
 		return normalized
 	case "boarded":
 		return "student_boarded"
 	case "left":
 		return "student_left"
+	case "absent":
+		return "student_absent"
 	case "arrived":
 		return "stop_arrived"
 	case "departed":
@@ -953,7 +1120,7 @@ func normalizeTripEventType(value string) string {
 	}
 }
 
-func normalizeStops(input []transportdomain.RouteStopInput) []transportdomain.RouteStopInput {
+func normalizeStops(input []transportdomain.RouteStopInput) ([]transportdomain.RouteStopInput, error) {
 	out := make([]transportdomain.RouteStopInput, 0, len(input))
 	for index, item := range input {
 		item.ID = strings.TrimSpace(item.ID)
@@ -962,12 +1129,27 @@ func normalizeStops(input []transportdomain.RouteStopInput) []transportdomain.Ro
 		if item.Name == "" || item.PlannedTime == "" {
 			continue
 		}
+		plannedTime, ok := normalizeStopTime(item.PlannedTime)
+		if !ok {
+			return nil, errInvalidStopTime
+		}
+		item.PlannedTime = plannedTime
 		if item.SortOrder <= 0 {
 			item.SortOrder = index + 1
 		}
 		out = append(out, item)
 	}
-	return out
+	return out, nil
+}
+
+// normalizeStopTime "7:45", "07:45" veya "07:45:00" biçimindeki saati "07:45" olarak döndürür.
+func normalizeStopTime(value string) (string, bool) {
+	for _, layout := range []string{"15:04", "15:04:05"} {
+		if parsed, err := time.Parse(layout, value); err == nil {
+			return parsed.Format("15:04"), true
+		}
+	}
+	return "", false
 }
 
 const (
@@ -1036,5 +1218,31 @@ func mapNotFound(err error) error {
 	if strings.Contains(text, "not found") || strings.Contains(text, "no rows") {
 		return ErrNotFound
 	}
+	if strings.Contains(text, "sqlstate 23503") || strings.Contains(text, "foreign key") {
+		return ErrNotFound
+	}
+	if strings.Contains(text, "sqlstate 23505") || strings.Contains(text, "duplicate key") {
+		return ErrConflict
+	}
+	// Geçersiz UUID/saat gibi biçim hataları istemci kaynaklıdır.
+	if strings.Contains(text, "sqlstate 22p02") || strings.Contains(text, "sqlstate 22007") || strings.Contains(text, "sqlstate 22008") || strings.Contains(text, "invalid input syntax") {
+		return ErrInvalidInput
+	}
 	return err
+}
+
+func mapVehicleError(err error) error {
+	mapped := mapNotFound(err)
+	if errors.Is(mapped, ErrConflict) {
+		return errDuplicatePlate
+	}
+	return mapped
+}
+
+func mapAssignmentError(err error) error {
+	mapped := mapNotFound(err)
+	if errors.Is(mapped, ErrNotFound) {
+		return errAssignmentRefMissing
+	}
+	return mapped
 }

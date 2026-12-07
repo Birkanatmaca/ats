@@ -41,7 +41,7 @@ func (s *Service) orchestrateGuidanceMessage(
 		return s.replyCaseTimelineSummary(ctx, principal, conversation, content)
 	}
 	if observationSummaryPattern.MatchString(content) {
-		query := extractStudentQuery(content)
+		query := extractStudentQueryBefore(content, observationSummaryPattern)
 		if query == "" {
 			return s.assistantReply(conversation, "Hangi öğrencinin gözlem özetini istediğinizi belirtir misiniz?"), nil
 		}
@@ -66,7 +66,10 @@ func (s *Service) startGuidanceStudentDraft(
 ) (aidomain.SendMessageResult, error) {
 	query := extractStudentQuery(content)
 	if query == "" {
-		return s.assistantReply(conversation, "Hangi öğrenci için işlem yapmak istediğinizi belirtir misiniz?"), nil
+		if actionType == aidomain.ActionCreateSupportPlan {
+			return s.assistantReply(conversation, "Hangi öğrenci için destek planı hazırlamamı istersiniz? Örneğin: \"Efe Demir adlı öğrenci için destek planı hazırla: Haftalık takip görüşmesi.\""), nil
+		}
+		return s.assistantReply(conversation, "Hangi öğrenci için rehberlik notu oluşturmamı istersiniz? Örneğin: \"Efe Demir adlı öğrenci için rehberlik notu oluştur: Görüşmede sınav kaygısını anlattı.\""), nil
 	}
 	candidates, err := s.searchGuidanceStudents(ctx, principal, query)
 	if err != nil {
@@ -109,6 +112,8 @@ func (s *Service) handleGuidanceCandidateSelection(
 	candidate := s.studentCandidateFromGuidance(*selected)
 	source := s.resolveContent(conversation.ID, principal.TenantID, content, ctx)
 	switch {
+	case caseTimelineSummaryPattern.MatchString(source):
+		return s.replyCaseTimelineForCandidate(ctx, principal, conversation, candidate)
 	case supportPlanPattern.MatchString(source):
 		return s.prepareGuidanceSupportPlanDraft(ctx, principal, conversation, candidate, source)
 	default:
@@ -314,16 +319,16 @@ func (s *Service) replyCaseTimelineSummary(
 	conversation aidomain.Conversation,
 	content string,
 ) (aidomain.SendMessageResult, error) {
-	query := extractStudentQuery(content)
+	query := extractStudentQueryBefore(content, caseTimelineSummaryPattern)
 	if query == "" {
-		return s.assistantReply(conversation, "Hangi öğrencinin vaka özeti istendiğini belirtir misiniz?"), nil
+		return s.assistantReply(conversation, "Hangi öğrencinin vaka özetini istediğinizi yazar mısınız? Örneğin: \"Efe Demir vaka özeti\"."), nil
 	}
 	candidates, err := s.searchGuidanceStudents(ctx, principal, query)
 	if err != nil {
 		return aidomain.SendMessageResult{}, err
 	}
 	if len(candidates) == 0 {
-		return s.assistantReply(conversation, "Bu öğrenci için vaka özeti bulamadım."), nil
+		return s.assistantReply(conversation, fmt.Sprintf("\"%s\" adına uygun yetkili öğrenci bulamadım. Lütfen adı kontrol edin.", query)), nil
 	}
 	if len(candidates) > 1 {
 		return aidomain.SendMessageResult{
@@ -335,8 +340,17 @@ func (s *Service) replyCaseTimelineSummary(
 			Candidates: candidates,
 		}, nil
 	}
+	return s.replyCaseTimelineForCandidate(ctx, principal, conversation, candidates[0])
+}
+
+func (s *Service) replyCaseTimelineForCandidate(
+	ctx context.Context,
+	principal identity.Principal,
+	conversation aidomain.Conversation,
+	candidate aidomain.Candidate,
+) (aidomain.SendMessageResult, error) {
 	since := s.clock().AddDate(0, 0, -30)
-	summary, err := s.guidance.BuildStudentCaseTimelineSummary(ctx, principal.TenantID, principal.UserID, string(principal.Role), candidates[0].ID, since)
+	summary, err := s.guidance.BuildStudentCaseTimelineSummary(ctx, principal.TenantID, principal.UserID, string(principal.Role), candidate.ID, since)
 	if err != nil {
 		return aidomain.SendMessageResult{}, err
 	}
@@ -349,7 +363,7 @@ func (s *Service) replyOpenSupportPlans(
 	conversation aidomain.Conversation,
 	content string,
 ) (aidomain.SendMessageResult, error) {
-	query := extractStudentQuery(content)
+	query := extractStudentQueryBefore(content, openSupportPlansPattern)
 	if query == "" {
 		return s.assistantReply(conversation, "Hangi öğrencinin açık destek planlarını listelememi istersiniz?"), nil
 	}
@@ -398,7 +412,7 @@ func (s *Service) replyParentMeetingPrep(
 	conversation aidomain.Conversation,
 	content string,
 ) (aidomain.SendMessageResult, error) {
-	query := extractStudentQuery(content)
+	query := extractStudentQueryBefore(content, parentMeetingPrepPattern)
 	if query == "" {
 		return s.assistantReply(conversation, "Hangi öğrenci için veli görüşmesi hazırlık özeti istediğinizi belirtir misiniz?"), nil
 	}

@@ -39,6 +39,7 @@ export function supportStatusLabel(status: string) {
     review: "İncelemede",
     monitoring: "İzleniyor",
     stable: "Stabil",
+    untracked: "Gözlemsiz",
     open: "Açık",
     closed: "Kapalı"
   };

@@ -14,51 +14,24 @@ func BuildConflictsResultWithAvailabilities(lessons []domain.Lesson, requirement
 	validation := ValidateLessonsWithAvailabilities(lessons, requirements, availabilities)
 	conflicts := make([]domain.ScheduleConflict, 0, len(validation.HardConflicts)+len(validation.SoftWarnings))
 
-	classSlot := map[string]map[int]map[string][]string{}
-	teacherSlot := map[string]map[int]map[string][]string{}
-	roomSlot := map[string]map[int]map[string][]string{}
 	availabilityConflicts := teacherAvailabilityConflicts(lessons, availabilities)
 
-	for _, lesson := range lessons {
-		start := lesson.StartTime
-		if len(start) > 5 {
-			start = start[:5]
-		}
-		if ids := classSlot[lesson.ClassID][lesson.DayOfWeek][start]; len(ids) > 0 {
-			all := append(ids, lesson.ID)
-			conflicts = append(conflicts, domain.ScheduleConflict{
-				Severity:  domain.ConflictHard,
-				Type:      "class",
-				Message:   fmt.Sprintf("%s sınıfında %d. gün %s çakışması var.", lesson.ClassName, lesson.DayOfWeek, start),
-				LessonIDs: all,
-			})
-		}
-		if ids := teacherSlot[lesson.TeacherID][lesson.DayOfWeek][start]; len(ids) > 0 {
-			all := append(ids, lesson.ID)
-			conflicts = append(conflicts, domain.ScheduleConflict{
-				Severity:  domain.ConflictHard,
-				Type:      "teacher",
-				Message:   fmt.Sprintf("%s öğretmeninde %d. gün %s çakışması var.", lesson.TeacherName, lesson.DayOfWeek, start),
-				LessonIDs: all,
-			})
-		}
-		room := lesson.Room
-		if room != "" {
-			if ids := roomSlot[room][lesson.DayOfWeek][start]; len(ids) > 0 {
-				all := append(ids, lesson.ID)
-				conflicts = append(conflicts, domain.ScheduleConflict{
-					Severity:  domain.ConflictHard,
-					Type:      "room",
-					Message:   fmt.Sprintf("%s dersliğinde %d. gün %s çakışması var.", room, lesson.DayOfWeek, start),
-					LessonIDs: all,
-				})
-			}
-		}
-		markConflictSlot(classSlot, lesson.ClassID, lesson.DayOfWeek, start, lesson.ID)
-		markConflictSlot(teacherSlot, lesson.TeacherID, lesson.DayOfWeek, start, lesson.ID)
-		if room != "" {
-			markConflictSlot(roomSlot, room, lesson.DayOfWeek, start, lesson.ID)
-		}
+	// Aynı başlangıç saati değil, gerçek zaman aralığı kesişimleri raporlanır.
+	for _, overlap := range FindLessonOverlaps(lessons) {
+		conflicts = append(conflicts, domain.ScheduleConflict{
+			Severity:  domain.ConflictHard,
+			Type:      overlap.Type,
+			Message:   overlap.Message,
+			LessonIDs: overlap.LessonIDs,
+		})
+	}
+	for _, item := range invalidLessonRanges(lessons) {
+		conflicts = append(conflicts, domain.ScheduleConflict{
+			Severity:  domain.ConflictHard,
+			Type:      "time_range",
+			Message:   item.message,
+			LessonIDs: []string{item.lessonID},
+		})
 	}
 
 	for _, warning := range validation.SoftWarnings {
@@ -98,28 +71,11 @@ func ValidateLessons(lessons []domain.Lesson, requirements []domain.ClassSubject
 	hard := []string{}
 	soft := []string{}
 
-	classSlot := map[string]map[int]map[string]bool{}
-	teacherSlot := map[string]map[int]map[string]bool{}
-	roomSlot := map[string]map[int]map[string]bool{}
-	for _, lesson := range lessons {
-		start := lesson.StartTime
-		if len(start) > 5 {
-			start = start[:5]
-		}
-		if isConflictBusy(classSlot, lesson.ClassID, lesson.DayOfWeek, start) {
-			hard = append(hard, fmt.Sprintf("%s sınıfında %d. gün %s çakışması var.", lesson.ClassName, lesson.DayOfWeek, start))
-		}
-		if isConflictBusy(teacherSlot, lesson.TeacherID, lesson.DayOfWeek, start) {
-			hard = append(hard, fmt.Sprintf("%s öğretmeninde %d. gün %s çakışması var.", lesson.TeacherName, lesson.DayOfWeek, start))
-		}
-		if lesson.Room != "" && isConflictBusy(roomSlot, lesson.Room, lesson.DayOfWeek, start) {
-			hard = append(hard, fmt.Sprintf("%s dersliğinde %d. gün %s çakışması var.", lesson.Room, lesson.DayOfWeek, start))
-		}
-		markConflictBusy(classSlot, lesson.ClassID, lesson.DayOfWeek, start)
-		markConflictBusy(teacherSlot, lesson.TeacherID, lesson.DayOfWeek, start)
-		if lesson.Room != "" {
-			markConflictBusy(roomSlot, lesson.Room, lesson.DayOfWeek, start)
-		}
+	for _, overlap := range FindLessonOverlaps(lessons) {
+		hard = append(hard, overlap.Message)
+	}
+	for _, item := range invalidLessonRanges(lessons) {
+		hard = append(hard, item.message)
 	}
 
 	required := map[string]int{}
@@ -246,29 +202,3 @@ func scheduleTimeToMinutes(value string) int {
 	return hour*60 + minute
 }
 
-func markConflictSlot(index map[string]map[int]map[string][]string, key string, day int, start string, lessonID string) {
-	if index[key] == nil {
-		index[key] = map[int]map[string][]string{}
-	}
-	if index[key][day] == nil {
-		index[key][day] = map[string][]string{}
-	}
-	index[key][day][start] = append(index[key][day][start], lessonID)
-}
-
-func isConflictBusy(index map[string]map[int]map[string]bool, key string, day int, start string) bool {
-	if index[key] == nil || index[key][day] == nil {
-		return false
-	}
-	return index[key][day][start]
-}
-
-func markConflictBusy(index map[string]map[int]map[string]bool, key string, day int, start string) {
-	if index[key] == nil {
-		index[key] = map[int]map[string]bool{}
-	}
-	if index[key][day] == nil {
-		index[key][day] = map[string]bool{}
-	}
-	index[key][day][start] = true
-}

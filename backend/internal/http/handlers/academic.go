@@ -3,6 +3,7 @@ package handlers
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	academicapp "ots/backend/internal/app/academic"
 	academicdomain "ots/backend/internal/domain/academic"
@@ -212,6 +213,14 @@ func writeAcademicLookup(w http.ResponseWriter, item academicdomain.Assessment, 
 }
 
 func writeAcademicMutation(w http.ResponseWriter, item academicdomain.Assessment, err error, status int) {
+	if errors.Is(err, academicapp.ErrInvalidAssessmentType) {
+		allowed := make([]string, 0, len(academicapp.AllowedAssessmentTypes))
+		for _, value := range academicapp.AllowedAssessmentTypes {
+			allowed = append(allowed, string(value))
+		}
+		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Geçersiz ölçme türü. İzin verilen türler: "+strings.Join(allowed, ", ")+".", map[string]any{"allowed": allowed})
+		return
+	}
 	if errors.Is(err, academicapp.ErrInvalidInput) {
 		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Ölçme adı, ders, tür, tarih ve maksimum puan zorunludur.", nil)
 		return
@@ -232,6 +241,10 @@ func writeAcademicMutation(w http.ResponseWriter, item academicdomain.Assessment
 }
 
 func writeAcademicResults(w http.ResponseWriter, items []academicdomain.Result, err error) {
+	if errors.Is(err, academicapp.ErrInvalidStudentReference) {
+		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Öğrenci kimliği geçersiz.", nil)
+		return
+	}
 	if errors.Is(err, academicapp.ErrInvalidInput) {
 		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Sonuç satırlarında öğrenci ve geçerli puan zorunludur.", nil)
 		return

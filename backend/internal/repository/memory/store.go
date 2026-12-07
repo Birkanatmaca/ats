@@ -149,6 +149,10 @@ type memoryCredential struct {
 }
 
 type memoryStudentMeta struct {
+	// FirstName/LastName ayrı tutulur; boşsa ad full_name'den türetilir.
+	FirstName     string
+	LastName      string
+	HasNames      bool
 	Gender        string
 	GuardianName  string
 	GuardianPhone string
@@ -1072,10 +1076,15 @@ func (s *Store) UpdateUser(_ context.Context, actor identity.Principal, userID s
 			accent = "#0891b2"
 		}
 		s.users[index].ProfileAccent = accent
-		s.users[index].Role = identity.Role(strings.TrimSpace(input.Role))
-		if strings.TrimSpace(input.Status) == "passive" {
+		// Rol/durum gönderilmediyse mevcut değer korunur.
+		if role := strings.TrimSpace(input.Role); role != "" {
+			s.users[index].Role = identity.Role(role)
+		}
+		switch strings.TrimSpace(input.Status) {
+		case "":
+		case "passive":
 			s.users[index].Status = "passive"
-		} else {
+		default:
 			s.users[index].Status = "active"
 		}
 		s.appendAuditLocked(input.TenantID, actor.UserID, "tenant_user.update", "user", userID, "system_confidential", fmt.Sprintf(`{"email":%q,"role":%q,"status":%q}`, s.users[index].Email, s.users[index].Role, s.users[index].Status))
@@ -1600,15 +1609,21 @@ func (s *Store) PrincipalSummary(_ context.Context, tenantID string) dashboard.P
 				}
 			}
 		}
+		if completed > total {
+			completed = total
+		}
+		// Bugün dersi olmayan sınıf 0/0 gösterilir; devamsızlık yalnızca tamamlanmış yoklama varsa.
 		attention := "Normal"
-		if completed < total {
+		switch {
+		case total == 0:
+			attention = "Ders yok"
+		case completed > 0 && absent > 0:
+			attention = "Devamsızlık"
+		case completed < total:
 			attention = "Yoklama bekliyor"
 		}
-		if absent > 0 {
-			attention = "Devamsızlık"
-		}
 		classAttendance = append(classAttendance, dashboard.ClassAttendance{
-			ClassName: class.Name, Completed: completed, Total: maxInt(1, total), Absent: absent, AttentionNeed: attention,
+			ClassName: class.Name, Completed: completed, Total: total, Absent: absent, AttentionNeed: attention,
 		})
 	}
 

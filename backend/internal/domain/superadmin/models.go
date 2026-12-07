@@ -1,6 +1,10 @@
 package superadmin
 
-import "time"
+import (
+	"bytes"
+	"encoding/json"
+	"time"
+)
 
 type Overview struct {
 	Institutions        int            `json:"institutions"`
@@ -258,6 +262,29 @@ type UpdateSelfProfileInput struct {
 	ProfileAccent *string `json:"profileAccent"`
 	// CurrentPassword, giriş e-postası değiştirilirken zorunludur.
 	CurrentPassword *string `json:"currentPassword,omitempty"`
+}
+
+// UnmarshalJSON, "avatarUrl": null değerini "fotoğrafı kaldır" olarak yorumlar (mobil uygulama
+// kaldırmak için null gönderir). Alan hiç gönderilmezse AvatarURL nil kalır ve değişmez.
+// Bilinmeyen alanlar httpx.DecodeJSON'daki gibi reddedilir.
+func (in *UpdateSelfProfileInput) UnmarshalJSON(data []byte) error {
+	type plain UpdateSelfProfileInput
+	var decoded plain
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&decoded); err != nil {
+		return err
+	}
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	if value, ok := raw["avatarUrl"]; ok && bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
+		empty := ""
+		decoded.AvatarURL = &empty
+	}
+	*in = UpdateSelfProfileInput(decoded)
+	return nil
 }
 
 type CreatedUserCredential struct {

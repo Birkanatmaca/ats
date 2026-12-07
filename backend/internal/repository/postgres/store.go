@@ -804,9 +804,19 @@ func (s *Store) CreateUser(ctx context.Context, actor identity.Principal, input 
 func (s *Store) UpdateUser(ctx context.Context, actor identity.Principal, userID string, input superadmindomain.UpdateUserInput) (superadmindomain.UserAccount, bool, error) {
 	email := strings.ToLower(strings.TrimSpace(input.Email))
 	fullName := strings.TrimSpace(input.FullName)
-	roleCode := normalizeInstitutionRole(input.Role)
-	status := normalizeUserStatus(input.Status)
-	if email == "" || !strings.Contains(email, "@") || fullName == "" || roleCode == "" || status == "" {
+	// Rol/durum gönderilmediyse mevcut değer korunur; boş rol eskiden "principal"e
+	// çevrildiği için kullanıcı sessizce müdür yapılıyordu.
+	roleProvided := strings.TrimSpace(input.Role) != ""
+	statusProvided := strings.TrimSpace(input.Status) != ""
+	roleCode := ""
+	if roleProvided {
+		roleCode = normalizeInstitutionRole(input.Role)
+	}
+	status := ""
+	if statusProvided {
+		status = normalizeUserStatus(input.Status)
+	}
+	if email == "" || !strings.Contains(email, "@") || fullName == "" || (roleProvided && roleCode == "") || (statusProvided && status == "") {
 		return superadmindomain.UserAccount{}, false, superadmindomain.ErrInvalidUser
 	}
 
@@ -825,6 +835,21 @@ func (s *Store) UpdateUser(ctx context.Context, actor identity.Principal, userID
 	}
 	if currentRole == string(identity.RoleSuperAdmin) {
 		return superadmindomain.UserAccount{}, false, superadmindomain.ErrProtectedUser
+	}
+	if !roleProvided {
+		roleCode = currentRole
+	}
+	roleChanged := roleCode != currentRole
+	if !statusProvided {
+		var currentStatus string
+		if err := tx.QueryRowContext(ctx, `
+SELECT status FROM tenant_memberships WHERE tenant_id = $1 AND user_id = $2`, input.TenantID, userID).Scan(&currentStatus); err != nil {
+			return superadmindomain.UserAccount{}, false, err
+		}
+		status = normalizeUserStatus(currentStatus)
+		if status == "" {
+			status = "passive"
+		}
 	}
 	if exists, err := tenantExists(ctx, tx, input.TenantID); err != nil || !exists {
 		if err != nil {
@@ -860,18 +885,22 @@ WHERE tenant_id = $2 AND user_id = $3`, status, input.TenantID, userID); err != 
 		return superadmindomain.UserAccount{}, false, err
 	}
 
-	roleID, err := ensureRole(ctx, tx, input.TenantID, roleCode)
-	if err != nil {
-		return superadmindomain.UserAccount{}, false, err
-	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM user_roles WHERE tenant_id = $1 AND user_id = $2`, input.TenantID, userID); err != nil {
-		return superadmindomain.UserAccount{}, false, err
-	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO user_roles (tenant_id, user_id, role_id) VALUES ($1, $2, $3)`, input.TenantID, userID, roleID); err != nil {
-		return superadmindomain.UserAccount{}, false, err
-	}
-	if err := createRoleProfile(ctx, tx, input.TenantID, userID, fullName, email, roleCode); err != nil {
-		return superadmindomain.UserAccount{}, false, err
+	// Rol yalnızca gerçekten değiştiyse yeniden yazılır; aynı rolde profil kaydı
+	// (ör. veli) tekrar oluşturulmaz.
+	if roleChanged {
+		roleID, err := ensureRole(ctx, tx, input.TenantID, roleCode)
+		if err != nil {
+			return superadmindomain.UserAccount{}, false, err
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM user_roles WHERE tenant_id = $1 AND user_id = $2`, input.TenantID, userID); err != nil {
+			return superadmindomain.UserAccount{}, false, err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO user_roles (tenant_id, user_id, role_id) VALUES ($1, $2, $3)`, input.TenantID, userID, roleID); err != nil {
+			return superadmindomain.UserAccount{}, false, err
+		}
+		if err := createRoleProfile(ctx, tx, input.TenantID, userID, fullName, email, roleCode); err != nil {
+			return superadmindomain.UserAccount{}, false, err
+		}
 	}
 	if err := insertAudit(ctx, tx, input.TenantID, actor.UserID, "tenant_user.update", "user", userID, "system_confidential", fmt.Sprintf(`{"email":%q,"role":%q,"status":%q}`, email, roleCode, status)); err != nil {
 		return superadmindomain.UserAccount{}, false, err

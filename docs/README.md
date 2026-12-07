@@ -28,6 +28,7 @@ Okuma sırası:
 20. [Mobil Frontend Devam Analizi ve Future Yol Haritası](19-mobile-frontend-devam-analizi.md)
 21. [Mobil, Frontend ve Backend Guncel Analizi](20-mobil-frontend-backend-guncel-analizi.md)
 22. [Moduller Gelistirme ve Canli Servis Takip Plani](21-moduller-gelistirme-ve-canli-servis-takip-plani.md)
+23. [Rol Bazlı Uçtan Uca Test Raporu](23-rol-bazli-test-raporu.md)
 
 Modül önerileri detay dokümanları:
 

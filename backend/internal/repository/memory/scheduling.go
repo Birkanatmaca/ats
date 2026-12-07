@@ -140,7 +140,7 @@ func (s *Store) GenerateDraftSchedule(_ context.Context, tenantID string) schedu
 	draft := scheduling.Schedule{
 		ID:        draftID,
 		TenantID:  tenantID,
-		Name:      "AI Taslak Program",
+		Name:      schedulingapp.DraftScheduleName(s.clock(), s.schedule.Version+1),
 		Status:    scheduling.ScheduleDraft,
 		Version:   s.schedule.Version + 1,
 		Score:     100 - unassigned*5,
@@ -203,6 +203,9 @@ func (s *Store) UpdateScheduleLesson(_ context.Context, tenantID string, schedul
 		}
 		if input.Room != nil {
 			lesson.Room = *input.Room
+		}
+		if messages := schedulingapp.LessonConflicts(lesson, schedule.Lessons); len(messages) > 0 {
+			return scheduling.Lesson{}, false, &schedulingapp.ConflictError{Messages: messages}
 		}
 		lesson.StartsAt = lessonTime(s.clock(), lesson.DayOfWeek, lesson.StartTime)
 		lesson.EndsAt = lessonTime(s.clock(), lesson.DayOfWeek, lesson.EndTime)
@@ -362,6 +365,7 @@ func (s *Store) greedyAssignLessons(scheduleID, tenantID string) []scheduling.Le
 	teacherBusy := map[string]map[int]map[string]bool{}
 	slotIndex := 0
 	slots := memoryWeekSlots()
+	load := schedulingapp.NewSlotLoad()
 
 	for _, requirement := range s.requirements {
 		teacher := s.teachers[0]
@@ -371,8 +375,7 @@ func (s *Store) greedyAssignLessons(scheduleID, tenantID string) []scheduling.Le
 		}
 		for placed := 0; placed < requirement.WeeklyHours; placed++ {
 			assigned := false
-			for try := 0; try < len(slots); try++ {
-				slot := slots[(slotIndex+try)%len(slots)]
+			for _, slot := range memoryOrderSlots(slots, load, requirement.ClassID, requirement.SubjectID) {
 				if memoryIsBusy(classBusy, requirement.ClassID, slot.day, slot.start) {
 					continue
 				}
@@ -391,6 +394,7 @@ func (s *Store) greedyAssignLessons(scheduleID, tenantID string) []scheduling.Le
 				lessons = append(lessons, lesson)
 				memoryMarkBusy(classBusy, requirement.ClassID, slot.day, slot.start)
 				memoryMarkBusy(teacherBusy, teacher.UserID, slot.day, slot.start)
+				load.Add(requirement.ClassID, requirement.SubjectID, slot.day)
 				slotIndex++
 				assigned = true
 				break
@@ -415,20 +419,28 @@ type memorySlot struct {
 	end   string
 }
 
+// memoryWeekSlots, postgres ile aynı çakışmasız slot üreticisini kullanır.
 func memoryWeekSlots() []memorySlot {
-	days := []int{1, 2, 3, 4, 5}
-	starts := []string{"08:00", "08:40", "09:20", "10:00", "10:40", "11:20", "12:00", "12:40", "13:20", "14:00", "14:20"}
-	slots := make([]memorySlot, 0, len(days)*len(starts))
-	for _, day := range days {
-		for _, start := range starts {
-			endMin := timeToMinutesMemory(start) + 40
-			if endMin > 15*60 {
-				continue
-			}
-			slots = append(slots, memorySlot{day: day, start: start, end: minutesToTimeMemory(endMin)})
-		}
+	generated := schedulingapp.GenerateWeekSlots(schedulingapp.DefaultSlotConfig())
+	slots := make([]memorySlot, 0, len(generated))
+	for _, slot := range generated {
+		slots = append(slots, memorySlot{day: slot.DayOfWeek, start: slot.Start, end: slot.End})
 	}
 	return slots
+}
+
+// memoryOrderSlots, sınıfın en az yüklü günlerini öne alarak dersleri haftaya yayar.
+func memoryOrderSlots(slots []memorySlot, load *schedulingapp.SlotLoad, classID, subjectID string) []memorySlot {
+	appSlots := make([]schedulingapp.Slot, 0, len(slots))
+	for index, slot := range slots {
+		appSlots = append(appSlots, schedulingapp.Slot{DayOfWeek: slot.day, Period: index, Start: slot.start, End: slot.end})
+	}
+	ordered := load.OrderSlotsForClass(appSlots, classID, subjectID)
+	out := make([]memorySlot, 0, len(ordered))
+	for _, slot := range ordered {
+		out = append(out, memorySlot{day: slot.DayOfWeek, start: slot.Start, end: slot.End})
+	}
+	return out
 }
 
 func memoryIsBusy(index map[string]map[int]map[string]bool, key string, day int, start string) bool {

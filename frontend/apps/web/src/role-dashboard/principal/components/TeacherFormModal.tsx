@@ -164,17 +164,6 @@ export function TeacherFormModal({
                   required
                 />
               </label>
-              <label className="principal-field">
-                <span>Sınıf (opsiyonel)</span>
-                <select value={classId} onChange={(event) => setClassId(event.target.value)}>
-                  <option value="">Atanmadı</option>
-                  {classes.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
               <label className="principal-field principal-field--full">
                 <span>Kullanıcı adı (giriş)</span>
                 <input

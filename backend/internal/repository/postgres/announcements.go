@@ -290,17 +290,93 @@ WHERE g.tenant_id = $1 AND g.user_id = $2`, tenantID, userID)
 			ctxData.StudentSectionIDs[studentID] = classID + "-default"
 		}
 	}
+	if err := studentRows.Err(); err != nil {
+		return ctxData, err
+	}
+	// Öğrenci hesabı: kendi öğrenci kaydı ve güncel sınıfı.
+	ownRows, err := s.db.QueryContext(ctx, `
+SELECT s.id::text, COALESCE(cs.class_id::text, '')
+FROM students s
+LEFT JOIN LATERAL (
+  SELECT class_id FROM class_students
+  WHERE tenant_id = s.tenant_id AND student_id = s.id
+  ORDER BY starts_on DESC LIMIT 1
+) cs ON true
+WHERE s.tenant_id = $1 AND s.user_id = $2 AND s.deleted_at IS NULL`, tenantID, userID)
+	if err != nil {
+		return ctxData, err
+	}
+	defer ownRows.Close()
+	for ownRows.Next() {
+		var studentID, classID string
+		if err := ownRows.Scan(&studentID, &classID); err != nil {
+			continue
+		}
+		ctxData.OwnStudentIDs = append(ctxData.OwnStudentIDs, studentID)
+		if classID != "" {
+			ctxData.StudentClassIDs[studentID] = classID
+			ctxData.StudentSectionIDs[studentID] = classID + "-default"
+		}
+	}
+	if err := ownRows.Err(); err != nil {
+		return ctxData, err
+	}
+	// Öğretmen: yayınlanmış programa göre derse girdiği sınıflar.
+	taughtRows, err := s.db.QueryContext(ctx, `
+SELECT DISTINCT sl.class_id::text
+FROM schedule_lessons sl
+JOIN schedules sch ON sch.id = sl.schedule_id AND sch.tenant_id = sl.tenant_id AND sch.status = 'published'
+JOIN teachers t ON t.id = sl.teacher_id AND t.tenant_id = sl.tenant_id
+WHERE sl.tenant_id = $1 AND t.user_id = $2`, tenantID, userID)
+	if err != nil {
+		return ctxData, err
+	}
+	defer taughtRows.Close()
+	taught, err := scanStringColumn(taughtRows)
+	if err != nil {
+		return ctxData, err
+	}
+	ctxData.TaughtClassIDs = taught
 	return ctxData, nil
 }
 
+// AudienceTargetsBelongToTenant sınıf/şube/öğrenci/kullanıcı hedeflerinin bu kuruma ait olduğunu doğrular.
+func (s *Store) AudienceTargetsBelongToTenant(ctx context.Context, tenantID string, audiences []announcementdomain.AudienceTarget) (bool, error) {
+	for _, audience := range audiences {
+		var query string
+		id := audience.ID
+		switch audience.Type {
+		case announcementdomain.AudienceClass, announcementdomain.AudienceSection:
+			id = announcementdomain.SectionClassID(audience.ID)
+			query = `SELECT EXISTS (SELECT 1 FROM classes WHERE tenant_id = $1 AND id::text = $2 AND deleted_at IS NULL)`
+		case announcementdomain.AudienceStudent:
+			query = `SELECT EXISTS (SELECT 1 FROM students WHERE tenant_id = $1 AND id::text = $2 AND deleted_at IS NULL)`
+		case announcementdomain.AudienceUser:
+			query = `SELECT EXISTS (SELECT 1 FROM tenant_memberships WHERE tenant_id = $1 AND user_id::text = $2)`
+		default:
+			continue
+		}
+		var exists bool
+		if err := s.db.QueryRowContext(ctx, query, tenantID, strings.ToLower(strings.TrimSpace(id))).Scan(&exists); err != nil {
+			return false, err
+		}
+		if !exists {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
+// ResolveTargetUserIDs teslim edilecek kullanıcıları çözer. Kurallar
+// announcementdomain.MatchesAudience ile birebir aynıdır (görünürlük filtresi).
 func (s *Store) ResolveTargetUserIDs(ctx context.Context, tenantID string, audiences []announcementdomain.AudienceTarget) ([]string, error) {
+	plan := announcementdomain.PlanAudiences(audiences)
+	if plan.All {
+		return s.listActiveTenantUserIDs(ctx, tenantID, "")
+	}
 	seen := map[string]struct{}{}
 	out := make([]string, 0)
-	for _, audience := range audiences {
-		ids, err := s.resolveAudienceUserIDs(ctx, tenantID, audience)
-		if err != nil {
-			return nil, err
-		}
+	add := func(ids []string) {
 		for _, id := range ids {
 			if _, ok := seen[id]; ok {
 				continue
@@ -309,68 +385,79 @@ func (s *Store) ResolveTargetUserIDs(ctx context.Context, tenantID string, audie
 			out = append(out, id)
 		}
 	}
+	add(plan.UserIDs)
+	for _, role := range plan.RoleWideRoles() {
+		ids, err := s.listActiveTenantUserIDs(ctx, tenantID, role)
+		if err != nil {
+			return nil, err
+		}
+		add(ids)
+	}
+	if plan.HasScope() {
+		ids, err := s.resolveScopedAudienceUserIDs(ctx, tenantID, plan)
+		if err != nil {
+			return nil, err
+		}
+		add(ids)
+	}
 	return out, nil
 }
 
-func (s *Store) resolveAudienceUserIDs(ctx context.Context, tenantID string, audience announcementdomain.AudienceTarget) ([]string, error) {
-	switch audience.Type {
-	case announcementdomain.AudienceAll:
-		return s.listActiveTenantUserIDs(ctx, tenantID, "")
-	case announcementdomain.AudienceRole:
-		return s.listActiveTenantUserIDs(ctx, tenantID, audience.Role)
-	case announcementdomain.AudienceClass:
-		if audience.ID == "" {
-			return nil, nil
-		}
-		rows, err := s.db.QueryContext(ctx, `
-SELECT DISTINCT g.user_id::text
-FROM class_students cs
-JOIN student_guardians sg ON sg.student_id = cs.student_id AND sg.tenant_id = cs.tenant_id
-JOIN guardians g ON g.id = sg.guardian_id AND g.tenant_id = sg.tenant_id
-WHERE cs.tenant_id = $1 AND cs.class_id = $2 AND g.user_id IS NOT NULL`, tenantID, audience.ID)
-		if err != nil {
-			return nil, err
-		}
-		defer rows.Close()
-		return scanStringColumn(rows)
-	case announcementdomain.AudienceSection:
-		if audience.ID == "" {
-			return nil, nil
-		}
-		classID := announcementdomain.SectionClassID(audience.ID)
-		rows, err := s.db.QueryContext(ctx, `
-SELECT DISTINCT g.user_id::text
-FROM class_students cs
-JOIN student_guardians sg ON sg.student_id = cs.student_id AND sg.tenant_id = cs.tenant_id
-JOIN guardians g ON g.id = sg.guardian_id AND g.tenant_id = sg.tenant_id
-WHERE cs.tenant_id = $1 AND cs.class_id = $2 AND g.user_id IS NOT NULL`, tenantID, classID)
-		if err != nil {
-			return nil, err
-		}
-		defer rows.Close()
-		return scanStringColumn(rows)
-	case announcementdomain.AudienceStudent:
-		if audience.ID == "" {
-			return nil, nil
-		}
-		rows, err := s.db.QueryContext(ctx, `
-SELECT DISTINCT g.user_id::text
-FROM student_guardians sg
-JOIN guardians g ON g.id = sg.guardian_id AND g.tenant_id = sg.tenant_id
-WHERE sg.tenant_id = $1 AND sg.student_id = $2 AND g.user_id IS NOT NULL`, tenantID, audience.ID)
-		if err != nil {
-			return nil, err
-		}
-		defer rows.Close()
-		return scanStringColumn(rows)
-	case announcementdomain.AudienceUser:
-		if audience.ID == "" {
-			return nil, nil
-		}
-		return []string{audience.ID}, nil
-	default:
+// resolveScopedAudienceUserIDs sınıf/şube/öğrenci kapsamındaki öğrenci, veli ve
+// (yalnızca sınıf hedeflerinde) yayınlanmış programa göre derse giren öğretmenleri döner.
+// Öğrencinin sınıfı, GetUserTargetContext ile aynı şekilde en güncel class_students kaydıdır.
+func (s *Store) resolveScopedAudienceUserIDs(ctx context.Context, tenantID string, plan announcementdomain.AudiencePlan) ([]string, error) {
+	withStudents, withGuardians, withTeachers := plan.ScopeRelations()
+	if !withStudents && !withGuardians && !withTeachers {
 		return nil, nil
 	}
+	classIDs := plan.ClassIDs
+	if classIDs == nil {
+		classIDs = []string{}
+	}
+	studentIDs := plan.StudentIDs
+	if studentIDs == nil {
+		studentIDs = []string{}
+	}
+	rows, err := s.db.QueryContext(ctx, `
+WITH current_class AS (
+  SELECT DISTINCT ON (cs.student_id) cs.student_id, cs.class_id
+  FROM class_students cs
+  WHERE cs.tenant_id = $1
+  ORDER BY cs.student_id, cs.starts_on DESC
+),
+scoped_students AS (
+  SELECT cc.student_id FROM current_class cc WHERE cc.class_id::text = ANY($2::text[])
+  UNION
+  SELECT s.id FROM students s WHERE s.tenant_id = $1 AND s.id::text = ANY($3::text[])
+),
+candidates AS (
+  SELECT s.user_id
+  FROM scoped_students ss
+  JOIN students s ON s.id = ss.student_id AND s.tenant_id = $1
+  WHERE $4::boolean AND s.user_id IS NOT NULL AND s.deleted_at IS NULL
+  UNION
+  SELECT g.user_id
+  FROM scoped_students ss
+  JOIN student_guardians sg ON sg.student_id = ss.student_id AND sg.tenant_id = $1
+  JOIN guardians g ON g.id = sg.guardian_id AND g.tenant_id = $1
+  WHERE $5::boolean AND g.user_id IS NOT NULL
+  UNION
+  SELECT t.user_id
+  FROM schedule_lessons sl
+  JOIN schedules sch ON sch.id = sl.schedule_id AND sch.tenant_id = sl.tenant_id AND sch.status = 'published'
+  JOIN teachers t ON t.id = sl.teacher_id AND t.tenant_id = sl.tenant_id
+  WHERE $6::boolean AND sl.tenant_id = $1 AND sl.class_id::text = ANY($2::text[])
+)
+SELECT DISTINCT c.user_id::text
+FROM candidates c
+JOIN tenant_memberships tm ON tm.user_id = c.user_id AND tm.tenant_id = $1 AND tm.status = 'active'`,
+		tenantID, classIDs, studentIDs, withStudents, withGuardians, withTeachers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanStringColumn(rows)
 }
 
 func (s *Store) listActiveTenantUserIDs(ctx context.Context, tenantID, roleCode string) ([]string, error) {

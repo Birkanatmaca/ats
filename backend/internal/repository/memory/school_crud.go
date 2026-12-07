@@ -34,6 +34,9 @@ func (s *Store) CreateClass(_ context.Context, tenantID string, input school.Cre
 	if tenantID != s.tenant.ID {
 		return school.PrincipalRosterClass{}, school.ErrClassNotFound
 	}
+	if memoryClassNameExists(s.classes, "", input.Name) {
+		return school.PrincipalRosterClass{}, school.ErrDuplicateClassName
+	}
 	now := s.clock()
 	class := school.Class{
 		ID:       fmt.Sprintf("class-%d", len(s.classes)+1),
@@ -60,6 +63,9 @@ func (s *Store) UpdateClass(_ context.Context, tenantID string, classID string, 
 			continue
 		}
 		if input.Name != nil {
+			if memoryClassNameExists(s.classes, classID, *input.Name) {
+				return school.PrincipalRosterClass{}, school.ErrDuplicateClassName
+			}
 			s.classes[i].Name = strings.TrimSpace(*input.Name)
 		}
 		if input.Level != nil {
@@ -73,18 +79,51 @@ func (s *Store) UpdateClass(_ context.Context, tenantID string, classID string, 
 	return school.PrincipalRosterClass{}, school.ErrClassNotFound
 }
 
+// DeleteClass aktif öğrencisi olmayan sınıfı siler.
+func (s *Store) DeleteClass(_ context.Context, tenantID string, classID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if tenantID != s.tenant.ID {
+		return school.ErrClassNotFound
+	}
+	for i := range s.classes {
+		if s.classes[i].ID != classID {
+			continue
+		}
+		for _, student := range s.students {
+			if student.ClassID == classID {
+				return school.ErrClassHasStudents
+			}
+		}
+		s.classes = append(s.classes[:i], s.classes[i+1:]...)
+		return nil
+	}
+	return school.ErrClassNotFound
+}
+
+func memoryClassNameExists(classes []school.Class, excludeID, name string) bool {
+	folded := school.FoldTurkish(strings.TrimSpace(name))
+	for _, class := range classes {
+		if class.ID != excludeID && school.FoldTurkish(strings.TrimSpace(class.Name)) == folded {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *Store) ListStudentsPage(_ context.Context, tenantID, query string, offset, limit int) ([]school.PrincipalRosterStudent, int, error) {
 	all, err := s.ListStudents(context.Background(), tenantID)
 	if err != nil {
 		return nil, 0, err
 	}
-	q := strings.ToLower(strings.TrimSpace(query))
+	// Türkçe karakter duyarsız arama ("Ayse" → "Ayşe"); sorgu harfiyen aranır.
+	q := school.FoldTurkish(strings.TrimSpace(query))
 	filtered := all
 	if q != "" {
 		filtered = make([]school.PrincipalRosterStudent, 0)
 		for _, item := range all {
-			name := strings.ToLower(strings.TrimSpace(item.FirstName + " " + item.LastName))
-			if strings.Contains(name, q) || strings.Contains(strings.ToLower(item.SchoolNumber), q) {
+			name := school.FoldTurkish(strings.TrimSpace(item.FirstName + " " + item.LastName))
+			if strings.Contains(name, q) || strings.Contains(school.FoldTurkish(item.SchoolNumber), q) {
 				filtered = append(filtered, item)
 			}
 		}
@@ -154,6 +193,9 @@ func (s *Store) CreateStudent(_ context.Context, tenantID string, input school.C
 	}
 	s.students = append(s.students, student)
 	s.studentMeta[student.ID] = memoryStudentMeta{
+		FirstName:     strings.TrimSpace(input.FirstName),
+		LastName:      strings.TrimSpace(input.LastName),
+		HasNames:      true,
 		Gender:        strings.TrimSpace(input.Gender),
 		GuardianName:  strings.TrimSpace(input.GuardianName),
 		GuardianPhone: strings.TrimSpace(input.GuardianPhone),
@@ -219,6 +261,7 @@ func (s *Store) UpdateStudent(_ context.Context, tenantID string, studentID stri
 		}
 
 		s.students[i].FullName = school.JoinFullName(firstName, lastName)
+		meta.FirstName, meta.LastName, meta.HasNames = firstName, lastName, true
 		s.students[i].Number = number
 		s.students[i].Status = school.StudentStatusDB(status)
 		s.students[i].BirthDate = birthDate
@@ -312,6 +355,12 @@ func (s *Store) UpdateTeacher(_ context.Context, tenantID string, teacherID stri
 		}
 		if input.Title != nil {
 			s.teachers[i].Title = strings.TrimSpace(*input.Title)
+		}
+		if input.FullName != nil {
+			s.teachers[i].FullName = strings.TrimSpace(*input.FullName)
+		}
+		if input.WeeklyLessonHours != nil {
+			s.teachers[i].WeeklyLessonHours = *input.WeeklyLessonHours
 		}
 		return s.teachers[i], nil
 	}
@@ -419,6 +468,9 @@ func (s *Store) CreateTerm(_ context.Context, tenantID string, input school.Crea
 
 func memoryStudentToRoster(student school.Student, meta memoryStudentMeta, now time.Time) school.PrincipalRosterStudent {
 	first, last := splitMemoryFullName(student.FullName)
+	if meta.HasNames {
+		first, last = meta.FirstName, meta.LastName
+	}
 	sectionID := ""
 	if student.ClassID != "" {
 		sectionID = student.ClassID + "-default"
@@ -454,7 +506,7 @@ func memoryClassExists(classes []school.Class, classID string) bool {
 
 func memoryStudentNumberExists(students []school.Student, studentID, number string) bool {
 	for _, student := range students {
-		if student.Number == number && student.ID != studentID {
+		if strings.EqualFold(strings.TrimSpace(student.Number), strings.TrimSpace(number)) && student.ID != studentID {
 			return true
 		}
 	}

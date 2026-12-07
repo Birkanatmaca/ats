@@ -236,6 +236,9 @@ func (s *Service) UpdateUser(ctx context.Context, actor identitydomain.Principal
 	if len(input.AvatarURL) > 300000 {
 		return domain.UserAccount{}, false, ErrInvalidUser
 	}
+	if !validAvatarURL(input.AvatarURL) {
+		return domain.UserAccount{}, false, ErrInvalidAvatarURL
+	}
 	return s.repo.UpdateUser(ctx, actor, userID, input)
 }
 
@@ -275,6 +278,9 @@ func (s *Service) UpdateSelfProfile(ctx context.Context, principal identitydomai
 	}
 	if input.AvatarURL != nil && len(*input.AvatarURL) > 300000 {
 		return identitydomain.UserProfile{}, ErrInvalidUser
+	}
+	if input.AvatarURL != nil && !validAvatarURL(*input.AvatarURL) {
+		return identitydomain.UserProfile{}, ErrInvalidAvatarURL
 	}
 	if input.ProfileAccent != nil {
 		accent := strings.TrimSpace(*input.ProfileAccent)

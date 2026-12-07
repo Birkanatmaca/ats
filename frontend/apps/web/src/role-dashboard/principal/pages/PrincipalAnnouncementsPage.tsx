@@ -10,6 +10,7 @@ const audienceOptions = [
   { value: "all", label: "Tüm kurum", description: "Aktif tüm kullanıcılar" },
   { value: "teacher", label: "Öğretmenler", description: "Yalnızca öğretmen hesapları" },
   { value: "guardian", label: "Veliler", description: "Yalnızca veli hesapları" },
+  { value: "student", label: "Öğrenciler", description: "Yalnızca öğrenci hesapları" },
   { value: "guidance", label: "Rehberlik", description: "Rehberlik ekibi" },
   { value: "driver", label: "Servis şoförleri", description: "Servis personeli" }
 ] as const;
@@ -33,10 +34,72 @@ function targetLabel(target: AnnouncementAudienceTarget, labels: { classById: Ma
   return "Hedef";
 }
 
+// Sınıf/öğrenci kapsamıyla ilişkili roller: kapsamla birlikte seçilince kapsamı daraltır.
+const SCOPED_ROLES = ["student", "guardian", "teacher"] as const;
+const scopedRelationLabels: Record<string, string> = {
+  student: "öğrencileri",
+  guardian: "velileri",
+  teacher: "derse giren öğretmenleri"
+};
+const roleGroupLabels: Record<string, string> = {
+  teacher: "tüm öğretmenler",
+  guardian: "tüm veliler",
+  student: "tüm öğrenciler",
+  guidance: "tüm rehberlik ekibi",
+  driver: "tüm servis şoförleri",
+  principal: "okul yönetimi",
+  staff: "tüm personel"
+};
+
+function joinTurkish(parts: string[]) {
+  if (parts.length <= 1) return parts[0] ?? "";
+  return `${parts.slice(0, -1).join(", ")} ve ${parts[parts.length - 1]}`;
+}
+
+/**
+ * Seçilen hedeflerin kimlere ulaşacağını sunucudaki kuralla aynı şekilde anlatır:
+ * rol + sınıf = o sınıftaki seçili roller (ör. "5/A velileri"); yalnız sınıf = öğrenciler,
+ * veliler ve derse giren öğretmenler; yalnız rol = o roldeki herkes.
+ */
+function describeAudience(
+  targets: AnnouncementAudienceTarget[],
+  labels: { classById: Map<string, string>; sectionById: Map<string, string>; studentById: Map<string, string> }
+) {
+  if (targets.some((target) => target.type === "all")) return "Kurumdaki tüm aktif kullanıcılar";
+  const roles = targets.filter((target) => target.type === "role" && target.role).map((target) => target.role as string);
+  const classNames = targets.filter((target) => target.type === "class" || target.type === "section").map((target) => targetLabel(target, labels));
+  const studentNames = targets.filter((target) => target.type === "student").map((target) => targetLabel(target, labels));
+  const userCount = targets.filter((target) => target.type === "user").length;
+  const hasScope = classNames.length > 0 || studentNames.length > 0;
+  const parts: string[] = [];
+  if (hasScope) {
+    const picked = roles.filter((role) => (SCOPED_ROLES as readonly string[]).includes(role));
+    const relations = picked.length > 0 ? picked : [...SCOPED_ROLES];
+    if (classNames.length > 0) {
+      parts.push(`${joinTurkish(classNames)} ${joinTurkish(relations.map((role) => scopedRelationLabels[role]))}`);
+    }
+    if (studentNames.length > 0) {
+      const self = relations.includes("student");
+      const guardians = relations.includes("guardian");
+      if (self || guardians) {
+        parts.push(`${joinTurkish(studentNames)}${self && guardians ? " ve velileri" : guardians ? " velileri" : ""}`);
+      }
+    }
+    for (const role of roles) {
+      if (!(SCOPED_ROLES as readonly string[]).includes(role)) parts.push(roleGroupLabels[role] ?? role);
+    }
+  } else {
+    for (const role of roles) parts.push(roleGroupLabels[role] ?? role);
+  }
+  if (userCount > 0) parts.push(`${userCount} tekil kullanıcı`);
+  if (parts.length === 0) return "Seçilen hedeflerle eşleşen alıcı yok";
+  const text = joinTurkish(parts);
+  return text.charAt(0).toLocaleUpperCase("tr-TR") + text.slice(1);
+}
+
 function announcementTargetsLabel(item: { audience: string; audiences?: AnnouncementAudienceTarget[] }, labels: { classById: Map<string, string>; sectionById: Map<string, string>; studentById: Map<string, string> }) {
   if (item.audiences?.length) {
-    if (item.audiences.length === 1) return targetLabel(item.audiences[0], labels);
-    return item.audiences.map((target) => targetLabel(target, labels)).join(", ");
+    return describeAudience(item.audiences, labels);
   }
   if (item.audience.startsWith("class:")) return labels.classById.get(item.audience.slice(6)) ?? "Sınıf hedefli";
   return audienceOptions.find((option) => option.value === item.audience || `${option.value}s` === item.audience)?.label ?? item.audience;
@@ -69,11 +132,41 @@ export function PrincipalAnnouncementsPage({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [recipientEstimate, setRecipientEstimate] = useState<number | null>(null);
 
   useEffect(() => {
     if (!showForm) return;
     void api.announcementTemplates().then(setTemplates).catch(() => setTemplates([]));
   }, [showForm]);
+
+  const selectedTargetsKey = JSON.stringify([roleTargets, classTargets, sectionTargets, studentTargets]);
+
+  // Seçim değiştikçe sunucudan tahmini alıcı sayısını al (kısa gecikmeyle).
+  useEffect(() => {
+    if (!showForm) return;
+    const audiences = buildTargets();
+    if (audiences.length === 0) {
+      setRecipientEstimate(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      api
+        .previewAnnouncementAudience(audiences)
+        .then((result) => {
+          if (!cancelled) setRecipientEstimate(result.recipientCount);
+        })
+        .catch(() => {
+          if (!cancelled) setRecipientEstimate(null);
+        });
+    }, 300);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+    // buildTargets yalnızca seçim state'lerine bağlıdır; anahtar bunları kapsar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showForm, selectedTargetsKey]);
 
   const labels = useMemo(() => {
     const classById = new Map(classes.map((item) => [item.id, item.name]));
@@ -168,6 +261,11 @@ export function PrincipalAnnouncementsPage({
     if (mode === "schedule" && (!scheduledAt || Number.isNaN(new Date(scheduledAt).getTime()))) {
       setLoading(false);
       setError("Planlı yayın için geçerli bir tarih seç.");
+      return;
+    }
+    if (mode === "schedule" && new Date(scheduledAt).getTime() <= Date.now()) {
+      setLoading(false);
+      setError("Planlanan zaman geçmişte olamaz.");
       return;
     }
     try {
@@ -334,6 +432,15 @@ export function PrincipalAnnouncementsPage({
                   );
                 })}
               </div>
+
+              <p className="principal-audience-summary" aria-live="polite">
+                <Users size={14} /> <strong>Alıcılar:</strong> {describeAudience(buildTargets(), labels)}
+                {recipientEstimate !== null ? ` · tahmini ${recipientEstimate} kişi` : ""}
+              </p>
+              <small>
+                Rol ile sınıf/öğrenci birlikte seçilirse duyuru yalnızca o sınıftaki seçili rollere gider (ör. Veliler + 5/A = 5/A
+                velileri). Yalnız sınıf seçilirse öğrenciler, velileri ve derse giren öğretmenler alır.
+              </small>
             </div>
 
             <label className="field">
@@ -401,15 +508,15 @@ export function PrincipalAnnouncementsPage({
           <strong>{stats.targets}</strong>
         </div>
         <div>
-          <span>In-app</span>
+          <span>Uygulama içi</span>
           <strong>{stats.inApp}</strong>
         </div>
         <div>
-          <span>Push gönderildi</span>
+          <span>Telefona gönderildi</span>
           <strong>{stats.pushSent}</strong>
         </div>
         <div>
-          <span>Push düşürüldü</span>
+          <span>Kayıtlı cihaz yok</span>
           <strong>{stats.pushDropped}</strong>
         </div>
         <div>
@@ -439,10 +546,11 @@ export function PrincipalAnnouncementsPage({
                 </small>
                 <div className="principal-announcement-delivery">
                   <span>
-                    <Send size={13} /> {item.deliveryCount ?? 0}/{item.targetCount ?? 0} in-app
+                    <Send size={13} /> {item.deliveryCount ?? 0}/{item.targetCount ?? 0} uygulama içi
                   </span>
                   <span>
-                    Push {item.pushSentCount ?? 0} gönderildi · {item.pushDroppedCount ?? 0} düşürüldü
+                    {item.pushSentCount ?? 0} telefona gönderildi
+                    {(item.pushDroppedCount ?? 0) > 0 ? ` · ${item.pushDroppedCount} alıcının kayıtlı cihazı yok` : ""}
                     {(item.pushFailedCount ?? 0) > 0 ? ` · ${item.pushFailedCount} hata` : ""}
                   </span>
                   <span>
