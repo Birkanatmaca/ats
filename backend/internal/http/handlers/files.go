@@ -441,6 +441,10 @@ func (h *Handler) canUploadFileResource(ctx context.Context, principal identity.
 }
 
 func (h *Handler) canReadFileResource(ctx context.Context, principal identity.Principal, meta storage.FileMeta) bool {
+	// Rehberlik vaka ekleri gizlidir: müdür vakanın yalnızca maskeli özetini görür, eklerini açamaz.
+	if strings.TrimSpace(meta.ResourceType) == "guidance_case" {
+		return principal.Role == identity.RoleGuidance && h.canReadGuidanceCaseFile(ctx, principal, meta.ResourceID)
+	}
 	if principal.Role == identity.RolePrincipal || principal.Role == identity.RoleSystemAdmin {
 		return true
 	}

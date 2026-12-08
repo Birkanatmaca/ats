@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	schooldomain "ots/backend/internal/domain/school"
 	"runtime"
 	"strconv"
 	"strings"
@@ -63,7 +64,7 @@ func (s *Store) Authenticate(ctx context.Context, email string, password string)
 SELECT
 	u.id::text,
 	tm.tenant_id::text,
-	COALESCE(r.code, 'principal') AS role_code,
+	r.code AS role_code,
 	u.full_name,
 	COALESCE(u.email, '') AS email,
 	u.password_hash,
@@ -71,7 +72,7 @@ SELECT
 FROM users u
 JOIN tenant_memberships tm ON tm.user_id = u.id AND tm.status = 'active'
 JOIN tenants t ON t.id = tm.tenant_id AND t.deleted_at IS NULL
-LEFT JOIN LATERAL (
+JOIN LATERAL (
 	SELECT roles.code
 	FROM user_roles ur
 	JOIN roles ON roles.id = ur.role_id
@@ -89,7 +90,7 @@ LEFT JOIN LATERAL (
 	LIMIT 1
 ) r ON true
 WHERE lower(u.email) = lower($1) AND u.is_active = true
-ORDER BY CASE COALESCE(r.code, 'principal')
+ORDER BY CASE r.code
 	WHEN 'super_admin' THEN 0
 	WHEN 'system_admin' THEN 1
 	ELSE 2
@@ -840,6 +841,15 @@ func (s *Store) UpdateUser(ctx context.Context, actor identity.Principal, userID
 		roleCode = currentRole
 	}
 	roleChanged := roleCode != currentRole
+	// Okul yöneticisi kendi seviyesindeki ya da üstündeki hesabı düzenleyemez ve kimseyi kendi
+	// seviyesine yükseltemez; aksi halde e-postayı değiştirip şifre sıfırlamayla hesabı ele geçirebilirdi.
+	if actor.Role != identity.RoleSuperAdmin {
+		actorRank := institutionRoleRank(string(actor.Role))
+		if userID == actor.UserID || institutionRoleRank(currentRole) >= actorRank ||
+			(roleChanged && institutionRoleRank(roleCode) >= actorRank) {
+			return superadmindomain.UserAccount{}, false, superadmindomain.ErrProtectedUser
+		}
+	}
 	if !statusProvided {
 		var currentStatus string
 		if err := tx.QueryRowContext(ctx, `
@@ -864,6 +874,11 @@ SELECT status FROM tenant_memberships WHERE tenant_id = $1 AND user_id = $2`, in
 		return superadmindomain.UserAccount{}, false, superadmindomain.ErrUserAlreadyExists
 	}
 
+	var previousEmail string
+	if err := tx.QueryRowContext(ctx, `SELECT email FROM users WHERE id = $1`, userID).Scan(&previousEmail); err != nil {
+		return superadmindomain.UserAccount{}, false, err
+	}
+	emailChanged := !strings.EqualFold(strings.TrimSpace(previousEmail), email)
 	isActive := status == "active"
 	phone := strings.TrimSpace(input.Phone)
 	avatarURL := strings.TrimSpace(input.AvatarURL)
@@ -899,6 +914,15 @@ WHERE tenant_id = $2 AND user_id = $3`, status, input.TenantID, userID); err != 
 			return superadmindomain.UserAccount{}, false, err
 		}
 		if err := createRoleProfile(ctx, tx, input.TenantID, userID, fullName, email, roleCode); err != nil {
+			return superadmindomain.UserAccount{}, false, err
+		}
+	}
+	// Rol, giriş e-postası ya da aktiflik değiştiyse eski token'lar eski yetkiyle çalışmaya devam etmesin.
+	if roleChanged || !isActive || emailChanged {
+		if _, err := tx.ExecContext(ctx, `UPDATE users SET sessions_valid_after = now() + interval '1 second' WHERE id = $1`, userID); err != nil {
+			return superadmindomain.UserAccount{}, false, err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE auth_sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`, userID); err != nil {
 			return superadmindomain.UserAccount{}, false, err
 		}
 	}
@@ -1089,32 +1113,32 @@ LEFT JOIN LATERAL (
 	LIMIT 1
 ) actor_role ON true
 WHERE ($1 = '' OR COALESCE(a.tenant_id::text, '') = $1)
-	AND ($2 = '' OR a.action ILIKE '%' || $2 || '%')
+	AND ($2 = '' OR a.action ILIKE '%' || $2 || '%' ESCAPE '\')
 	AND ($3 = '' OR COALESCE(a.actor_user_id::text, '') = $3)
 	AND ($4 = '' OR COALESCE(actor_role.code, '') = $4)
-	AND ($5 = '' OR a.resource_type ILIKE '%' || $5 || '%')
+	AND ($5 = '' OR a.resource_type ILIKE '%' || $5 || '%' ESCAPE '\')
 	AND ($6 = '' OR a.sensitivity = $6)
 	AND ($7 = '' OR (
-		a.action ILIKE '%' || $7 || '%'
-		OR a.resource_type ILIKE '%' || $7 || '%'
-		OR COALESCE(a.resource_id::text, '') ILIKE '%' || $7 || '%'
-		OR COALESCE(t.name, '') ILIKE '%' || $7 || '%'
-		OR COALESCE(u.full_name, '') ILIKE '%' || $7 || '%'
-		OR COALESCE(u.email, '') ILIKE '%' || $7 || '%'
-		OR COALESCE(actor_role.code, '') ILIKE '%' || $7 || '%'
-		OR COALESCE(a.metadata::text, '') ILIKE '%' || $7 || '%'
+		a.action ILIKE '%' || $7 || '%' ESCAPE '\'
+		OR a.resource_type ILIKE '%' || $7 || '%' ESCAPE '\'
+		OR COALESCE(a.resource_id::text, '') ILIKE '%' || $7 || '%' ESCAPE '\'
+		OR COALESCE(t.name, '') ILIKE '%' || $7 || '%' ESCAPE '\'
+		OR COALESCE(u.full_name, '') ILIKE '%' || $7 || '%' ESCAPE '\'
+		OR COALESCE(u.email, '') ILIKE '%' || $7 || '%' ESCAPE '\'
+		OR COALESCE(actor_role.code, '') ILIKE '%' || $7 || '%' ESCAPE '\'
+		OR COALESCE(a.metadata::text, '') ILIKE '%' || $7 || '%' ESCAPE '\'
 	))
 ORDER BY a.created_at DESC
 LIMIT $8`
 
 	rows, err := s.db.QueryContext(ctx, querySQL,
 		strings.TrimSpace(query.TenantID),
-		strings.TrimSpace(query.Action),
+		schooldomain.EscapeLike(strings.TrimSpace(query.Action)),
 		strings.TrimSpace(query.ActorID),
 		strings.TrimSpace(query.ActorRole),
-		strings.TrimSpace(query.ResourceType),
+		schooldomain.EscapeLike(strings.TrimSpace(query.ResourceType)),
 		strings.TrimSpace(query.Sensitivity),
-		strings.TrimSpace(query.Search),
+		schooldomain.EscapeLike(truncateRunes(strings.TrimSpace(query.Search), 100)),
 		limit,
 	)
 	if err != nil {
@@ -1254,7 +1278,7 @@ SELECT
 	COALESCE(u.phone, '') AS phone,
 	COALESCE(u.avatar_url, '') AS avatar_url,
 	COALESCE(u.profile_accent, '#0891b2') AS profile_accent,
-	COALESCE(r.code, 'principal') AS role_code,
+	r.code AS role_code,
 	CASE
 		WHEN u.is_active = true AND tm.status = 'active' AND u.must_change_password = true THEN 'first_login'
 		WHEN u.is_active = true AND tm.status = 'active' THEN 'active'
@@ -1266,7 +1290,7 @@ SELECT
 FROM users u
 JOIN tenant_memberships tm ON tm.user_id = u.id
 JOIN tenants t ON t.id = tm.tenant_id AND t.deleted_at IS NULL
-LEFT JOIN LATERAL (
+JOIN LATERAL (
 	SELECT roles.code
 	FROM user_roles ur
 	JOIN roles ON roles.id = ur.role_id
@@ -1342,14 +1366,14 @@ func (s *Store) principalByUserID(ctx context.Context, userID string) (identity.
 SELECT
 	u.id::text,
 	tm.tenant_id::text,
-	COALESCE(r.code, 'principal') AS role_code,
+	r.code AS role_code,
 	u.full_name,
 	COALESCE(u.email, '') AS email,
 	u.must_change_password
 FROM users u
 JOIN tenant_memberships tm ON tm.user_id = u.id AND tm.status = 'active'
 JOIN tenants t ON t.id = tm.tenant_id AND t.deleted_at IS NULL
-LEFT JOIN LATERAL (
+JOIN LATERAL (
 	SELECT roles.code
 	FROM user_roles ur
 	JOIN roles ON roles.id = ur.role_id
@@ -1366,7 +1390,7 @@ LEFT JOIN LATERAL (
 	LIMIT 1
 ) r ON true
 WHERE u.id = $1 AND u.is_active = true
-ORDER BY CASE COALESCE(r.code, 'principal')
+ORDER BY CASE r.code
 	WHEN 'super_admin' THEN 0
 	WHEN 'system_admin' THEN 1
 	ELSE 2
@@ -1505,10 +1529,10 @@ func emailTakenByAnotherUser(ctx context.Context, tx *sql.Tx, email string, user
 
 func roleInTenant(ctx context.Context, tx *sql.Tx, tenantID string, userID string) (string, bool, error) {
 	const query = `
-SELECT COALESCE(r.code, 'principal') AS role_code
+SELECT r.code AS role_code
 FROM users u
 JOIN tenant_memberships tm ON tm.user_id = u.id AND tm.tenant_id = $1::uuid
-LEFT JOIN LATERAL (
+JOIN LATERAL (
 	SELECT roles.code
 	FROM user_roles ur
 	JOIN roles ON roles.id = ur.role_id
@@ -1627,6 +1651,20 @@ func postgresUUID(value string) string {
 		}
 	}
 	return value
+}
+
+// institutionRoleRank, okul içi yönetim hiyerarşisini sayıya çevirir; büyük olan daha yetkilidir.
+func institutionRoleRank(role string) int {
+	switch role {
+	case string(identity.RoleSuperAdmin):
+		return 4
+	case string(identity.RoleSystemAdmin):
+		return 3
+	case string(identity.RolePrincipal):
+		return 2
+	default:
+		return 1
+	}
 }
 
 func normalizeInstitutionRole(value string) string {
@@ -2015,4 +2053,13 @@ WHERE id = $2::uuid`, hash, entry.userID)
 
 func rollback(tx *sql.Tx) {
 	_ = tx.Rollback()
+}
+
+// truncateRunes, serbest metin aramalarını makul uzunlukta tutar (pahalı ILIKE desenlerini sınırlar).
+func truncateRunes(value string, max int) string {
+	runes := []rune(value)
+	if len(runes) <= max {
+		return value
+	}
+	return string(runes[:max])
 }

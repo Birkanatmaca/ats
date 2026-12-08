@@ -19,7 +19,7 @@ SELECT
 	u.full_name,
 	COALESCE(u.email, '') AS email,
 	COALESCE(u.phone, '') AS phone,
-	COALESCE(r.code, 'principal') AS role_code,
+	r.code AS role_code,
 	CASE
 		WHEN u.is_active = true AND tm.status = 'active' AND u.must_change_password = true THEN 'first_login'
 		WHEN u.is_active = true AND tm.status = 'active' THEN 'active'
@@ -33,7 +33,7 @@ SELECT
 FROM users u
 JOIN tenant_memberships tm ON tm.user_id = u.id
 JOIN tenants t ON t.id = tm.tenant_id AND t.deleted_at IS NULL
-LEFT JOIN LATERAL (
+JOIN LATERAL (
 	SELECT roles.code
 	FROM user_roles ur
 	JOIN roles ON roles.id = ur.role_id

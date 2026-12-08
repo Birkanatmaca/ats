@@ -38,6 +38,7 @@ type Repository interface {
 	ClassAcademicDataset(ctx context.Context, tenantID, classID string) (domain.ClassAcademicDataset, bool, error)
 	TeacherCanManageClassSubject(ctx context.Context, tenantID, teacherUserID, classID, subjectID string) bool
 	TeacherCanObserveStudent(ctx context.Context, tenantID, teacherUserID, studentID string) bool
+	GuidanceCanAccessStudent(ctx context.Context, tenantID, userID, studentID string) bool
 	GuardianHasStudent(ctx context.Context, tenantID, guardianUserID, studentID string) bool
 	RecordOperationalAudit(ctx context.Context, tenantID, actorUserID, action, resourceType, resourceID, metadata string)
 }
@@ -150,7 +151,18 @@ func (s *Service) ListResults(ctx context.Context, actor identity.Principal, ass
 	if err != nil {
 		return nil, err
 	}
-	return s.repo.ListAcademicResults(ctx, actor.TenantID, assessment.ID)
+	results, err := s.repo.ListAcademicResults(ctx, actor.TenantID, assessment.ID)
+	if err != nil || actor.Role != identity.RoleGuidance {
+		return results, err
+	}
+	// Rehber öğretmen yalnızca kendisine atanmış öğrencilerin notlarını görür.
+	out := make([]domain.Result, 0, len(results))
+	for _, result := range results {
+		if s.repo.GuidanceCanAccessStudent(ctx, actor.TenantID, actor.UserID, result.StudentID) {
+			out = append(out, result)
+		}
+	}
+	return out, nil
 }
 
 func (s *Service) SaveResults(ctx context.Context, actor identity.Principal, assessmentID string, input domain.SaveResultsInput) ([]domain.Result, error) {
@@ -235,6 +247,9 @@ func (s *Service) StudentSummary(ctx context.Context, actor identity.Principal, 
 	if actor.Role == identity.RoleTeacher && !s.repo.TeacherCanObserveStudent(ctx, actor.TenantID, actor.UserID, studentID) {
 		return domain.StudentAcademicSummary{}, ErrForbidden
 	}
+	if actor.Role == identity.RoleGuidance && !s.repo.GuidanceCanAccessStudent(ctx, actor.TenantID, actor.UserID, studentID) {
+		return domain.StudentAcademicSummary{}, ErrForbidden
+	}
 	dataset, ok, err := s.repo.StudentAcademicDataset(ctx, actor.TenantID, studentID)
 	if err != nil {
 		return domain.StudentAcademicSummary{}, err
@@ -298,6 +313,14 @@ func (s *Service) ClassSummary(ctx context.Context, actor identity.Principal, cl
 		}
 		if !allowed {
 			return domain.ClassAcademicSummary{}, ErrForbidden
+		}
+	}
+	if actor.Role == identity.RoleGuidance {
+		// Kapsamlı rehber öğretmen, sınıfın tamamına erişemiyorsa sınıf özetini göremez.
+		for _, student := range dataset.Students {
+			if !s.repo.GuidanceCanAccessStudent(ctx, actor.TenantID, actor.UserID, student.ID) {
+				return domain.ClassAcademicSummary{}, ErrForbidden
+			}
 		}
 	}
 	return BuildClassSummary(dataset), nil

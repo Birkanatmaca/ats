@@ -257,6 +257,10 @@ SELECT u.id::text
 FROM users u
 JOIN tenant_memberships tm ON tm.user_id = u.id AND tm.tenant_id = $1::uuid AND tm.status = 'active'
 WHERE lower(u.email) = lower($2) AND u.is_active = true
+  AND NOT EXISTS (
+    SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+    WHERE ur.user_id = u.id AND r.code IN ('principal', 'system_admin', 'super_admin')
+  )
 LIMIT 1`, tenantID, email).Scan(&userID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return schooldomain.ProvisionGuardianResult{}, schooldomain.ErrDuplicateEmail

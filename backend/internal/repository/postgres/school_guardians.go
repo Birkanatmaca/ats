@@ -99,8 +99,20 @@ func (s *Store) SetManagedGuardianStatus(ctx context.Context, tenantID, guardian
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	if _, err := tx.ExecContext(ctx, `UPDATE users SET is_active = $1, updated_at = now() WHERE id = $2::uuid`, isActive, current.UserID); err != nil {
+	// Veli kaydı bir yönetici hesabına bağlıysa veli ekranından o hesap pasife alınamaz.
+	res, err := tx.ExecContext(ctx, `
+UPDATE users SET is_active = $1, updated_at = now(),
+    sessions_valid_after = CASE WHEN $1 THEN sessions_valid_after ELSE now() + interval '1 second' END
+WHERE id = $2::uuid
+  AND NOT EXISTS (
+    SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+    WHERE ur.user_id = users.id AND r.code IN ('principal', 'system_admin', 'super_admin')
+  )`, isActive, current.UserID)
+	if err != nil {
 		return schooldomain.ManagedGuardian{}, err
+	}
+	if rows, _ := res.RowsAffected(); rows == 0 {
+		return schooldomain.ManagedGuardian{}, schooldomain.ErrGuardianNotFound
 	}
 	if _, err := tx.ExecContext(ctx, `
 UPDATE tenant_memberships
