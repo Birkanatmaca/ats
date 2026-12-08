@@ -7,7 +7,6 @@ import {
   ChevronRight,
   FileText,
   Search,
-  ShieldAlert,
   SlidersHorizontal,
   UserRound
 } from "lucide-react-native";
@@ -21,8 +20,9 @@ import { colors } from "@/shared/theme/colors";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
-import { platformShadow } from "@/shared/ui/platformShadow";
+import { PageSheet } from "@/shared/ui/PageSheet";
+import { SheetStats } from "@/shared/ui/SheetStats";
+import { TabletColumns } from "@/shared/ui/TabletColumns";
 import { formatDate } from "@/shared/utils/labels";
 import { themed } from "@/shared/theme/dynamic";
 
@@ -132,56 +132,33 @@ export function GuidanceRiskTrackingsScreen() {
     void notesQ.refetch();
   };
 
+  const title = "Risk takibi";
+  const subtitle = "Rehberlikçi kararıyla takip edilen öğrenciler";
+
   if (trackingsQ.isLoading) {
     return (
-      <Screen>
+      <PageSheet subtitle={subtitle} title={title}>
         <LoadingBlock />
-      </Screen>
+      </PageSheet>
     );
   }
 
   return (
-    <Screen layout="tab" refreshing={refreshing} topInsetExtra={6} onRefresh={onRefresh}>
-      <View style={styles.heroShell}>
-        <View
-          style={[
-            styles.hero,
-            platformShadow("0 14px 32px rgba(127,29,29,0.32)", {
-              shadowColor: "#7f1d1d",
-              shadowOffset: { width: 0, height: 10 },
-              shadowOpacity: 0.22,
-              shadowRadius: 18,
-              elevation: 8
-            })
+    <PageSheet
+      header={
+        <SheetStats
+          items={[
+            { label: "takipte", value: trackings.length, alert: trackings.length > 0 },
+            { label: "sınıf", value: new Set(trackings.map((item) => item.className)).size },
+            { label: "otomatik uyarı", value: autoSignals.length, alert: autoSignals.length > 0 }
           ]}
-        >
-          <View style={styles.heroTop}>
-            <View style={styles.heroIconWrap}>
-              <ShieldAlert color="#fecaca" size={22} strokeWidth={2.4} />
-            </View>
-            <View style={styles.heroCopy}>
-              <Text style={styles.heroTitle}>Risk takibi</Text>
-              <Text style={styles.heroSubtitle}>Rehberlikçi kararıyla takip edilen öğrenciler</Text>
-            </View>
-          </View>
-          <View style={styles.heroMetaRow}>
-            <View style={styles.heroMetaPill}>
-              <Text style={styles.heroMetaValue}>{trackings.length}</Text>
-              <Text style={styles.heroMetaLabel}>takipte</Text>
-            </View>
-            <View style={styles.heroMetaDivider} />
-            <View style={styles.heroMetaPill}>
-              <Text style={styles.heroMetaValue}>{new Set(trackings.map((item) => item.className)).size}</Text>
-              <Text style={styles.heroMetaLabel}>sınıf</Text>
-            </View>
-            <View style={styles.heroMetaDivider} />
-            <View style={styles.heroMetaPill}>
-              <Text style={styles.heroMetaValue}>{autoSignals.length}</Text>
-              <Text style={styles.heroMetaLabel}>otomatik uyarı</Text>
-            </View>
-          </View>
-        </View>
-      </View>
+        />
+      }
+      refreshing={refreshing}
+      subtitle={subtitle}
+      title={title}
+      onRefresh={onRefresh}
+    >
 
       {trackingsQ.isError ? <ErrorState message={trackingsQ.error.message} onRetry={onRefresh} /> : null}
 
@@ -240,18 +217,20 @@ export function GuidanceRiskTrackingsScreen() {
             />
           ) : (
             <>
-              {paginated.map((item) => (
-                <TrackingCard
-                  key={item.id}
-                  item={item}
-                  noteCount={noteCountByStudent.get(item.studentId) ?? 0}
-                  obsCount={obsCountByStudent.get(item.studentId) ?? 0}
-                  onOpenStudent={() => router.push(`/(app)/guidance/students/${item.studentId}`)}
-                  onRemove={() => removeMut.mutate(item.id)}
-                  removing={removeMut.isPending}
-                  signalCount={signalByStudent.get(item.studentId) ?? 0}
-                />
-              ))}
+              <TabletColumns>
+                {paginated.map((item) => (
+                  <TrackingCard
+                    key={item.id}
+                    item={item}
+                    noteCount={noteCountByStudent.get(item.studentId) ?? 0}
+                    obsCount={obsCountByStudent.get(item.studentId) ?? 0}
+                    onOpenStudent={() => router.push(`/(app)/guidance/students/${item.studentId}`)}
+                    onRemove={() => removeMut.mutate(item.id)}
+                    removing={removeMut.isPending}
+                    signalCount={signalByStudent.get(item.studentId) ?? 0}
+                  />
+                ))}
+              </TabletColumns>
               {totalPages > 1 ? (
                 <View style={styles.pagination}>
                   <Pressable
@@ -277,7 +256,7 @@ export function GuidanceRiskTrackingsScreen() {
           )}
         </>
       ) : null}
-    </Screen>
+    </PageSheet>
   );
 }
 
@@ -355,33 +334,13 @@ function StatPill({
 }
 
 const styles = StyleSheet.create({
-  heroShell: { marginHorizontal: -4, marginBottom: 12 },
-  hero: { backgroundColor: "#7f1d1d", borderRadius: 22, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 16, gap: 14 },
-  heroTop: { flexDirection: "row", alignItems: "center", gap: 14 },
-  heroIconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.14)",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  heroCopy: { flex: 1, gap: 4 },
-  heroTitle: { color: "#fff", fontSize: 22, fontWeight: "600" },
-  heroSubtitle: { color: "rgba(255,255,255,0.78)", fontSize: 13, fontWeight: "400", lineHeight: 18 },
-  heroMetaRow: { flexDirection: "row", alignItems: "center" },
-  heroMetaPill: { flex: 1, alignItems: "center", gap: 2 },
-  heroMetaValue: { color: "#fff", fontSize: 20, fontWeight: "600" },
-  heroMetaLabel: { color: "rgba(255,255,255,0.72)", fontSize: 11, fontWeight: "500" },
-  heroMetaDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.18)" },
   filtersCard: {
     backgroundColor: colors.surface,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
     padding: 12,
-    gap: 10,
-    marginBottom: 12
+    gap: 10
   },
   searchFilterRow: { flexDirection: "row", gap: 8 },
   searchWrap: {
@@ -423,7 +382,7 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: themed("#fef2f2", "rgba(239, 68, 68, 0.14)"), borderColor: "#b91c1c" },
   chipText: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
   chipTextActive: { color: themed("#991b1b", "#fca5a5") },
-  listHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
+  listHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   listTitle: { fontSize: 14, fontWeight: "600", color: colors.text },
   listCount: { fontSize: 12, fontWeight: "500", color: colors.textMuted },
   card: {
@@ -432,7 +391,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)"),
     padding: 12,
-    marginBottom: 8,
     gap: 10
   },
   cardHead: { flexDirection: "row", gap: 10 },
@@ -475,7 +433,7 @@ const styles = StyleSheet.create({
     paddingVertical: 7
   },
   removeBtnText: { fontSize: 12, fontWeight: "600", color: themed("#b91c1c", "#fca5a5") },
-  pagination: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, marginTop: 8 },
+  pagination: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12 },
   pageBtn: {
     width: 36,
     height: 36,

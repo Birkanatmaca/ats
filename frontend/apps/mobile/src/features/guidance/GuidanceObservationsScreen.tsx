@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import {
-  BookOpen,
   ChevronLeft,
   ChevronRight,
   Search,
@@ -19,8 +18,9 @@ import { colors } from "@/shared/theme/colors";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
-import { platformShadow } from "@/shared/ui/platformShadow";
+import { PageSheet } from "@/shared/ui/PageSheet";
+import { SheetStats } from "@/shared/ui/SheetStats";
+import { TabletColumns } from "@/shared/ui/TabletColumns";
 import { categoryLabel, formatDate, observationCategories, sensitivityLabel } from "@/shared/utils/labels";
 import { themed } from "@/shared/theme/dynamic";
 
@@ -103,57 +103,33 @@ export function GuidanceObservationsScreen() {
     return filtered.slice(start, start + PAGE_SIZE);
   }, [filtered, page]);
 
+  const title = "Öğretmen gözlemleri";
+  const subtitle = "Kategori, sınıf ve hassasiyet filtreleri";
+
   if (obsQ.isLoading) {
     return (
-      <Screen>
+      <PageSheet subtitle={subtitle} title={title}>
         <LoadingBlock />
-      </Screen>
+      </PageSheet>
     );
   }
 
   return (
-    <Screen refreshing={obsQ.isRefetching} topInsetExtra={6} onRefresh={() => void obsQ.refetch()}>
-      <View style={styles.heroShell}>
-        <View
-          style={[
-            styles.hero,
-            platformShadow("0 14px 32px rgba(2,132,199,0.22)", {
-              shadowColor: "#0284c7",
-              shadowOffset: { width: 0, height: 10 },
-              shadowOpacity: 0.18,
-              shadowRadius: 18,
-              elevation: 8
-            })
+    <PageSheet
+      header={
+        <SheetStats
+          items={[
+            { label: "kayıt", value: stats.total },
+            { label: "son 7 gün", value: stats.recent },
+            { label: "risk kategorisi", value: stats.riskCount, alert: stats.riskCount > 0 }
           ]}
-        >
-          <View style={styles.heroTop}>
-            <View style={styles.heroIconWrap}>
-              <BookOpen color="#bae6fd" size={22} strokeWidth={2.4} />
-            </View>
-            <View style={styles.heroCopy}>
-              <Text style={styles.heroTitle}>Öğretmen gözlemleri</Text>
-              <Text style={styles.heroSubtitle}>Kategori, sınıf ve hassasiyet filtreleri</Text>
-            </View>
-          </View>
-          <View style={styles.heroMetaRow}>
-            <View style={styles.heroMetaPill}>
-              <Text style={styles.heroMetaValue}>{stats.total}</Text>
-              <Text style={styles.heroMetaLabel}>kayıt</Text>
-            </View>
-            <View style={styles.heroMetaDivider} />
-            <View style={styles.heroMetaPill}>
-              <Text style={styles.heroMetaValue}>{stats.recent}</Text>
-              <Text style={styles.heroMetaLabel}>son 7 gün</Text>
-            </View>
-            <View style={styles.heroMetaDivider} />
-            <View style={styles.heroMetaPill}>
-              <Text style={[styles.heroMetaValue, stats.riskCount > 0 && styles.heroMetaWarn]}>{stats.riskCount}</Text>
-              <Text style={styles.heroMetaLabel}>risk kategorisi</Text>
-            </View>
-          </View>
-        </View>
-      </View>
-
+        />
+      }
+      refreshing={obsQ.isRefetching}
+      subtitle={subtitle}
+      title={title}
+      onRefresh={() => void obsQ.refetch()}
+    >
       {obsQ.isError ? <ErrorState message={obsQ.error.message} onRetry={() => void obsQ.refetch()} /> : null}
 
       {!obsQ.isError ? (
@@ -248,13 +224,15 @@ export function GuidanceObservationsScreen() {
             />
           ) : (
             <>
-              {paginated.map((item) => (
-                <ObservationCard
-                  key={item.id}
-                  item={item}
-                  onOpenStudent={() => router.push(`/(app)/guidance/students/${item.studentId}`)}
-                />
-              ))}
+              <TabletColumns>
+                {paginated.map((item) => (
+                  <ObservationCard
+                    key={item.id}
+                    item={item}
+                    onOpenStudent={() => router.push(`/(app)/guidance/students/${item.studentId}`)}
+                  />
+                ))}
+              </TabletColumns>
               {totalPages > 1 ? (
                 <View style={styles.pagination}>
                   <Pressable
@@ -280,7 +258,7 @@ export function GuidanceObservationsScreen() {
           )}
         </>
       ) : null}
-    </Screen>
+    </PageSheet>
   );
 }
 
@@ -336,34 +314,13 @@ function ObservationCard({ item, onOpenStudent }: { item: Observation; onOpenStu
 }
 
 const styles = StyleSheet.create({
-  heroShell: { marginHorizontal: -4, marginBottom: 12 },
-  hero: { backgroundColor: "#0284c7", borderRadius: 22, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 16, gap: 14 },
-  heroTop: { flexDirection: "row", alignItems: "center", gap: 14 },
-  heroIconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.14)",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  heroCopy: { flex: 1, gap: 4 },
-  heroTitle: { color: "#fff", fontSize: 22, fontWeight: "600", letterSpacing: -0.4 },
-  heroSubtitle: { color: "rgba(255,255,255,0.78)", fontSize: 13, fontWeight: "400" },
-  heroMetaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  heroMetaPill: { flex: 1, alignItems: "center", gap: 2 },
-  heroMetaValue: { color: "#fff", fontSize: 20, fontWeight: "600" },
-  heroMetaWarn: { color: "#fecaca" },
-  heroMetaLabel: { color: "rgba(255,255,255,0.72)", fontSize: 11, fontWeight: "500" },
-  heroMetaDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.18)" },
   filtersCard: {
     backgroundColor: colors.surface,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
     padding: 12,
-    gap: 10,
-    marginBottom: 12
+    gap: 10
   },
   searchFilterRow: { flexDirection: "row", gap: 8 },
   searchWrap: {
@@ -420,7 +377,7 @@ const styles = StyleSheet.create({
   chipTextActive: { color: themed("#0369a1", "#7dd3fc") },
   clearFiltersBtn: { alignSelf: "flex-start", paddingVertical: 4 },
   clearFiltersText: { fontSize: 12, fontWeight: "600", color: themed("#0284c7", "#38bdf8") },
-  listHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
+  listHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   listTitle: { fontSize: 14, fontWeight: "600", color: colors.text },
   listCount: { fontSize: 12, fontWeight: "500", color: colors.textMuted },
   card: {
@@ -428,8 +385,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 12,
-    marginBottom: 8
+    padding: 12
   },
   cardRisk: { backgroundColor: "#fffafa", borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)") },
   cardHead: { flexDirection: "row", gap: 10 },
@@ -472,7 +428,7 @@ const styles = StyleSheet.create({
     borderColor: themed("#fed7aa", "rgba(245, 158, 11, 0.4)")
   },
   sensitiveBadgeText: { fontSize: 10, fontWeight: "600", color: themed("#c2410c", "#fdba74") },
-  pagination: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, marginTop: 8 },
+  pagination: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12 },
   pageBtn: {
     width: 36,
     height: 36,

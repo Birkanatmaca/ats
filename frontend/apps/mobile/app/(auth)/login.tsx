@@ -1,4 +1,4 @@
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
@@ -7,7 +7,6 @@ import {
   Image,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -41,11 +40,15 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function submit() {
+  /**
+   * Klavyedeki "Git" ile gönderimde son yazılan karakterler state'e henüz geçmemiş olabilir
+   * (yavaş telefonda ekranda tam şifre görünürken eksik şifre gidiyordu); alanın kendi metni kullanılır.
+   */
+  async function submit(passwordFromField?: string) {
     setLoading(true);
     setError(null);
     try {
-      const session = await api.login({ email: email.trim(), password });
+      const session = await api.login({ email: email.trim(), password: passwordFromField ?? password });
       await signIn(session);
       if (session.principal.mustChangePassword) {
         router.replace("/(auth)/first-login");
@@ -75,11 +78,12 @@ export default function LoginScreen() {
         <View style={styles.bubbleSmall} />
       </LinearGradient>
 
-      <KeyboardAvoidingView
-        behavior="padding"
+      <View
         style={[styles.root, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }]}
       >
-        <ScrollView
+        {/* Odaklı alan ve altındaki "Giriş yap" butonu klavyenin üstünde kalır (yatay tablette de). */}
+        <KeyboardAwareScrollView
+          bottomOffset={110}
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -143,7 +147,7 @@ export default function LoginScreen() {
               <TextInput
                 ref={passwordRef}
                 autoComplete="password"
-                onSubmitEditing={() => void submit()}
+                onSubmitEditing={(event) => void submit(event.nativeEvent.text)}
                 returnKeyType="go"
                 onBlur={() => setFocused(null)}
                 onChangeText={setPassword}
@@ -169,8 +173,8 @@ export default function LoginScreen() {
               <Text style={styles.forgotText}>Şifremi unuttum</Text>
             </Pressable>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
+      </View>
     </View>
   );
 }

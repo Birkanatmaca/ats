@@ -97,7 +97,7 @@ export function GuidanceStudentOgtaAiStrip(props: Props) {
 }
 
 const styles = StyleSheet.create({
-  shell: { borderRadius: 20, marginBottom: 14 },
+  shell: { borderRadius: 20 },
   shellPressed: { opacity: 0.96, transform: [{ scale: 0.996 }] },
   card: {
     borderRadius: 20,

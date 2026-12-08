@@ -1,16 +1,13 @@
-import { useResponsiveLayout } from "@/shared/ui/useResponsiveLayout";
-import { AlertTriangle, BookOpen, FileText, FolderOpen, Users, type LucideIcon } from "lucide-react-native";
+import { AlertTriangle, BookOpen, FileText, HeartHandshake, type LucideIcon } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
-import { colors } from "@/shared/theme/colors";
+import { colors, radius } from "@/shared/theme/colors";
 
+/** Ana sayfanın turuncu alanındaki özetin (öğrenci, risk takibi, açık vaka) yanında beyaz alanda duran ayrıntı sayıları. */
 export type GuidanceOverviewStatsData = {
-  studentCount: number;
   observationCount: number;
   noteCount: number;
-  riskTrackingCount: number;
   openPlanCount: number;
-  openCaseCount?: number;
-  criticalCaseCount?: number;
+  criticalCaseCount: number;
 };
 
 type KpiConfig = {
@@ -26,13 +23,6 @@ type KpiConfig = {
 function buildKpis(data: GuidanceOverviewStatsData): KpiConfig[] {
   return [
     {
-      key: "students",
-      label: "Öğrenci",
-      value: String(data.studentCount),
-      icon: Users,
-      accent: colors.accent
-    },
-    {
       key: "observations",
       label: "Gözlem",
       value: String(data.observationCount),
@@ -47,31 +37,29 @@ function buildKpis(data: GuidanceOverviewStatsData): KpiConfig[] {
       accent: "#1d4ed8"
     },
     {
-      key: "risk",
-      label: "Risk takibi",
-      value: String(data.riskTrackingCount),
-      icon: AlertTriangle,
-      accent: data.riskTrackingCount > 0 ? colors.danger : "#5b6480",
-      valueColor: data.riskTrackingCount > 0 ? colors.danger : colors.text,
-      hint: data.openPlanCount > 0 ? `${data.openPlanCount} açık plan` : "Plan yok"
+      key: "plans",
+      label: "Takip planı",
+      value: String(data.openPlanCount),
+      icon: HeartHandshake,
+      accent: "#0d9488",
+      hint: data.openPlanCount > 0 ? "Açık plan" : "Plan yok"
     },
     {
-      key: "cases",
-      label: "Vaka",
-      value: String(data.openCaseCount ?? 0),
-      icon: FolderOpen,
-      accent: "#1d4ed8",
-      hint: (data.criticalCaseCount ?? 0) > 0 ? `${data.criticalCaseCount} kritik` : "Aktif vaka"
+      key: "critical",
+      label: "Kritik vaka",
+      value: String(data.criticalCaseCount),
+      icon: AlertTriangle,
+      accent: data.criticalCaseCount > 0 ? colors.danger : colors.textMuted,
+      valueColor: data.criticalCaseCount > 0 ? colors.danger : colors.text
     }
   ];
 }
 
 function KpiCard({ item }: { item: KpiConfig }) {
-  const { isTablet } = useResponsiveLayout();
   const Icon = item.icon;
 
   return (
-    <View style={[styles.card, isTablet && styles.cardTablet]}>
+    <View style={styles.card}>
       <View style={styles.top}>
         <Icon color={item.accent} size={16} strokeWidth={2} />
         <Text numberOfLines={1} style={styles.label}>
@@ -100,12 +88,11 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8
   },
-  cardTablet: { width: "23%" },
   card: {
-    width: "48.5%",
+    width: "48%",
     flexGrow: 1,
     backgroundColor: colors.surface,
-    borderRadius: 14,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     paddingHorizontal: 12,

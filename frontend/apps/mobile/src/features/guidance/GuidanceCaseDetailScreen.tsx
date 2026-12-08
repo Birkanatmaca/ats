@@ -10,11 +10,10 @@ import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import { useAuth } from "@/shared/auth/AuthContext";
 import { colors } from "@/shared/theme/colors";
-import { DetailBackBar } from "@/shared/ui/DetailBackBar";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
+import { PageSheet } from "@/shared/ui/PageSheet";
 import { formatDate } from "@/shared/utils/labels";
 import { themed } from "@/shared/theme/dynamic";
 
@@ -74,19 +73,18 @@ export function GuidanceCaseDetailScreen() {
 
   if (caseQ.isLoading) {
     return (
-      <Screen layout="stack">
+      <PageSheet layout="stack" title="Vaka dosyası">
         <LoadingBlock />
-      </Screen>
+      </PageSheet>
     );
   }
 
   const item = caseQ.data;
   if (caseQ.isError || !item) {
     return (
-      <Screen layout="stack">
-        <DetailBackBar label="Vaka dosyası" />
+      <PageSheet layout="stack" title="Vaka dosyası" onRefresh={onRefresh}>
         <ErrorState message={caseQ.error?.message ?? "Vaka bulunamadı."} onRetry={onRefresh} />
-      </Screen>
+      </PageSheet>
     );
   }
 
@@ -94,18 +92,26 @@ export function GuidanceCaseDetailScreen() {
   const isClosed = item.status === "closed";
 
   return (
-    <Screen layout="stack" refreshing={caseQ.isRefetching || timelineQ.isRefetching} onRefresh={onRefresh}>
-      <DetailBackBar label="Vaka dosyası" />
-
-      <View style={styles.hero}>
-        <View style={[styles.priorityBadge, { backgroundColor: tone.bg, borderColor: tone.border }]}>
-          <ShieldAlert color={tone.text} size={14} strokeWidth={2.2} />
-          <Text style={[styles.priorityText, { color: tone.text }]}>{casePriorityLabel(item.priority)}</Text>
-        </View>
-        <Text style={styles.title}>{item.title}</Text>
-        <Text style={styles.meta}>
-          {item.studentName} · {item.className} · {caseStatusLabel(item.status)}
-        </Text>
+    <>
+      <PageSheet
+        header={
+          <View style={styles.headerBadges}>
+            <View style={[styles.priorityBadge, { backgroundColor: tone.bg, borderColor: tone.border }]}>
+              <ShieldAlert color={tone.text} size={14} strokeWidth={2.2} />
+              <Text style={[styles.priorityText, { color: tone.text }]}>{casePriorityLabel(item.priority)}</Text>
+            </View>
+            <View style={styles.statusBadge}>
+              <Text style={styles.statusText}>{caseStatusLabel(item.status)}</Text>
+            </View>
+          </View>
+        }
+        layout="stack"
+        refreshing={caseQ.isRefetching || timelineQ.isRefetching}
+        subtitle={`${item.studentName} · ${item.className}`}
+        title={item.title}
+        onRefresh={onRefresh}
+      >
+      <View style={styles.summaryCard}>
         <Text style={styles.summary}>{item.masked ? "[Gizli özet — rehberlik görüşmesi gerekir]" : item.summary}</Text>
         <Text style={styles.owner}>Sorumlu: {item.ownerName}</Text>
       </View>
@@ -155,6 +161,7 @@ export function GuidanceCaseDetailScreen() {
           </View>
         ))
       )}
+      </PageSheet>
 
       <GuidanceCaseEventSheet
         error={eventError}
@@ -166,16 +173,26 @@ export function GuidanceCaseDetailScreen() {
         onSubmit={(payload) => createEventMut.mutate(payload)}
         open={eventOpen}
       />
-    </Screen>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: {
-    backgroundColor: themed("#e7efff", "#1c2a4a"),
-    borderRadius: 16,
+  headerBadges: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
+  statusBadge: {
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    backgroundColor: "rgba(255,255,255,0.18)",
     borderWidth: 1,
-    borderColor: themed("#bfd3ff", "#1e40af"),
+    borderColor: "rgba(255,255,255,0.3)"
+  },
+  statusText: { fontSize: 11, fontWeight: "600", color: "#ffffff" },
+  summaryCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
     padding: 14,
     gap: 8
   },
@@ -190,8 +207,6 @@ const styles = StyleSheet.create({
     paddingVertical: 4
   },
   priorityText: { fontSize: 11, fontWeight: "600" },
-  title: { fontSize: 20, fontWeight: "600", color: themed("#444791", "#bfd3ff") },
-  meta: { fontSize: 13, color: themed("#1e40af", "#9dbcff"), fontWeight: "500" },
   summary: { fontSize: 14, lineHeight: 20, color: colors.text },
   owner: { fontSize: 12, color: colors.textMuted, fontWeight: "500" },
   actions: { flexDirection: "row", gap: 8 },

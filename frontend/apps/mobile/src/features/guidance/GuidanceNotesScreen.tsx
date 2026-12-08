@@ -3,7 +3,6 @@ import { useRouter } from "expo-router";
 import {
   ChevronDown,
   ChevronUp,
-  NotebookPen,
   Pencil,
   Plus,
   Search,
@@ -23,8 +22,9 @@ import { colors } from "@/shared/theme/colors";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
-import { platformShadow } from "@/shared/ui/platformShadow";
+import { PageSheet } from "@/shared/ui/PageSheet";
+import { SheetStats } from "@/shared/ui/SheetStats";
+import { TabletColumns } from "@/shared/ui/TabletColumns";
 import { formatDate, sensitivityLabel } from "@/shared/utils/labels";
 import { themed } from "@/shared/theme/dynamic";
 
@@ -156,70 +156,48 @@ export function GuidanceNotesScreen() {
     setStudentFilter("");
   }
 
+  const title = "Rehberlik notları";
+  const subtitle = "Görüşme, takip ve gözlem kayıtları";
+
   if (notesQ.isLoading) {
     return (
-      <Screen>
+      <PageSheet subtitle={subtitle} title={title}>
         <LoadingBlock />
-      </Screen>
+      </PageSheet>
     );
   }
 
   return (
     <>
-      <Screen refreshing={notesQ.isRefetching} topInsetExtra={6} onRefresh={() => void notesQ.refetch()}>
-        <View style={styles.heroShell}>
-          <View
-            style={[
-              styles.hero,
-              platformShadow("0 14px 32px rgba(29, 78, 216,0.22)", {
-                shadowColor: "#1d4ed8",
-                shadowOffset: { width: 0, height: 10 },
-                shadowOpacity: 0.18,
-                shadowRadius: 18,
-                elevation: 8
-              })
+      <PageSheet
+        header={
+          <SheetStats
+            items={[
+              { label: "toplam", value: stats.total },
+              { label: "son 7 gün", value: stats.recent },
+              { label: "öğrenci", value: stats.students }
             ]}
+          />
+        }
+        refreshing={notesQ.isRefetching}
+        subtitle={subtitle}
+        title={title}
+        trailing={
+          <Pressable
+            accessibilityLabel="Yeni not ekle"
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={() => {
+              setCreateError(null);
+              setCreateOpen(true);
+            }}
+            style={({ pressed }) => [styles.barBtn, pressed && styles.barBtnPressed]}
           >
-            <View style={styles.heroTop}>
-              <View style={styles.heroIconWrap}>
-                <NotebookPen color="#fff" size={22} strokeWidth={2.2} />
-              </View>
-              <View style={styles.heroCopy}>
-                <Text style={styles.heroTitle}>Rehberlik notları</Text>
-                <Text style={styles.heroSubtitle}>Görüşme, takip ve gözlem kayıtları</Text>
-              </View>
-            </View>
-
-            <View style={styles.heroMetaRow}>
-              <View style={styles.heroMetaPill}>
-                <Text style={styles.heroMetaValue}>{stats.total}</Text>
-                <Text style={styles.heroMetaLabel}>toplam</Text>
-              </View>
-              <View style={styles.heroMetaDivider} />
-              <View style={styles.heroMetaPill}>
-                <Text style={styles.heroMetaValue}>{stats.recent}</Text>
-                <Text style={styles.heroMetaLabel}>son 7 gün</Text>
-              </View>
-              <View style={styles.heroMetaDivider} />
-              <View style={styles.heroMetaPill}>
-                <Text style={styles.heroMetaValue}>{stats.students}</Text>
-                <Text style={styles.heroMetaLabel}>öğrenci</Text>
-              </View>
-            </View>
-
-            <Pressable
-              onPress={() => {
-                setCreateError(null);
-                setCreateOpen(true);
-              }}
-              style={({ pressed }) => [styles.heroAddBtn, pressed && styles.heroAddBtnPressed]}
-            >
-              <Plus color="#fff" size={18} strokeWidth={2.4} />
-              <Text style={styles.heroAddBtnText}>Yeni not ekle</Text>
-            </Pressable>
-          </View>
-        </View>
-
+            <Plus color="#ffffff" size={22} strokeWidth={2.3} />
+          </Pressable>
+        }
+        onRefresh={() => void notesQ.refetch()}
+      >
         {notesQ.isError ? <ErrorState message={notesQ.error.message} onRetry={() => void notesQ.refetch()} /> : null}
 
         {!notesQ.isError ? (
@@ -314,21 +292,23 @@ export function GuidanceNotesScreen() {
                 title={notes.length === 0 ? "Not yok" : "Sonuç bulunamadı"}
               />
             ) : (
-              filtered.map((note) => (
-                <NoteCard
-                  key={note.id}
-                  expanded={expandedId === note.id}
-                  note={note}
-                  onDelete={() => confirmDelete(note)}
-                  onEdit={() => setEditNote(note)}
-                  onOpenStudent={() => router.push(`/(app)/guidance/students/${note.studentId}`)}
-                  onToggle={() => setExpandedId((current) => (current === note.id ? null : note.id))}
-                />
-              ))
+              <TabletColumns>
+                {filtered.map((note) => (
+                  <NoteCard
+                    key={note.id}
+                    expanded={expandedId === note.id}
+                    note={note}
+                    onDelete={() => confirmDelete(note)}
+                    onEdit={() => setEditNote(note)}
+                    onOpenStudent={() => router.push(`/(app)/guidance/students/${note.studentId}`)}
+                    onToggle={() => setExpandedId((current) => (current === note.id ? null : note.id))}
+                  />
+                ))}
+              </TabletColumns>
             )}
           </>
         ) : null}
-      </Screen>
+      </PageSheet>
 
       <GuidanceNoteCreateSheet
         error={createError}
@@ -442,60 +422,22 @@ function NoteCard({
 }
 
 const styles = StyleSheet.create({
-  heroShell: { marginHorizontal: -4, marginBottom: 12 },
-  hero: {
-    backgroundColor: "#1d4ed8",
-    borderRadius: 22,
-    paddingHorizontal: 18,
-    paddingTop: 18,
-    paddingBottom: 16,
-    gap: 14
-  },
-  heroTop: { flexDirection: "row", alignItems: "center", gap: 14 },
-  heroIconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.14)",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  heroCopy: { flex: 1, gap: 4 },
-  heroTitle: { color: "#fff", fontSize: 24, fontWeight: "600", letterSpacing: -0.4 },
-  heroSubtitle: { color: "rgba(255,255,255,0.78)", fontSize: 13, fontWeight: "400", lineHeight: 18 },
-  heroMetaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.12)",
-    borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 8
-  },
-  heroMetaPill: { flex: 1, alignItems: "center", gap: 2 },
-  heroMetaValue: { color: "#fff", fontSize: 20, fontWeight: "600" },
-  heroMetaLabel: { color: "rgba(255,255,255,0.72)", fontSize: 10, fontWeight: "500" },
-  heroMetaDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.18)" },
-  heroAddBtn: {
-    flexDirection: "row",
+  barBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
-    backgroundColor: "rgba(255,255,255,0.16)",
-    borderRadius: 14,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.22)"
+    backgroundColor: "rgba(255,255,255,0.18)"
   },
-  heroAddBtnPressed: { opacity: 0.9 },
-  heroAddBtnText: { color: "#fff", fontSize: 14, fontWeight: "600" },
+  barBtnPressed: { opacity: 0.8 },
   filtersCard: {
     backgroundColor: colors.surface,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
     padding: 12,
-    gap: 10,
-    marginBottom: 12
+    gap: 10
   },
   searchFilterRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   searchWrap: {
@@ -561,15 +503,13 @@ const styles = StyleSheet.create({
   listHead: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 10
+    justifyContent: "space-between"
   },
   listTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
   listCount: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
   noteCard: {
     borderRadius: 16,
     borderWidth: 1,
-    marginBottom: 8,
     overflow: "hidden"
   },
   noteHead: { flexDirection: "row", alignItems: "flex-start", gap: 12, padding: 14 },

@@ -55,6 +55,53 @@ Mobilde bulunan ve düzeltilen sorunlar:
 
 iOS bu makinede test edilemedi (Windows). Arayüz kodu ortak olduğu için Android sonuçları büyük ölçüde geçerli. Yine de yayından önce bir iPhone'da kısa bir deneme yapılmalı.
 
+## Çoklu cihaz, tablet ve tasarım uyumu testi
+
+Uygulama **release (yayın) derlemesi** olarak, yani müşterinin yükleyeceği APK'ya yakın biçimde, üç farklı ekranda test edildi. Bu derlemede geliştirme araçları yok ve kod küçültülmüş.
+
+| Cihaz | Ekran |
+| --- | --- |
+| Telefon | 1080×2400, 420 dpi |
+| Küçük telefon | 360×640 dp |
+| Pixel Tablet | 1280×800 dp, yatay ve dikey |
+
+Yedi rolün ekranları her cihazda açılıp karşılaştırıldı.
+
+Tasarım ölçütü veli ve öğretmen ekranlarının ortak düzenidir:
+- **Ana sayfalar** `HomeSheet` (turuncu karşılama) düzenini kullanır.
+- **İç sayfalar** `PageSheet` düzenini kullanır: mavi başlık, `SheetStats` özet şeridi, yuvarlak köşeli panel.
+- **Tablet:** Yan menü açılır, kartlar 2–3 sütuna geçer.
+
+Bu ölçütün dışında kalan ekranlar aynı düzene taşındı:
+- **Rehberlik (tüm ekranlar):** Her sayfada farklı renkte yüzen başlık kartları, gri zemin ve tablette tek sütun vardı. Ana sayfa artık öğretmenle aynı karşılama düzeninde; Öğrenciler, Notlar, Gözlemler, Takip planları, Risk takibi, öğrenci ve vaka detayları ortak düzende. Tablette kartlar iki sütuna geçiyor.
+- **Şoför ekranı:** Başlıkta rota, plaka ve şoför; altında durak, öğrenci ve paylaşım durumu. Harita ve durak listesi beyaz kartlarda. Başlat/durdur butonu her zaman erişilebilir şekilde altta sabit, paylaşım açıkken kırmızı.
+
+Bulunan ve düzeltilen diğer sorunlar:
+- **Yatay tablet girişi:** Klavye açılınca "Giriş yap" butonu klavyenin altında kalıyordu; artık odaklı alanla birlikte görünür kalıyor.
+- **Tablet yan menüsü:** Menü sığmadığında alt maddeler kesik görünüyordu; artık kaydırma çubuğu görünüyor.
+- **Veli ana ekranı:** Geç kalmayı da "devamsızlık" olarak sayıyordu; artık yalnızca gelmeyen sayılıyor.
+- **Çift devamsızlık bildirimi:** Öğretmen yoklamayı kapatınca veliye aynı bildirim iki kez gidiyordu; birinin metninde ham oturum kimliği de görünüyordu. Bildirim artık tek yerden üretiliyor. Müdürün girdiği yoklama da artık telefona bildirim gönderiyor (önceden göndermiyordu).
+- **İnternet kesintisi:** Hiçbir rolde çevrimdışı olunduğu belli olmuyordu. Artık alt menünün üstünde "İnternet yok · son yüklenen bilgiler" uyarısı çıkıyor. Bağlantı geri gelince veya uygulama yeniden ön plana alınınca veriler kendiliğinden tazeleniyor (React Query bağlantı ve uygulama durumuna bağlandı).
+- **Klavyeyle giriş:** Klavyedeki "Git" ile girişte, telefon yavaşsa son yazılan karakterler gönderilmeyebiliyordu; artık alanın kendi metni gönderiliyor.
+
+Gerçek kullanım senaryoları (hepsi sorunsuz):
+
+| Senaryo | Sonuç |
+| --- | --- |
+| Canlı yoklama: öğretmen ders saatinde tabletten yoklama alır | Veli anında devamsızlık bildirimi aldı; öğrencinin telefonunda kayıt göründü |
+| Uygulama zorla kapatılıp açılır | Oturum korundu |
+| Android geri tuşu | Detay paneli → ana sekme → uygulamadan çıkış sırası doğru |
+| Oturum başka cihazdan kapatılır ("tüm cihazlardan çıkış") | Uygulama çökmeden giriş ekranına döndü |
+| Uçak modu | Veriler önbellekten gösterildi, uyarı çıktı; bağlantı gelince uyarı kayboldu |
+| Koyu tema ve 1,3× yazı boyutu | Taşma veya okunmayan alan yok |
+| 360 dp küçük ekran | Tüm rollerin ana ekranları sığıyor |
+
+Test sırasında arada bir görülen "E-posta veya şifre hatalı" sorunu incelendi. Sunucu, emülatöre otomatik tuş gönderildiğinde ilk karakterin yük altında kaybolduğunu gösterdi. Gerçek kullanıcıyı etkileyen bir uygulama hatası değildir.
+
+Öneriler (yapılmadı):
+- Oturum başka cihazdan kapatıldığında girişte "Oturumunuz sonlandırıldı" gibi bir açıklama gösterilmeli.
+- Rehberlik ana sayfasında profil fotoğrafı yerine baş harfler görünüyor; ortak `HomeSheet` bileşenine fotoğraf desteği eklenebilir.
+
 ## Kritik hatalar (düzeltildi)
 
 1. **Öğrenci düzenleme ve sınıf değiştirme 500 veriyordu.** Web panelinden herhangi bir öğrenciyi kaydetmek başarısızdı (SQL parametre hatası).

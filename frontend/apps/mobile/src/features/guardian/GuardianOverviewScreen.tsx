@@ -94,7 +94,8 @@ export function GuardianOverviewScreen() {
   const todo = itemsForSegment(homeworkQ.data ?? [], "todo");
   const overdue = todo.filter((item) => item.status === "overdue").length;
   const records = [...(attendanceQ.data?.records ?? [])].sort((a, b) => b.date.localeCompare(a.date));
-  const absences = records.filter((r) => r.status === "absent" || r.status === "late").length;
+  // Geç kalma devamsızlık sayılmaz; Devamsızlık sayfası ikisini ayrı gösterir.
+  const absences = records.filter((r) => r.status === "absent").length;
   const announcements = (announcementsQ.data ?? []).slice(0, 3);
 
   const half = isTablet ? { width: columnWidth } : ({ width: "100%" } as const);

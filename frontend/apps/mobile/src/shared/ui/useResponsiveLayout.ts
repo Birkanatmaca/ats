@@ -6,17 +6,15 @@ export const CONTENT_MAX_WIDTH = 1120;
 const TABLET_MIN_SHORT_SIDE = 600;
 const PHONE_GUTTER = 16;
 const TABLET_GUTTER = 24;
-/** Yan menü: geniş ekranda tam, dar (dikey) tablette ikon şeridi. */
-export const SIDEBAR_WIDTH = 252;
-export const SIDEBAR_RAIL_WIDTH = 88;
-const SIDEBAR_FULL_MIN_WIDTH = 1000;
+/** Tablet yan menüsü: her yönde aynı, yalnızca ikonlu şerit. */
+export const SIDEBAR_RAIL_WIDTH = 84;
 
 /** Tablet kabuğu ölçüleri: yan menü var mı, ne kadar yer kaplıyor. */
 export function useTabletShell() {
   const { width, height } = useWindowDimensions();
   const isTablet = Math.min(width, height) >= TABLET_MIN_SHORT_SIDE;
-  const compactSidebar = width < SIDEBAR_FULL_MIN_WIDTH;
-  const sidebarWidth = isTablet ? (compactSidebar ? SIDEBAR_RAIL_WIDTH : SIDEBAR_WIDTH) : 0;
+  const compactSidebar = true;
+  const sidebarWidth = isTablet ? SIDEBAR_RAIL_WIDTH : 0;
   return { isTablet, compactSidebar, sidebarWidth, width, height, isLandscape: width > height };
 }
 

@@ -4,7 +4,6 @@ import {
   CalendarClock,
   ChevronLeft,
   ChevronRight,
-  HeartHandshake,
   Plus,
   Search,
   SlidersHorizontal,
@@ -23,8 +22,9 @@ import { colors } from "@/shared/theme/colors";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
-import { platformShadow } from "@/shared/ui/platformShadow";
+import { PageSheet } from "@/shared/ui/PageSheet";
+import { SheetStats } from "@/shared/ui/SheetStats";
+import { TabletColumns } from "@/shared/ui/TabletColumns";
 import { formatDate } from "@/shared/utils/labels";
 import { themed } from "@/shared/theme/dynamic";
 
@@ -125,61 +125,45 @@ export function GuidancePlansScreen() {
     ]);
   }
 
+  const title = "Takip planları";
+  const subtitle = "Destek planları ve durum güncelleme";
+
   if (plansQ.isLoading) {
     return (
-      <Screen>
+      <PageSheet subtitle={subtitle} title={title}>
         <LoadingBlock />
-      </Screen>
+      </PageSheet>
     );
   }
 
   return (
     <>
-      <Screen refreshing={plansQ.isRefetching} topInsetExtra={6} onRefresh={() => void plansQ.refetch()}>
-        <View style={styles.heroShell}>
-          <View
-            style={[
-              styles.hero,
-              platformShadow("0 14px 32px rgba(2,132,199,0.22)", {
-                shadowColor: "#0284c7",
-                shadowOffset: { width: 0, height: 10 },
-                shadowOpacity: 0.18,
-                shadowRadius: 18,
-                elevation: 8
-              })
+      <PageSheet
+        header={
+          <SheetStats
+            items={[
+              { label: "toplam", value: stats.total },
+              { label: "açık", value: stats.open, alert: stats.open > 0 },
+              { label: "izleniyor", value: stats.monitoring }
             ]}
+          />
+        }
+        refreshing={plansQ.isRefetching}
+        subtitle={subtitle}
+        title={title}
+        trailing={
+          <Pressable
+            accessibilityLabel="Yeni takip planı"
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={() => setCreateOpen(true)}
+            style={({ pressed }) => [styles.barBtn, pressed && styles.barBtnPressed]}
           >
-            <View style={styles.heroTop}>
-              <View style={styles.heroIconWrap}>
-                <HeartHandshake color="#bae6fd" size={22} strokeWidth={2.4} />
-              </View>
-              <View style={styles.heroCopy}>
-                <Text style={styles.heroTitle}>Takip planları</Text>
-                <Text style={styles.heroSubtitle}>Destek planları ve durum güncelleme</Text>
-              </View>
-              <Pressable onPress={() => setCreateOpen(true)} style={styles.addBtn}>
-                <Plus color="#fff" size={18} strokeWidth={2.4} />
-              </Pressable>
-            </View>
-            <View style={styles.heroMetaRow}>
-              <View style={styles.heroMetaPill}>
-                <Text style={styles.heroMetaValue}>{stats.total}</Text>
-                <Text style={styles.heroMetaLabel}>toplam</Text>
-              </View>
-              <View style={styles.heroMetaDivider} />
-              <View style={styles.heroMetaPill}>
-                <Text style={styles.heroMetaValue}>{stats.open}</Text>
-                <Text style={styles.heroMetaLabel}>açık</Text>
-              </View>
-              <View style={styles.heroMetaDivider} />
-              <View style={styles.heroMetaPill}>
-                <Text style={styles.heroMetaValue}>{stats.monitoring}</Text>
-                <Text style={styles.heroMetaLabel}>izleniyor</Text>
-              </View>
-            </View>
-          </View>
-        </View>
-
+            <Plus color="#ffffff" size={22} strokeWidth={2.3} />
+          </Pressable>
+        }
+        onRefresh={() => void plansQ.refetch()}
+      >
         {plansQ.isError ? <ErrorState message={plansQ.error.message} onRetry={() => void plansQ.refetch()} /> : null}
 
         {!plansQ.isError ? (
@@ -252,16 +236,18 @@ export function GuidancePlansScreen() {
               />
             ) : (
               <>
-                {paginated.map((plan) => (
-                  <PlanCard
-                    key={plan.id}
-                    plan={plan}
-                    onDelete={() => confirmDelete(plan)}
-                    onOpenStudent={() => router.push(`/(app)/guidance/students/${plan.studentId}`)}
-                    onStatusChange={(status) => updateMut.mutate({ planId: plan.id, status })}
-                    updating={updateMut.isPending}
-                  />
-                ))}
+                <TabletColumns>
+                  {paginated.map((plan) => (
+                    <PlanCard
+                      key={plan.id}
+                      plan={plan}
+                      onDelete={() => confirmDelete(plan)}
+                      onOpenStudent={() => router.push(`/(app)/guidance/students/${plan.studentId}`)}
+                      onStatusChange={(status) => updateMut.mutate({ planId: plan.id, status })}
+                      updating={updateMut.isPending}
+                    />
+                  ))}
+                </TabletColumns>
                 {totalPages > 1 ? (
                   <View style={styles.pagination}>
                     <Pressable
@@ -287,7 +273,7 @@ export function GuidancePlansScreen() {
             )}
           </>
         ) : null}
-      </Screen>
+      </PageSheet>
 
       <GuidancePlanCreateSheet
         error={createError}
@@ -376,41 +362,22 @@ function PlanCard({
 }
 
 const styles = StyleSheet.create({
-  heroShell: { marginHorizontal: -4, marginBottom: 12 },
-  hero: { backgroundColor: "#0284c7", borderRadius: 22, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 16, gap: 14 },
-  heroTop: { flexDirection: "row", alignItems: "center", gap: 14 },
-  heroIconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.14)",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  heroCopy: { flex: 1, gap: 4 },
-  heroTitle: { color: "#fff", fontSize: 22, fontWeight: "600" },
-  heroSubtitle: { color: "rgba(255,255,255,0.78)", fontSize: 13, fontWeight: "400" },
-  addBtn: {
+  barBtn: {
     width: 40,
     height: 40,
-    borderRadius: 14,
-    backgroundColor: "rgba(255,255,255,0.18)",
+    borderRadius: 20,
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.18)"
   },
-  heroMetaRow: { flexDirection: "row", alignItems: "center" },
-  heroMetaPill: { flex: 1, alignItems: "center", gap: 2 },
-  heroMetaValue: { color: "#fff", fontSize: 20, fontWeight: "600" },
-  heroMetaLabel: { color: "rgba(255,255,255,0.72)", fontSize: 11, fontWeight: "500" },
-  heroMetaDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.18)" },
+  barBtnPressed: { opacity: 0.8 },
   filtersCard: {
     backgroundColor: colors.surface,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
     padding: 12,
-    gap: 10,
-    marginBottom: 12
+    gap: 10
   },
   searchFilterRow: { flexDirection: "row", gap: 8 },
   searchWrap: {
@@ -452,10 +419,10 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: themed("#f0f9ff", "rgba(14, 165, 233, 0.14)"), borderColor: "#0284c7" },
   chipText: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
   chipTextActive: { color: themed("#0369a1", "#7dd3fc") },
-  listHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
+  listHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   listTitle: { fontSize: 14, fontWeight: "600", color: colors.text },
   listCount: { fontSize: 12, fontWeight: "500", color: colors.textMuted },
-  planCard: { borderRadius: 14, borderWidth: 1, padding: 12, marginBottom: 8, gap: 10 },
+  planCard: { borderRadius: 14, borderWidth: 1, padding: 12, gap: 10 },
   planHead: { flexDirection: "row", gap: 8 },
   planMain: { flex: 1, gap: 4 },
   planTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
@@ -477,7 +444,7 @@ const styles = StyleSheet.create({
   statusChipActive: { backgroundColor: "#0369a1", borderColor: "#0369a1" },
   statusChipText: { fontSize: 11, fontWeight: "600", color: colors.textMuted },
   statusChipTextActive: { color: "#fff" },
-  pagination: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, marginTop: 8 },
+  pagination: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12 },
   pageBtn: {
     width: 36,
     height: 36,

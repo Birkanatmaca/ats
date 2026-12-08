@@ -28,12 +28,12 @@ import { api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/queryKeys";
 import type { GuidanceNote, Observation } from "@/shared/api/types";
 import { colors } from "@/shared/theme/colors";
-import { DetailBackBar } from "@/shared/ui/DetailBackBar";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
-import { platformShadow } from "@/shared/ui/platformShadow";
+import { PageSheet } from "@/shared/ui/PageSheet";
+import { SheetStats } from "@/shared/ui/SheetStats";
+import { TabletColumns } from "@/shared/ui/TabletColumns";
 import { categoryLabel, formatDate } from "@/shared/utils/labels";
 import { themed } from "@/shared/theme/dynamic";
 
@@ -54,13 +54,6 @@ type UnifiedNote = {
   createdAt: string;
   meta: string;
 };
-
-function studentInitials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
 
 function guidanceNoteTypeLabel(value: string) {
   return NOTE_TYPES.find((item) => item.value === value)?.label ?? value;
@@ -197,104 +190,61 @@ export function GuidanceStudentScreen() {
 
   if (studentsQ.isLoading || notesQ.isLoading) {
     return (
-      <Screen layout="stack">
-        <DetailBackBar label="Öğrenciler" />
+      <PageSheet layout="stack" title="Öğrenci">
         <LoadingBlock />
-      </Screen>
+      </PageSheet>
     );
   }
 
   if (!student) {
     return (
-      <Screen layout="stack">
-        <DetailBackBar label="Öğrenciler" />
+      <PageSheet layout="stack" title="Öğrenci" onRefresh={onRefresh}>
+        {studentsQ.isError ? <ErrorState message={studentsQ.error.message} onRetry={onRefresh} /> : null}
         <EmptyState message="Öğrenci kaydı bulunamadı veya erişim yetkiniz yok." title="Öğrenci bulunamadı" />
-      </Screen>
+      </PageSheet>
     );
   }
 
   const supportStatus = support?.status ?? "untracked";
 
   return (
-    <Screen layout="stack" refreshing={refreshing} onRefresh={onRefresh}>
-      <DetailBackBar label="Öğrenciler" />
-
-      <View style={styles.heroShell}>
-        <View
-          style={[
-            styles.hero,
-            platformShadow("0 14px 32px rgba(29, 78, 216,0.22)", {
-              shadowColor: "#1d4ed8",
-              shadowOffset: { width: 0, height: 10 },
-              shadowOpacity: 0.18,
-              shadowRadius: 18,
-              elevation: 8
-            })
-          ]}
-        >
-          <View style={styles.heroTop}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{studentInitials(student.fullName)}</Text>
-            </View>
-            <View style={styles.heroCopy}>
-              <Text style={styles.heroTitle}>{student.fullName}</Text>
-              <Text style={styles.heroSubtitle}>
-                {student.className} · No {student.schoolNumber}
-              </Text>
-              <Text style={styles.heroMeta}>{supportStatusLabel(supportStatus)}</Text>
-            </View>
-          </View>
-
-          <View style={styles.heroMetaRow}>
-            <View style={styles.heroMetaPill}>
-              <Text style={styles.heroMetaValue}>{stats.total}</Text>
-              <Text style={styles.heroMetaLabel}>toplam not</Text>
-            </View>
-            <View style={styles.heroMetaDivider} />
-            <View style={styles.heroMetaPill}>
-              <Text style={styles.heroMetaValue}>{stats.guidance}</Text>
-              <Text style={styles.heroMetaLabel}>rehberlik</Text>
-            </View>
-            <View style={styles.heroMetaDivider} />
-            <View style={styles.heroMetaPill}>
-              <Text style={styles.heroMetaValue}>{stats.teacher}</Text>
-              <Text style={styles.heroMetaLabel}>öğretmen</Text>
-            </View>
-            <View style={styles.heroMetaDivider} />
-            <View style={styles.heroMetaPill}>
-              <Text style={[styles.heroMetaValue, stats.signals > 0 && styles.heroMetaDanger]}>{stats.signals}</Text>
-              <Text style={styles.heroMetaLabel}>uyarı</Text>
-            </View>
-          </View>
-
+    <PageSheet
+      header={
+        <View style={styles.header}>
+          <SheetStats
+            items={[
+              { label: "toplam not", value: stats.total },
+              { label: "rehberlik", value: stats.guidance },
+              { label: "öğretmen", value: stats.teacher },
+              { label: "uyarı", value: stats.signals, alert: stats.signals > 0 }
+            ]}
+          />
           <Pressable
+            accessibilityRole="button"
             disabled={addTrackingMut.isPending || removeTrackingMut.isPending}
             onPress={() => (tracking ? removeTrackingMut.mutate() : addTrackingMut.mutate())}
-            style={[styles.trackingBtn, tracking && styles.trackingBtnActive]}
+            style={({ pressed }) => [styles.trackingBtn, tracking && styles.trackingBtnActive, pressed && styles.pressed]}
           >
             {tracking ? (
               <>
                 <ShieldCheck color="#fff" size={16} strokeWidth={2.2} />
-                <Text style={styles.trackingBtnTextActive}>Risk takibinden çıkar</Text>
+                <Text style={styles.trackingBtnText}>Risk takibinden çıkar</Text>
               </>
             ) : (
               <>
                 <ShieldAlert color="#fff" size={16} strokeWidth={2.2} />
-                <Text style={styles.trackingBtnTextActive}>Risk takibine al</Text>
+                <Text style={styles.trackingBtnText}>Risk takibine al</Text>
               </>
             )}
           </Pressable>
         </View>
-      </View>
-
-      <GuidanceStudentOgtaAiStrip
-        guidanceNotes={stats.guidance}
-        riskCount={stats.signals}
-        studentName={student.fullName}
-        teacherNotes={stats.teacher}
-        totalNotes={stats.total}
-      />
-
+      }
+      layout="stack"
+      refreshing={refreshing}
+      subtitle={`${student.className} · No ${student.schoolNumber} · ${supportStatusLabel(supportStatus)}`}
+      title={student.fullName}
+      onRefresh={onRefresh}
+    >
       <View style={styles.tabRow}>
         <Pressable
           onPress={() => setStudentTab("overview")}
@@ -309,6 +259,14 @@ export function GuidanceStudentScreen() {
           <Text style={[styles.tabBtnText, studentTab === "case" && styles.tabBtnTextActive]}>Vaka dosyası</Text>
         </Pressable>
       </View>
+
+      <GuidanceStudentOgtaAiStrip
+        guidanceNotes={stats.guidance}
+        riskCount={stats.signals}
+        studentName={student.fullName}
+        teacherNotes={stats.teacher}
+        totalNotes={stats.total}
+      />
 
       {studentTab === "case" && studentId ? <GuidanceStudentCaseTab studentId={studentId} /> : null}
 
@@ -405,11 +363,15 @@ export function GuidanceStudentScreen() {
           title={stats.total === 0 ? "Not yok" : "Sonuç bulunamadı"}
         />
       ) : (
-        filteredNotes.map((entry) => <NoteCard key={entry.id} entry={entry} />)
+        <TabletColumns>
+          {filteredNotes.map((entry) => (
+            <NoteCard key={entry.id} entry={entry} />
+          ))}
+        </TabletColumns>
       )}
         </>
       ) : null}
-    </Screen>
+    </PageSheet>
   );
 }
 
@@ -460,11 +422,11 @@ function NoteCard({ entry }: { entry: UnifiedNote }) {
 }
 
 const styles = StyleSheet.create({
-  heroShell: { marginHorizontal: -4, marginBottom: 12 },
+  pressed: { opacity: 0.85 },
+  header: { gap: 10 },
   tabRow: {
     flexDirection: "row",
-    gap: 8,
-    marginBottom: 12
+    gap: 8
   },
   tabBtn: {
     flex: 1,
@@ -478,43 +440,6 @@ const styles = StyleSheet.create({
   tabBtnActive: { backgroundColor: "#1d4ed8", borderColor: "#1d4ed8" },
   tabBtnText: { fontSize: 13, fontWeight: "600", color: colors.textMuted },
   tabBtnTextActive: { color: "#fff" },
-  hero: {
-    backgroundColor: "#1d4ed8",
-    borderRadius: 22,
-    paddingHorizontal: 18,
-    paddingTop: 18,
-    paddingBottom: 16,
-    gap: 14
-  },
-  heroTop: { flexDirection: "row", alignItems: "center", gap: 12 },
-  avatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.18)",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.22)"
-  },
-  avatarText: { color: "#fff", fontSize: 18, fontWeight: "600" },
-  heroCopy: { flex: 1, gap: 3 },
-  heroTitle: { color: "#fff", fontSize: 20, fontWeight: "600", letterSpacing: -0.3 },
-  heroSubtitle: { color: "rgba(255,255,255,0.86)", fontSize: 13, fontWeight: "500" },
-  heroMeta: { color: "rgba(237,233,254,0.9)", fontSize: 12, fontWeight: "600" },
-  heroMetaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.12)",
-    borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 6
-  },
-  heroMetaPill: { flex: 1, alignItems: "center", gap: 2 },
-  heroMetaValue: { color: "#fff", fontSize: 18, fontWeight: "600" },
-  heroMetaDanger: { color: "#fecaca" },
-  heroMetaLabel: { color: "rgba(255,255,255,0.72)", fontSize: 9, fontWeight: "500", textAlign: "center" },
-  heroMetaDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.18)" },
   riskBanner: {
     flexDirection: "row",
     alignItems: "center",
@@ -524,8 +449,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: themed("#fecaca", "rgba(239, 68, 68, 0.4)"),
     paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 12
+    paddingVertical: 10
   },
   riskBannerText: { flex: 1, fontSize: 13, fontWeight: "600", color: themed("#b91c1c", "#fca5a5") },
   trackedBanner: {
@@ -537,8 +461,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: themed("#a7f3d0", "rgba(16, 185, 129, 0.4)"),
     paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 12
+    paddingVertical: 10
   },
   trackedBannerText: { flex: 1, fontSize: 13, fontWeight: "600", color: themed("#047857", "#6ee7b7") },
   trackingBtn: {
@@ -546,18 +469,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
+    minHeight: 44,
     backgroundColor: "#b91c1c",
     borderRadius: 14,
     paddingVertical: 12
   },
   trackingBtnActive: { backgroundColor: "#047857" },
-  trackingBtnTextActive: { color: "#fff", fontSize: 14, fontWeight: "600" },
+  trackingBtnText: { color: "#fff", fontSize: 14, fontWeight: "600" },
   formCard: {
     backgroundColor: colors.surface,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
-    marginBottom: 14,
     overflow: "hidden"
   },
   formHead: {
@@ -607,12 +530,11 @@ const styles = StyleSheet.create({
   listHead: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 10
+    justifyContent: "space-between"
   },
   listTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
   listCount: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
-  filterRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 },
+  filterRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   filterChip: {
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -628,7 +550,6 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     padding: 14,
-    marginBottom: 8,
     gap: 10
   },
   noteTop: { flexDirection: "row", gap: 10 },

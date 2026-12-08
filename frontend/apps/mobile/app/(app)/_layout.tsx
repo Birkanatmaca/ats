@@ -5,6 +5,7 @@ import { resolveMobileShell } from "@/shared/auth/roleRoutes";
 import { ModuleSuspendedScreen } from "@/features/shared/ModuleSuspendedScreen";
 import { useSuspendedModules } from "@/shared/modules/suspendedModules";
 import { colors } from "@/shared/theme/colors";
+import { OfflineBanner } from "@/shared/ui/OfflineBanner";
 
 export default function AppLayout() {
   const { session, loading } = useAuth();
@@ -36,6 +37,7 @@ export default function AppLayout() {
   }
 
   return (
+    <View style={{ flex: 1 }}>
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="principal" />
       <Stack.Screen name="teacher" />
@@ -46,5 +48,7 @@ export default function AppLayout() {
       <Stack.Screen name="staff" />
       <Stack.Screen name="super-admin-blocked" options={{ headerShown: true, title: "Web panel" }} />
     </Stack>
+      <OfflineBanner />
+    </View>
   );
 }

@@ -6,8 +6,7 @@ import {
   ChevronRight,
   School,
   Search,
-  SlidersHorizontal,
-  Users
+  SlidersHorizontal
 } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -24,8 +23,9 @@ import { colors } from "@/shared/theme/colors";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
-import { Screen } from "@/shared/ui/Screen";
-import { platformShadow } from "@/shared/ui/platformShadow";
+import { PageSheet } from "@/shared/ui/PageSheet";
+import { SheetStats } from "@/shared/ui/SheetStats";
+import { TabletColumns } from "@/shared/ui/TabletColumns";
 import { themed } from "@/shared/theme/dynamic";
 
 const PAGE_SIZE = 12;
@@ -142,58 +142,33 @@ export function GuidanceStudentsScreen() {
     setFilterStatus("");
   }
 
+  const title = "Öğrenciler";
+  const subtitle = "Ara, öğrenciyi aç ve rehberlik işlemlerini yönet";
+
   if (studentsQ.isLoading) {
     return (
-      <Screen>
+      <PageSheet subtitle={subtitle} title={title}>
         <LoadingBlock />
-      </Screen>
+      </PageSheet>
     );
   }
 
   return (
-    <Screen refreshing={refreshing} topInsetExtra={6} onRefresh={onRefresh}>
-      <View style={styles.heroShell}>
-        <View
-          style={[
-            styles.hero,
-            platformShadow("0 14px 32px rgba(29, 78, 216,0.22)", {
-              shadowColor: "#1d4ed8",
-              shadowOffset: { width: 0, height: 10 },
-              shadowOpacity: 0.18,
-              shadowRadius: 18,
-              elevation: 8
-            })
+    <PageSheet
+      header={
+        <SheetStats
+          items={[
+            { label: "toplam", value: stats.total },
+            { label: "aktif", value: `%${activeRate}` },
+            { label: "risk takibinde", value: stats.withRisk, alert: stats.withRisk > 0 }
           ]}
-        >
-          <View style={styles.heroTop}>
-            <View style={styles.heroIconWrap}>
-              <Users color="#fff" size={22} strokeWidth={2.2} />
-            </View>
-            <View style={styles.heroCopy}>
-              <Text style={styles.heroTitle}>Öğrenciler</Text>
-              <Text style={styles.heroSubtitle}>Ara, öğrenciyi aç ve rehberlik işlemlerini yönet</Text>
-            </View>
-          </View>
-
-          <View style={styles.heroMetaRow}>
-            <View style={styles.heroMetaPill}>
-              <Text style={styles.heroMetaValue}>{stats.total}</Text>
-              <Text style={styles.heroMetaLabel}>toplam</Text>
-            </View>
-            <View style={styles.heroMetaDivider} />
-            <View style={styles.heroMetaPill}>
-              <Text style={styles.heroMetaValue}>%{activeRate}</Text>
-              <Text style={styles.heroMetaLabel}>aktif</Text>
-            </View>
-            <View style={styles.heroMetaDivider} />
-            <View style={styles.heroMetaPill}>
-              <Text style={styles.heroMetaValue}>{stats.withRisk}</Text>
-              <Text style={styles.heroMetaLabel}>risk takibinde</Text>
-            </View>
-          </View>
-        </View>
-      </View>
-
+        />
+      }
+      refreshing={refreshing}
+      subtitle={subtitle}
+      title={title}
+      onRefresh={onRefresh}
+    >
       {studentsQ.isError ? <ErrorState message={studentsQ.error.message} onRetry={onRefresh} /> : null}
 
       {!studentsQ.isError ? (
@@ -279,16 +254,18 @@ export function GuidanceStudentsScreen() {
             />
           ) : (
             <>
-              {paginated.map((student) => (
-                <StudentRow
+              <TabletColumns>
+                {paginated.map((student) => (
+                  <StudentRow
                   key={student.id}
                   onOpen={() => router.push(`/(app)/guidance/students/${student.id}`)}
                   signal={riskByStudent.get(student.id)}
                   status={supportByStudent.get(student.id)?.status ?? "untracked"}
                   student={student}
                   tracked={trackedStudentIds.has(student.id)}
-                />
-              ))}
+                  />
+                ))}
+              </TabletColumns>
 
               {totalPages > 1 ? (
                 <View style={styles.pagination}>
@@ -315,7 +292,7 @@ export function GuidanceStudentsScreen() {
           )}
         </>
       ) : null}
-    </Screen>
+    </PageSheet>
   );
 }
 
@@ -397,47 +374,13 @@ function StudentRow({
 }
 
 const styles = StyleSheet.create({
-  heroShell: { marginHorizontal: -4, marginBottom: 12 },
-  hero: {
-    backgroundColor: "#1d4ed8",
-    borderRadius: 22,
-    paddingHorizontal: 18,
-    paddingTop: 18,
-    paddingBottom: 16,
-    gap: 14
-  },
-  heroTop: { flexDirection: "row", alignItems: "center", gap: 14 },
-  heroIconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.14)",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  heroCopy: { flex: 1, gap: 4 },
-  heroTitle: { color: "#fff", fontSize: 24, fontWeight: "600", letterSpacing: -0.4 },
-  heroSubtitle: { color: "rgba(255,255,255,0.78)", fontSize: 13, fontWeight: "400", lineHeight: 18 },
-  heroMetaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.12)",
-    borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 8
-  },
-  heroMetaPill: { flex: 1, alignItems: "center", gap: 2 },
-  heroMetaValue: { color: "#fff", fontSize: 20, fontWeight: "600" },
-  heroMetaLabel: { color: "rgba(255,255,255,0.72)", fontSize: 10, fontWeight: "500" },
-  heroMetaDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.18)" },
   filtersCard: {
     backgroundColor: colors.surface,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
     padding: 12,
-    gap: 10,
-    marginBottom: 12
+    gap: 10
   },
   searchFilterRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   searchWrap: {
@@ -503,8 +446,7 @@ const styles = StyleSheet.create({
   listHead: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 10
+    justifyContent: "space-between"
   },
   listTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
   listCount: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
@@ -516,8 +458,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 12,
-    marginBottom: 8
+    padding: 12
   },
   studentRowPressed: { backgroundColor: themed("#f1f5ff", "#1c2a4a"), borderColor: themed("#bfd3ff", "#1e40af") },
   avatar: {
@@ -571,9 +512,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 16,
-    marginTop: 8,
-    marginBottom: 8
+    gap: 16
   },
   pageBtn: {
     width: 40,

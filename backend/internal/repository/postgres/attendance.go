@@ -91,7 +91,8 @@ WHERE tenant_id = $2 AND id = $3 AND finalized_at IS NULL`,
 	if !ok {
 		return attendancedomain.Session{}, false
 	}
-	s.emitAttendanceAbsenceNotifications(ctx, tenantID, sessionID, session)
+	// Veli bildirimleri (uygulama içi + telefon) push servisinde tek yerden üretilir; burada da
+	// üretmek her devamsızlık için iki bildirim gönderiyordu.
 	s.writeOperationalAudit(ctx, tenantID, actorUserID, "attendance.finalize", "attendance_session", sessionID, `{}`)
 	return session, true
 }
@@ -404,46 +405,6 @@ func statusPriority(status attendancedomain.Status) int {
 		return 1
 	default:
 		return 0
-	}
-}
-
-func (s *Store) emitAttendanceAbsenceNotifications(ctx context.Context, tenantID string, sessionID string, session attendancedomain.Session) {
-	for _, record := range session.Records {
-		if record.Status != attendancedomain.StatusAbsent && record.Status != attendancedomain.StatusLate {
-			continue
-		}
-		guardianUserIDs, err := s.listGuardianUserIDsForStudent(ctx, tenantID, record.StudentID)
-		if err != nil || len(guardianUserIDs) == 0 {
-			continue
-		}
-		statusLabel := "gelmedi"
-		if record.Status == attendancedomain.StatusLate {
-			statusLabel = "geç kaldı"
-		}
-		title := "Devamsızlık bildirimi"
-		body := fmt.Sprintf(
-			"%s (%s) öğrencisi %s sınıfında %s dersinde %s. Oturum: %s",
-			record.StudentName,
-			record.Number,
-			session.ClassName,
-			session.SubjectName,
-			statusLabel,
-			sessionID,
-		)
-		for _, userID := range guardianUserIDs {
-			kind := fmt.Sprintf("attendance_absence:%s:%s:%s", sessionID, record.StudentID, userID)
-			var exists bool
-			if err := s.db.QueryRowContext(ctx, `
-SELECT EXISTS(
-	SELECT 1 FROM notifications WHERE tenant_id = $1 AND user_id = $2 AND kind = $3
-)`, tenantID, userID, kind).Scan(&exists); err != nil || exists {
-				continue
-			}
-			_, _ = s.db.ExecContext(ctx, `
-INSERT INTO notifications (tenant_id, user_id, title, body, kind)
-VALUES ($1, $2, $3, $4, $5)`,
-				tenantID, userID, title, body, kind)
-		}
 	}
 }
 

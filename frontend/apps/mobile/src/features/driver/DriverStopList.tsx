@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { api } from "@/shared/api/client";
 import type { ServiceAssignment, ServiceRoute } from "@/shared/api/types";
-import { colors } from "@/shared/theme/colors";
+import { colors, radius } from "@/shared/theme/colors";
 import type { DriverStudentEventType } from "./driverApi";
 
 type Props = {
@@ -62,7 +62,7 @@ export function DriverStopList({ route, tripId, highlight }: Props) {
             {[item.className, mark ? statusLabels[mark] : null].filter(Boolean).join(" · ") || "İşaretlenmedi"}
           </Text>
         </View>
-        {pending ? <ActivityIndicator color="#fff" /> : null}
+        {pending ? <ActivityIndicator color={colors.accent} /> : null}
         <View style={styles.studentActions}>
           {actions.map((action) => (
             <Pressable
@@ -73,12 +73,12 @@ export function DriverStopList({ route, tripId, highlight }: Props) {
               onPress={() => eventMut.mutate({ studentId: item.studentId, stopId: item.stopId || undefined, eventType: action.type })}
               style={({ pressed }) => [
                 styles.studentAction,
-                mark === action.type && { backgroundColor: action.color },
+                mark === action.type && { backgroundColor: action.color, borderColor: action.color },
                 pressed && styles.studentActionPressed,
                 eventMut.isPending && styles.studentActionDisabled
               ]}
             >
-              <Text style={styles.studentActionText}>{action.label}</Text>
+              <Text style={[styles.studentActionText, mark === action.type && styles.studentActionTextSelected]}>{action.label}</Text>
             </Pressable>
           ))}
         </View>
@@ -95,7 +95,7 @@ export function DriverStopList({ route, tripId, highlight }: Props) {
           <View key={stop.id} style={styles.stopBlock}>
             <View style={styles.stopRow}>
               <View style={[styles.stopIndex, highlight && styles.stopIndexActive]}>
-                <Text style={styles.stopIndexText}>{index + 1}</Text>
+                <Text style={[styles.stopIndexText, highlight && styles.stopIndexTextActive]}>{index + 1}</Text>
               </View>
               <View style={styles.stopCopy}>
                 <Text style={styles.stopName}>{stop.name}</Text>
@@ -123,30 +123,42 @@ export function DriverStopList({ route, tripId, highlight }: Props) {
 const styles = StyleSheet.create({
   wrap: { gap: 0 },
   error: { color: colors.danger, fontSize: 12, fontWeight: "600", paddingBottom: 6 },
-  stopBlock: { gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.08)", marginTop: 10 },
+  stopBlock: { gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.border, marginTop: 10 },
   stopRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  stopIndex: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.12)" },
-  stopIndexActive: { backgroundColor: colors.accent },
-  stopIndexText: { color: "#fff", fontSize: 12, fontWeight: "700" },
+  stopIndex: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: colors.primarySoft },
+  stopIndexActive: { backgroundColor: colors.primary },
+  stopIndexText: { color: colors.primaryText, fontSize: 12, fontWeight: "700" },
+  stopIndexTextActive: { color: "#fff" },
   stopCopy: { flex: 1, gap: 2 },
-  stopName: { color: "#fff", fontSize: 13, fontWeight: "600" },
-  stopTime: { color: "rgba(255,255,255,0.72)", fontSize: 12, fontWeight: "600" },
-  groupTitle: { color: "rgba(255,255,255,0.72)", fontSize: 12, fontWeight: "700" },
-  studentRow: { gap: 8, marginLeft: 36, padding: 10, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.06)" },
+  stopName: { color: colors.text, fontSize: 14, fontWeight: "600" },
+  stopTime: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
+  groupTitle: { color: colors.textMuted, fontSize: 12, fontWeight: "700" },
+  studentRow: {
+    gap: 8,
+    marginLeft: 36,
+    padding: 10,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.border
+  },
   studentCopy: { gap: 2 },
-  studentName: { color: "#fff", fontSize: 13, fontWeight: "700" },
-  studentMeta: { color: "rgba(255,255,255,0.65)", fontSize: 11, fontWeight: "600" },
+  studentName: { color: colors.text, fontSize: 13.5, fontWeight: "700" },
+  studentMeta: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
   studentActions: { flexDirection: "row", gap: 8 },
   studentAction: {
     flex: 1,
     minHeight: 40,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.14)"
+    borderRadius: radius.sm,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border
   },
   studentActionPressed: { opacity: 0.7 },
   studentActionDisabled: { opacity: 0.6 },
-  studentActionText: { color: "#fff", fontSize: 13, fontWeight: "700" },
-  empty: { color: "rgba(255,255,255,0.65)", fontSize: 12, fontWeight: "600", paddingTop: 10 }
+  studentActionText: { color: colors.text, fontSize: 13, fontWeight: "700" },
+  studentActionTextSelected: { color: "#fff" },
+  empty: { color: colors.textMuted, fontSize: 12, fontWeight: "600", paddingTop: 10 }
 });

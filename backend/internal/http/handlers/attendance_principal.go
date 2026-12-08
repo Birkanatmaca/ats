@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -92,6 +93,14 @@ func (h *Handler) savePrincipalClassAttendance(w http.ResponseWriter, r *http.Re
 	if err != nil {
 		httpx.WriteError(w, http.StatusBadRequest, "ATTENDANCE_SAVE_FAILED", "Yoklama kaydedilemedi.", nil)
 		return
+	}
+	// Müdürün girdiği yoklama da öğretmeninki gibi veliye bildirim (uygulama içi + telefon) gönderir.
+	if sheet.Finalized && sheet.SessionID != "" {
+		if session, sessionErr := h.attendance.GetSession(r.Context(), principal.TenantID, sheet.SessionID); sessionErr == nil {
+			h.dispatchPush(func(ctx context.Context) {
+				h.pushAttendanceSession(ctx, principal.TenantID, session)
+			})
+		}
 	}
 	httpx.WriteJSON(w, http.StatusOK, sheet, nil)
 }
