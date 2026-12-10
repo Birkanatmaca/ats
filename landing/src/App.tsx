@@ -5,11 +5,14 @@ import { SolutionPageLayout } from "./components/SolutionPageLayout";
 import { AboutPage } from "./pages/AboutPage";
 import { ContactPage } from "./pages/ContactPage";
 import { FaqPage } from "./pages/FaqPage";
+import { GuideHubPage } from "./pages/GuideHubPage";
+import { GuidePage } from "./pages/GuidePage";
 import { HomePage } from "./pages/HomePage";
 import { LegalPage } from "./pages/LegalPage";
 import { LicensingPage } from "./pages/LicensingPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { SolutionsHubPage } from "./pages/SolutionsHubPage";
+import { guideArticles } from "./lib/guides";
 import { legalPages } from "./lib/legal";
 import { solutionPages } from "./lib/solution-pages";
 
@@ -24,6 +27,11 @@ export const routes: RouteObject[] = [
       { path: "sss", element: <FaqPage /> },
       { path: "iletisim", element: <ContactPage /> },
       { path: "cozumler", element: <SolutionsHubPage /> },
+      { path: "blog", element: <GuideHubPage /> },
+      ...guideArticles.map((article) => ({
+        path: article.path.replace(/^\//, ""),
+        element: <GuidePage article={article} />
+      })),
       ...solutionPages.map((page) => ({
         path: page.path.replace(/^\//, ""),
         element: <SolutionPageLayout config={page} />

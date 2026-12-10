@@ -1,11 +1,37 @@
 import { Link } from "react-router-dom";
-import { Button } from "@/components/animate-ui/components/buttons/button";
-import { APP_URL } from "../lib/constants";
+import { ArrowRight, Check } from "lucide-react";
+import { SEO_CATEGORIES } from "../lib/seo-keywords";
 import type { SolutionPageConfig } from "../lib/solution-pages";
+import type { Screenshot } from "../lib/screenshots";
 import { solutionPageJsonLd } from "../lib/seo";
+import { PageHero } from "./PageHero";
 import { PageSeo } from "./PageSeo";
+import "../styles/home.css";
+import "../styles/simple.css";
+import "../styles/content.css";
+
+export function ScreenshotFigure({ shot, eager = false }: { shot: Screenshot; eager?: boolean }) {
+  return (
+    <figure className="cp-shot">
+      <div className="cp-shot__frame">
+        <img
+          alt={shot.alt}
+          decoding="async"
+          height={shot.height}
+          loading={eager ? "eager" : "lazy"}
+          src={shot.src}
+          width={shot.width}
+        />
+      </div>
+      <figcaption>{shot.caption}</figcaption>
+    </figure>
+  );
+}
 
 export function SolutionPageLayout({ config }: { config: SolutionPageConfig }) {
+  const [firstShot, ...otherShots] = config.screenshots;
+  const [firstSection, ...otherSections] = config.sections;
+
   return (
     <>
       <PageSeo
@@ -15,56 +41,99 @@ export function SolutionPageLayout({ config }: { config: SolutionPageConfig }) {
         path={config.path}
         title={config.title}
       />
-      <main className="solution-page">
-        <div className="container solution-page__inner">
-          <nav aria-label="Breadcrumb" className="solution-breadcrumb">
+      <main className="lp-home sp cp">
+        <PageHero eyebrow={SEO_CATEGORIES[config.category]} lead={config.lead} title={config.h1}>
+          <div className="cp-hero-actions">
+            <Link className="lp-btn lp-btn--primary" to="/iletisim">
+              Demo isteyin <ArrowRight aria-hidden size={18} />
+            </Link>
+            <Link className="lp-btn lp-btn--ghost" to="/lisanslama">
+              Paketleri görün
+            </Link>
+          </div>
+        </PageHero>
+
+        <div className="lp-container cp-body">
+          <nav aria-label="Sayfa yolu" className="cp-crumbs">
             <Link to="/">Anasayfa</Link>
             <span aria-hidden="true">/</span>
             <Link to="/cozumler">Çözümler</Link>
             <span aria-hidden="true">/</span>
-            <span>{config.h1}</span>
+            <span aria-current="page">{config.shortLabel}</span>
           </nav>
 
-          <header className="solution-hero">
-            <p className="solution-kicker">OGTA Platform</p>
-            <h1>{config.h1}</h1>
-            <p className="solution-lead">{config.lead}</p>
-            <div className="solution-hero__actions">
-              <Button variant="default" size="lg" asChild>
-                <Link to="/iletisim">Demo isteyin</Link>
-              </Button>
-              <Button variant="secondary" size="lg" asChild>
-                <a href={APP_URL}>Panel girişi</a>
-              </Button>
-            </div>
-          </header>
+          {firstShot ? <ScreenshotFigure eager shot={firstShot} /> : null}
 
-          {config.sections.map((section) => (
-            <section className="solution-section" key={section.title}>
-              <h2>{section.title}</h2>
-              {section.paragraphs.map((paragraph) => (
-                <p key={paragraph.slice(0, 48)}>{paragraph}</p>
-              ))}
+          <section className="cp-prose">
+            <h2>{firstSection.title}</h2>
+            {firstSection.paragraphs.map((paragraph) => (
+              <p key={paragraph.slice(0, 48)}>{paragraph}</p>
+            ))}
+          </section>
+
+          {config.steps && config.steps.length > 0 ? (
+            <section aria-labelledby="cp-steps-title" className="cp-block">
+              <h2 id="cp-steps-title">Nasıl çalışır?</h2>
+              <ol className="cp-steps">
+                {config.steps.map((step, index) => (
+                  <li key={step.title}>
+                    <span aria-hidden className="cp-steps__num">
+                      {index + 1}
+                    </span>
+                    <h3>{step.title}</h3>
+                    <p>{step.text}</p>
+                  </li>
+                ))}
+              </ol>
             </section>
+          ) : null}
+
+          {otherSections.map((section, index) => (
+            <div className="cp-group" key={section.title}>
+              <section className="cp-prose">
+                <h2>{section.title}</h2>
+                {section.paragraphs.map((paragraph) => (
+                  <p key={paragraph.slice(0, 48)}>{paragraph}</p>
+                ))}
+              </section>
+              {index === 0 && otherShots[0] ? <ScreenshotFigure shot={otherShots[0]} /> : null}
+            </div>
           ))}
 
+          {config.roles && config.roles.length > 0 ? (
+            <section aria-labelledby="cp-roles-title" className="cp-block">
+              <h2 id="cp-roles-title">Kim ne görür?</h2>
+              <dl className="cp-roles">
+                {config.roles.map((item) => (
+                  <div key={item.role}>
+                    <dt>{item.role}</dt>
+                    <dd>{item.text}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ) : null}
+
           {config.highlights && config.highlights.length > 0 ? (
-            <section aria-labelledby="solution-highlights" className="solution-highlights">
-              <h2 id="solution-highlights">Öne çıkan başlıklar</h2>
-              <ul className="solution-highlights__list">
+            <section aria-labelledby="cp-highlights-title" className="cp-block">
+              <h2 id="cp-highlights-title">Öne çıkanlar</h2>
+              <ul className="cp-checks">
                 {config.highlights.map((item) => (
-                  <li key={item}>{item}</li>
+                  <li key={item}>
+                    <Check aria-hidden size={18} strokeWidth={2.6} />
+                    {item}
+                  </li>
                 ))}
               </ul>
             </section>
           ) : null}
 
           {config.useCases && config.useCases.length > 0 ? (
-            <section aria-labelledby="solution-usecases" className="solution-usecases">
-              <h2 id="solution-usecases">Günlük kullanım senaryoları</h2>
-              <ul className="solution-usecases__grid">
+            <section aria-labelledby="cp-usecases-title" className="cp-block">
+              <h2 id="cp-usecases-title">Bir okul gününde</h2>
+              <ul className="cp-cards cp-cards--3">
                 {config.useCases.map((item) => (
-                  <li className="solution-usecase-card" key={item.title}>
+                  <li key={item.title}>
                     <h3>{item.title}</h3>
                     <p>{item.description}</p>
                   </li>
@@ -74,15 +143,15 @@ export function SolutionPageLayout({ config }: { config: SolutionPageConfig }) {
           ) : null}
 
           {config.comparisonRows && config.comparisonRows.length > 0 ? (
-            <section aria-labelledby="solution-compare" className="solution-compare">
-              <h2 id="solution-compare">OGTA vs geleneksel yöntemler</h2>
-              <div className="solution-compare__table-wrap">
-                <table className="solution-compare__table">
+            <section aria-labelledby="cp-compare-title" className="cp-block">
+              <h2 id="cp-compare-title">OGTA ile ve OGTA'sız</h2>
+              <div className="cp-table-wrap">
+                <table className="cp-table">
                   <thead>
                     <tr>
-                      <th scope="col">Alan</th>
-                      <th scope="col">OGTA</th>
-                      <th scope="col">Geleneksel</th>
+                      <th scope="col">Konu</th>
+                      <th scope="col">OGTA ile</th>
+                      <th scope="col">Kâğıt ve tabloyla</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -99,11 +168,11 @@ export function SolutionPageLayout({ config }: { config: SolutionPageConfig }) {
             </section>
           ) : null}
 
-          <section aria-labelledby="solution-features" className="solution-features">
-            <h2 id="solution-features">Öne çıkan özellikler</h2>
-            <ul className="solution-features__grid">
+          <section aria-labelledby="cp-features-title" className="cp-block">
+            <h2 id="cp-features-title">Özellikler</h2>
+            <ul className="cp-cards">
               {config.features.map((feature) => (
-                <li className="solution-feature-card" key={feature.title}>
+                <li key={feature.title}>
                   <h3>{feature.title}</h3>
                   <p>{feature.text}</p>
                 </li>
@@ -111,11 +180,11 @@ export function SolutionPageLayout({ config }: { config: SolutionPageConfig }) {
             </ul>
           </section>
 
-          <section aria-labelledby="solution-faq" className="solution-faq">
-            <h2 id="solution-faq">Sık sorulan sorular</h2>
-            <dl className="solution-faq__list">
+          <section aria-labelledby="cp-faq-title" className="cp-block">
+            <h2 id="cp-faq-title">Sık sorulan sorular</h2>
+            <dl className="cp-faq">
               {config.faq.map((item) => (
-                <div className="solution-faq__item" key={item.question}>
+                <div key={item.question}>
                   <dt>{item.question}</dt>
                   <dd>{item.answer}</dd>
                 </div>
@@ -123,16 +192,26 @@ export function SolutionPageLayout({ config }: { config: SolutionPageConfig }) {
             </dl>
           </section>
 
-          <aside aria-labelledby="solution-related" className="solution-related">
-            <h2 id="solution-related">İlgili çözümler</h2>
-            <div className="solution-related__links">
+          <aside aria-labelledby="cp-related-title" className="cp-block">
+            <h2 id="cp-related-title">İlgili sayfalar</h2>
+            <div className="cp-links">
               {config.relatedLinks.map((link) => (
                 <Link key={link.href} to={link.href}>
-                  {link.label}
+                  {link.label} <ArrowRight aria-hidden size={16} />
                 </Link>
               ))}
             </div>
           </aside>
+
+          <section className="sp-callout">
+            <div>
+              <h2>Kendi okulunuzda görün.</h2>
+              <p>Kısa bir demo ile müdür, öğretmen ve veli ekranlarını birlikte inceleyelim.</p>
+            </div>
+            <Link className="lp-btn lp-btn--light" to="/iletisim">
+              Demo isteyin <ArrowRight aria-hidden size={18} />
+            </Link>
+          </section>
         </div>
       </main>
     </>

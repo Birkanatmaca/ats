@@ -33,12 +33,14 @@ export function Footer() {
 
           <div className="footer-block">
             <h3 className="footer-block__title">Çözümler</h3>
-            <nav aria-label="SEO çözüm sayfaları" className="footer-nav">
-              <Link to="/okul-takip">Okul takip</Link>
-              <Link to="/okul-takip-sistemi">Okul takip sistemi</Link>
-              <Link to="/okul-yonetim">Okul yönetim</Link>
+            <nav aria-label="Çözüm sayfaları" className="footer-nav">
               <Link to="/okul-yonetim-sistemi">Okul yönetim sistemi</Link>
+              <Link to="/ogrenci-takip-sistemi">Öğrenci takip sistemi</Link>
+              <Link to="/okul-takip-sistemi">Okul takip sistemi</Link>
+              <Link to="/yoklama-sistemi">Yoklama sistemi</Link>
+              <Link to="/veli-takip-sistemi">Veli takip sistemi</Link>
               <Link to="/cozumler">Tüm çözümler</Link>
+              <Link to="/blog">Rehber</Link>
             </nav>
           </div>
 

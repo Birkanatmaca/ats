@@ -8,6 +8,8 @@ type PageSeoProps = {
   includeFaqSchema?: boolean;
   keywords?: string;
   jsonLd?: unknown | unknown[];
+  /** Open Graph türü; rehber yazılarında "article". */
+  ogType?: "website" | "article";
 };
 
 function upsertMeta(attr: "name" | "property", key: string, content: string) {
@@ -59,13 +61,15 @@ export function PageSeo({
   path = "/",
   includeFaqSchema = false,
   keywords,
-  jsonLd
+  jsonLd,
+  ogType = "website"
 }: PageSeoProps) {
   if (typeof document === "undefined") {
     ssrSeo.current = {
       title,
       description,
       path,
+      ogType,
       keywords: keywords ?? SEO.keywords,
       structuredData: allStructuredData([includeFaqSchema ? faqJsonLd() : undefined, jsonLd])
     };
@@ -91,7 +95,7 @@ export function PageSeo({
     upsertLink("alternate", canonical, { hreflang: "tr-TR" });
     upsertLink("alternate", canonical, { hreflang: "x-default" });
 
-    upsertMeta("property", "og:type", "website");
+    upsertMeta("property", "og:type", ogType);
     upsertMeta("property", "og:site_name", SEO.siteName);
     upsertMeta("property", "og:locale", SEO.locale);
     upsertMeta("property", "og:title", title);
@@ -113,7 +117,7 @@ export function PageSeo({
     upsertMeta("name", "twitter:image:alt", SOCIAL_IMAGE.alt);
 
     upsertJsonLd("ogta-seo-jsonld", structuredData);
-  }, [title, description, path, includeFaqSchema, keywords, jsonLd]);
+  }, [title, description, path, includeFaqSchema, keywords, jsonLd, ogType]);
 
   return null;
 }

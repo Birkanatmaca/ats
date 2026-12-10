@@ -1143,9 +1143,9 @@ const solutionLinks = [
   { to: "/ogrenci-takip-sistemi", label: "Öğrenci takip sistemi", icon: <GraduationCap size={18} /> },
   { to: "/yoklama-sistemi", label: "Yoklama sistemi", icon: <ClipboardCheck size={18} /> },
   { to: "/okul-takip-sistemi", label: "Okul takip sistemi", icon: <Users size={18} /> },
-  { to: "/okul-yazilimi", label: "Okul yazılımı", icon: <BookOpenCheck size={18} /> },
-  { to: "/okul-yonetim", label: "Okul yönetim", icon: <CalendarDays size={18} /> },
-  { to: "/okul-takip", label: "Okul takip", icon: <Bell size={18} /> }
+  { to: "/veli-takip-sistemi", label: "Veli takip sistemi", icon: <Bell size={18} /> },
+  { to: "/ders-programi-yazilimi", label: "Ders programı yazılımı", icon: <CalendarDays size={18} /> },
+  { to: "/ozel-okul-yazilimi", label: "Özel okul yazılımı", icon: <BookOpenCheck size={18} /> }
 ] as const;
 
 export function HomeSolutions() {
@@ -1155,7 +1155,7 @@ export function HomeSolutions() {
         <Reveal className="lp-solutions__copy">
           <p className="lp-eyebrow">Çözümler</p>
           <h2 id="lp-solutions-title">Aradığınız çözüme doğrudan gidin.</h2>
-          <p>Okul takip, okul yönetim, öğrenci takip ve yoklama: hepsi aynı platformun parçası.</p>
+          <p>Okul yönetimi, öğrenci takibi, yoklama ve veli iletişimi: hepsi aynı platformun parçası.</p>
           <Link className="lp-btn lp-btn--ghost" to="/cozumler">
             Tüm çözümler <ArrowRight aria-hidden size={18} />
           </Link>

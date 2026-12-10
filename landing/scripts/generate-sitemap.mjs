@@ -20,7 +20,13 @@ const solutionPages = extractObjectArray(join(__dirname, "../src/lib/solution-pa
   changefreq: "weekly"
 }));
 
-const pages = uniqueByPath([...staticPages, ...solutionPages])
+const guidePages = extractObjectArray(join(__dirname, "../src/lib/guides.ts"), "guideArticles").map((page) => ({
+  path: requireString(page, "path", "guideArticles"),
+  priority: requireNumber(page, "sitemapPriority", "guideArticles"),
+  changefreq: "monthly"
+}));
+
+const pages = uniqueByPath([...staticPages, ...solutionPages, ...guidePages])
   .map((page) => ({ ...page, path: normalizePath(page.path) }))
   .sort((a, b) => b.priority - a.priority || a.path.localeCompare(b.path, "tr"));
 

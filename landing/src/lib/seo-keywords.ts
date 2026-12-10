@@ -61,6 +61,8 @@ export const ALL_TARGET_KEYWORDS = [
   "kolej yazılımı",
   "kurs merkezi yazılımı",
   "etüt merkezi yazılımı",
+  "okul servis takip sistemi",
+  "servis takip sistemi",
   // Marka & AI
   "ogta",
   "ogta.ai",
@@ -69,177 +71,74 @@ export const ALL_TARGET_KEYWORDS = [
   "yapay zeka okul yazılımı"
 ] as const;
 
-export const KEYWORD_CLUSTERS: Record<
-  string,
-  { category: SeoCategory; keywords: string[]; primary: string }
-> = {
-  "okul-yazilimi": {
-    category: "yonetim",
-    primary: "okul yazılımı",
-    keywords: [
-      "okul yazılımı",
-      "okul yazilimi",
-      "okul yönetim yazılımı",
-      "bulut okul yazılımı",
-      "online okul yazılımı",
-      "okul programı",
-      "okul yönetim programı"
-    ]
-  },
-  "okul-yonetim": {
-    category: "yonetim",
-    primary: "okul yönetim",
-    keywords: [
-      "okul yönetim",
-      "okul yönetimi",
-      "okul yönetim yazılımı",
-      "dijital okul yönetimi",
-      "okul operasyon yönetimi"
-    ]
-  },
+export const KEYWORD_CLUSTERS: Record<string, { category: SeoCategory; keywords: string[]; primary: string }> = {
   "okul-yonetim-sistemi": {
     category: "yonetim",
     primary: "okul yönetim sistemi",
     keywords: [
       "okul yönetim sistemi",
-      "okul yönetim",
-      "okul sistemi",
-      "okul bilgi yönetim sistemi",
-      "okul yönetim platformu"
-    ]
-  },
-  "okul-otomasyon-sistemi": {
-    category: "yonetim",
-    primary: "okul otomasyon sistemi",
-    keywords: [
+      "okul yazılımı",
+      "okul yönetim yazılımı",
       "okul otomasyon sistemi",
       "okul otomasyon yazılımı",
-      "okul dijitalleşme",
-      "okul operasyon otomasyonu",
-      "eğitim otomasyonu"
-    ]
-  },
-  "egitim-kurumu-yazilimi": {
-    category: "kurum",
-    primary: "eğitim kurumu yazılımı",
-    keywords: [
-      "eğitim kurumu yazılımı",
-      "eğitim kurumu yönetim sistemi",
-      "eğitim yönetim sistemi",
-      "eğitim yazılımı",
-      "kurum yönetim yazılımı"
+      "okul yönetim programı",
+      "okul bilgi yönetim sistemi"
     ]
   },
   "ogrenci-takip-sistemi": {
     category: "takip",
     primary: "öğrenci takip sistemi",
-    keywords: [
-      "öğrenci takip",
-      "öğrenci takip sistemi",
-      "öğrenci takip yazılımı",
-      "öğrenci takip programı",
-      "öğrenci izleme sistemi"
-    ]
-  },
-  "okul-takip": {
-    category: "takip",
-    primary: "okul takip",
-    keywords: [
-      "okul takip",
-      "okul takibi",
-      "okul takip yazılımı",
-      "okul takip programı",
-      "kurum takip"
-    ]
+    keywords: ["öğrenci takip sistemi", "öğrenci takip", "öğrenci takip yazılımı", "öğrenci takip programı", "öğrenci izleme sistemi"]
   },
   "okul-takip-sistemi": {
     category: "takip",
     primary: "okul takip sistemi",
-    keywords: [
-      "okul takip",
-      "okul takip sistemi",
-      "okul takip yazılımı",
-      "okul izleme sistemi",
-      "kurum takip sistemi"
-    ]
-  },
-  "devamsizlik-takip-sistemi": {
-    category: "takip",
-    primary: "devamsızlık takip sistemi",
-    keywords: [
-      "devamsızlık takibi",
-      "devamsızlık takip sistemi",
-      "devamsızlık yazılımı",
-      "devam takip sistemi",
-      "yoklama devamsızlık"
-    ]
+    keywords: ["okul takip sistemi", "okul takip", "okul takip yazılımı", "okul takip programı", "kurum takip sistemi"]
   },
   "veli-takip-sistemi": {
     category: "takip",
     primary: "veli takip sistemi",
-    keywords: [
-      "veli takip sistemi",
-      "veli takip yazılımı",
-      "veli paneli",
-      "veli bilgilendirme sistemi",
-      "veli iletişim yazılımı",
-      "okul veli uygulaması"
-    ]
+    keywords: ["veli takip sistemi", "veli bilgilendirme sistemi", "veli uygulaması", "veli paneli", "okul veli uygulaması"]
   },
   "yoklama-sistemi": {
     category: "modul",
     primary: "yoklama sistemi",
     keywords: [
       "yoklama sistemi",
+      "devamsızlık takip sistemi",
+      "devamsızlık takibi",
       "yoklama yazılımı",
-      "akıllı yoklama sistemi",
+      "dijital yoklama",
       "online yoklama",
-      "dijital yoklama sistemi",
       "okul yoklama programı"
     ]
   },
   "ders-programi-yazilimi": {
     category: "modul",
     primary: "ders programı yazılımı",
-    keywords: [
-      "ders programı yazılımı",
-      "ders programı oluşturma",
-      "okul ders programı",
-      "ai ders programı",
-      "otomatik ders programı"
-    ]
+    keywords: ["ders programı yazılımı", "ders programı hazırlama", "ders programı oluşturma", "okul ders programı", "otomatik ders programı"]
+  },
+  "okul-servis-takip-sistemi": {
+    category: "modul",
+    primary: "okul servis takip sistemi",
+    keywords: ["okul servis takip sistemi", "servis takip sistemi", "okul servisi takip", "öğrenci servis takip", "servis takip uygulaması"]
   },
   "rehberlik-yazilimi": {
     category: "modul",
     primary: "rehberlik yazılımı",
-    keywords: [
-      "rehberlik yazılımı",
-      "rehberlik sistemi",
-      "rehberlik modülü",
-      "psikolojik danışmanlık yazılımı",
-      "öğrenci rehberlik takibi"
-    ]
+    keywords: ["rehberlik yazılımı", "rehberlik sistemi", "rehberlik servisi yazılımı", "öğrenci gözlem sistemi", "öğrenci rehberlik takibi"]
   },
   "ozel-okul-yazilimi": {
     category: "kurum",
     primary: "özel okul yazılımı",
     keywords: [
       "özel okul yazılımı",
-      "özel okul yönetim sistemi",
-      "özel okul otomasyon",
-      "özel okul programı",
-      "özel okul takip sistemi"
-    ]
-  },
-  "kolej-yonetim-sistemi": {
-    category: "kurum",
-    primary: "kolej yönetim sistemi",
-    keywords: [
-      "kolej yönetim sistemi",
       "kolej yazılımı",
-      "kolej otomasyon",
-      "kolej okul yazılımı",
-      "kolej takip sistemi"
+      "kolej yönetim sistemi",
+      "özel okul yönetim sistemi",
+      "eğitim kurumu yazılımı",
+      "kurs merkezi yazılımı",
+      "özel okul tahsilat takibi"
     ]
   }
 };

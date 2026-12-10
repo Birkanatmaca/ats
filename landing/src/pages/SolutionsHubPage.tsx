@@ -1,59 +1,53 @@
 import { Link } from "react-router-dom";
-import { Button } from "@/components/animate-ui/components/buttons/button";
-import { APP_URL } from "../lib/constants";
+import { ArrowRight } from "lucide-react";
+import { PageHero } from "../components/PageHero";
+import { PageSeo } from "../components/PageSeo";
 import { solutionsHubJsonLd, SEO } from "../lib/seo";
 import { solutionPagesByCategory } from "../lib/solution-pages";
-import { PageSeo } from "../components/PageSeo";
+import "../styles/home.css";
+import "../styles/simple.css";
+import "../styles/content.css";
 
 export function SolutionsHubPage() {
   return (
     <>
       <PageSeo
-        description="OGTA okul yazılımı çözümleri: okul yönetim sistemi, öğrenci takip, okul takip, yoklama, ders programı, rehberlik, veli paneli ve eğitim kurumu yazılımı. Tüm modüller tek platformda."
+        description="OGTA çözümleri: okul yönetim sistemi, öğrenci takip sistemi, okul takip sistemi, yoklama, ders programı, veli takip, servis takibi ve rehberlik. Hepsi aynı okul yazılımında."
         jsonLd={solutionsHubJsonLd()}
+        keywords={SEO.keywords}
         path="/cozumler"
         title="Okul Yazılımı Çözümleri | OGTA — Yönetim, Takip ve Modüller"
-        keywords={SEO.keywords}
       />
-      <main className="solution-page solutions-hub">
-        <div className="container solution-page__inner">
-          <nav aria-label="Breadcrumb" className="solution-breadcrumb">
+      <main className="lp-home sp cp">
+        <PageHero
+          eyebrow="Çözümler"
+          lead="Okul yönetimi, öğrenci ve okul takibi, yoklama, ders programı, veli iletişimi ve servis: hepsi aynı okul yazılımının parçası. İlgilendiğiniz konuyu seçin."
+          title={
+            <>
+              Okulun her işi için <span className="lp-mark">tek platform.</span>
+            </>
+          }
+        />
+        <div className="lp-container cp-body">
+          <nav aria-label="Sayfa yolu" className="cp-crumbs">
             <Link to="/">Anasayfa</Link>
             <span aria-hidden="true">/</span>
-            <span>Çözümler</span>
+            <span aria-current="page">Çözümler</span>
           </nav>
-
-          <header className="solution-hero">
-            <p className="solution-kicker">OGTA Platform</p>
-            <h1>Okul Yazılımı Çözümleri</h1>
-            <p className="solution-lead">
-              OGTA okul yazılımı; okul yönetim sistemi, öğrenci takip sistemi, okul takip sistemi, yoklama, ders
-              programı, rehberlik ve veli paneli modüllerini tek eğitim kurumu yazılımında birleştirir. İhtiyacınıza
-              uygun çözümü keşfedin.
-            </p>
-            <div className="solution-hero__actions">
-              <Button variant="default" size="lg" asChild>
-                <Link to="/iletisim">Demo isteyin</Link>
-              </Button>
-              <Button variant="secondary" size="lg" asChild>
-                <a href={APP_URL}>Panel girişi</a>
-              </Button>
-            </div>
-          </header>
 
           {solutionPagesByCategory.map((group) =>
             group.pages.length > 0 ? (
-              <section aria-labelledby={`hub-${group.category}`} className="solutions-hub__group" key={group.category}>
+              <section aria-labelledby={`hub-${group.category}`} className="cp-block" key={group.category}>
                 <h2 id={`hub-${group.category}`}>{group.label}</h2>
-                <ul className="solutions-hub__grid">
+                <ul className="cp-cards">
                   {group.pages.map((page) => (
-                    <li className="seo-solutions__card" key={page.path}>
+                    <li key={page.path}>
                       <h3>
-                        <Link to={page.path}>{page.h1}</Link>
+                        <Link to={page.path}>{page.shortLabel}</Link>
                       </h3>
-                      <p>{page.lead.slice(0, 180)}…</p>
-                      <Link className="seo-solutions__more" to={page.path}>
-                        Detaylı incele →
+                      <p>{page.summary}</p>
+                      <Link aria-label={`${page.shortLabel} sayfasını incele`} className="cp-cards__more" to={page.path}>
+                        İncele <ArrowRight aria-hidden size={16} />
                       </Link>
                     </li>
                   ))}
@@ -62,13 +56,14 @@ export function SolutionsHubPage() {
             ) : null
           )}
 
-          <section aria-labelledby="hub-keywords" className="solutions-hub__keywords">
-            <h2 id="hub-keywords">Aradığınız okul yazılımı terimleri</h2>
-            <p className="solution-lead">
-              OGTA; okul yazılımı, okul yönetim yazılımı, okul otomasyon sistemi, eğitim kurumu yazılımı, özel okul
-              yazılımı, kolej yönetim sistemi, devamsızlık takip sistemi, veli takip sistemi ve yapay zeka destekli
-              okul yönetimi arayan kurumlar için geliştirilmiştir.
-            </p>
+          <section className="sp-callout">
+            <div>
+              <h2>Nereden başlayacağınızı birlikte belirleyelim.</h2>
+              <p>Okulunuzun ihtiyacını anlatın; hangi modüllerin işinize yarayacağını demo görüşmesinde gösterelim.</p>
+            </div>
+            <Link className="lp-btn lp-btn--light" to="/iletisim">
+              Demo isteyin <ArrowRight aria-hidden size={18} />
+            </Link>
           </section>
         </div>
       </main>

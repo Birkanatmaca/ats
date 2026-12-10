@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-import { ArrowRight, ArrowUpRight, CreditCard, HelpCircle, Home, Info, Mail } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, CreditCard, HelpCircle, Home, Info, LayoutGrid, Mail } from "lucide-react";
 import { APP_URL } from "../lib/constants";
 import "./Header.css";
 
@@ -12,8 +12,10 @@ import "./Header.css";
  */
 const LINKS = [
   { to: "/", label: "Anasayfa", hint: "OGTA'yı tanıyın", icon: Home },
+  { to: "/cozumler", label: "Çözümler", hint: "Modüller ve kullanım alanları", icon: LayoutGrid },
   { to: "/hakkimizda", label: "Hakkımızda", hint: "Neden OGTA?", icon: Info },
   { to: "/lisanslama", label: "Lisanslama", hint: "Paketler ve teklif", icon: CreditCard },
+  { to: "/blog", label: "Rehber", hint: "Okul yönetimi yazıları", icon: BookOpen },
   { to: "/sss", label: "SSS", hint: "Kısa cevaplar", icon: HelpCircle },
   { to: "/iletisim", label: "İletişim", hint: "Demo isteyin", icon: Mail }
 ] as const;

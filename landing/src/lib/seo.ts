@@ -1,5 +1,7 @@
 import { CONTACT_EMAIL, LANDING_URL } from "./constants";
 import { globalKeywordsMeta } from "./seo-keywords";
+import { FAQ_ITEMS } from "./faq";
+import { guideArticles, type GuideArticle } from "./guides";
 import type { SolutionPageConfig } from "./solution-pages";
 import { solutionPages } from "./solution-pages";
 
@@ -31,57 +33,10 @@ export const SOCIAL_IMAGE = {
   type: "image/png"
 } as const;
 
-export const FAQ_ITEMS = [
-  {
-    question: "OGTA okul yazılımı nedir?",
-    answer:
-      "OGTA; yoklama, ders programı, öğrenci takip, okul takip, rehberlik, veli paneli ve ogta.ai komut asistanını tek platformda sunan bulut tabanlı okul yazılımı ve okul yönetim sistemidir."
-  },
-  {
-    question: "Okul yazılımı ile okul yönetim sistemi arasında fark var mı?",
-    answer:
-      "Okul yazılımı genel terimdir; okul yönetim sistemi idari ve operasyonel modülleri kapsar. OGTA her iki kavramı karşılayan entegre bir eğitim kurumu yazılımı sunar."
-  },
-  {
-    question: "OGTA okul yönetim sistemi hangi kurumlar için uygundur?",
-    answer:
-      "Özel okul, kolej, kurs merkezi, etüt merkezi ve rehberlik odaklı eğitim kurumları için tasarlanmış çok kiracılı (multi-tenant) bir okul yönetim platformudur."
-  },
-  {
-    question: "Öğrenci takip sistemi neleri kapsar?",
-    answer:
-      "Devamsızlık ve yoklama takibi, öğretmen gözlemleri, rehberlik notları, risk sinyalleri ve veli bilgilendirme süreçleri tek öğrenci takip sisteminde birleşir."
-  },
-  {
-    question: "Okul takip sistemi ne işe yarar?",
-    answer:
-      "Kurum operasyonlarını, devamsızlık trendlerini, yoklama tamamlama durumunu ve sınıf metriklerini gerçek zamanlı izlemenizi sağlar."
-  },
-  {
-    question: "Veli takip sistemi var mı?",
-    answer:
-      "Evet. Veliler devamsızlık, ders programı ve kurum duyurularını mobil uyumlu veli panelinden takip eder."
-  },
-  {
-    question: "ogta.ai nedir?",
-    answer:
-      "Okul operasyonlarına gömülü komut asistanıdır. Yoklama, gözlem ve operasyonel işlemleri doğal dille hızlandırır; kritik aksiyonlar yetki ve onay kontrolünden geçer."
-  },
-  {
-    question: "Okul yazılımı fiyatlandırması nasıl?",
-    answer:
-      "Starter, Core ve Premium paketlerle öğrenci bazlı yıllık lisans sunulur. Demo ve teklif için iletişim formunu kullanabilirsiniz."
-  },
-  {
-    question: "Verilerimiz güvende mi?",
-    answer:
-      "Tenant izolasyonu, rol tabanlı erişim (RBAC) ve denetim izi ile KVKK odaklı veri koruma sağlanır."
-  }
-] as const;
-
 export const STATIC_SITEMAP_PATHS: SitemapEntry[] = [
   { path: "/", priority: 1.0, changefreq: "weekly" },
   { path: "/cozumler", priority: 0.99, changefreq: "weekly" },
+  { path: "/blog", priority: 0.9, changefreq: "weekly" },
   { path: "/hakkimizda", priority: 0.8, changefreq: "monthly" },
   { path: "/lisanslama", priority: 0.85, changefreq: "monthly" },
   { path: "/sss", priority: 0.8, changefreq: "monthly" },
@@ -167,49 +122,6 @@ export function organizationJsonLd() {
   };
 }
 
-export function softwareApplicationJsonLd() {
-  return {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    name: SEO.siteName,
-    alternateName: [
-      "OGTA Okul Yazılımı",
-      "OGTA Okul Yönetim Sistemi",
-      "OGTA Okul Yönetim Yazılımı",
-      "OGTA Okul Takip Sistemi",
-      "OGTA Öğrenci Takip Sistemi",
-      "OGTA Okul Sistemi",
-      "OGTA Eğitim Kurumu Yazılımı",
-      "OGTA Yoklama Sistemi"
-    ],
-    applicationCategory: "BusinessApplication",
-    applicationSubCategory: "School Management Software",
-    operatingSystem: "Web, iOS, Android",
-    url: absoluteUrl("/"),
-    description: SEO.description,
-    inLanguage: "tr-TR",
-    offers: {
-      "@type": "AggregateOffer",
-      priceCurrency: "USD",
-      lowPrice: "5",
-      highPrice: "15",
-      offerCount: "3"
-    },
-    featureList: [
-      "Okul yazılımı",
-      "Okul yönetim sistemi",
-      "Öğrenci takip sistemi",
-      "Okul takip sistemi",
-      "Devamsızlık takip sistemi",
-      "Veli takip sistemi",
-      "Yoklama sistemi",
-      "Ders programı yazılımı",
-      "Rehberlik yazılımı",
-      "ogta.ai komut asistanı"
-    ]
-  };
-}
-
 export function webSiteJsonLd() {
   return {
     "@context": "https://schema.org",
@@ -256,7 +168,7 @@ export function solutionsHubJsonLd() {
       itemListElement: solutionPages.map((page, index) => ({
         "@type": "ListItem",
         position: index + 1,
-        name: page.h1,
+        name: page.shortLabel,
         url: absoluteUrl(page.path)
       }))
     }
@@ -284,11 +196,18 @@ export function solutionPageJsonLd(config: SolutionPageConfig) {
         width: SOCIAL_IMAGE.width,
         height: SOCIAL_IMAGE.height
       },
-      about: {
-        "@type": "SoftwareApplication",
-        name: "OGTA",
-        applicationCategory: "School Management Software"
-      }
+      about: { "@type": "Thing", name: config.h1 },
+      ...(config.screenshots.length > 0
+        ? {
+            image: config.screenshots.map((shot) => ({
+              "@type": "ImageObject",
+              url: absoluteUrl(shot.src),
+              width: shot.width,
+              height: shot.height,
+              caption: shot.caption
+            }))
+          }
+        : {})
     },
     {
       "@context": "https://schema.org",
@@ -303,6 +222,68 @@ export function solutionPageJsonLd(config: SolutionPageConfig) {
   ];
 }
 
+export function guideJsonLd(article: GuideArticle) {
+  const pageUrl = absoluteUrl(article.path);
+  const publisher = {
+    "@type": "Organization",
+    name: SEO.legalName,
+    url: absoluteUrl("/"),
+    logo: { "@type": "ImageObject", url: absoluteUrl("/ogta-logo.png") }
+  };
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      headline: article.h1,
+      description: article.metaDescription,
+      inLanguage: "tr-TR",
+      datePublished: article.published,
+      dateModified: article.published,
+      articleSection: article.topic,
+      mainEntityOfPage: { "@type": "WebPage", "@id": pageUrl },
+      image: [seoImageUrl()],
+      author: publisher,
+      publisher
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Anasayfa", item: absoluteUrl("/") },
+        { "@type": "ListItem", position: 2, name: "Rehber", item: absoluteUrl("/blog") },
+        { "@type": "ListItem", position: 3, name: article.h1, item: pageUrl }
+      ]
+    }
+  ];
+}
+
+export function guideHubJsonLd() {
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "Blog",
+      name: "OGTA Rehber",
+      description: "Okul yöneticileri için öğrenci takibi, devamsızlık, ders programı ve veli iletişimi üzerine rehber yazıları.",
+      url: absoluteUrl("/blog"),
+      inLanguage: "tr-TR",
+      blogPost: guideArticles.map((article) => ({
+        "@type": "BlogPosting",
+        headline: article.h1,
+        url: absoluteUrl(article.path),
+        datePublished: article.published
+      }))
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Anasayfa", item: absoluteUrl("/") },
+        { "@type": "ListItem", position: 2, name: "Rehber", item: absoluteUrl("/blog") }
+      ]
+    }
+  ];
+}
+
 export function structuredDataGraph(items: unknown | unknown[] = []) {
   return {
     "@context": "https://schema.org",
@@ -311,7 +292,7 @@ export function structuredDataGraph(items: unknown | unknown[] = []) {
 }
 
 export function allStructuredData(extra: unknown | unknown[] = []) {
-  return structuredDataGraph([organizationJsonLd(), softwareApplicationJsonLd(), webSiteJsonLd(), extra]);
+  return structuredDataGraph([organizationJsonLd(), webSiteJsonLd(), extra]);
 }
 
 export function seoImageUrl() {
@@ -326,6 +307,11 @@ export function sitemapEntries(): SitemapEntry[] {
       path: page.path,
       priority: page.sitemapPriority,
       changefreq: "weekly" as const
+    })),
+    ...guideArticles.map((article) => ({
+      path: article.path,
+      priority: article.sitemapPriority,
+      changefreq: "monthly" as const
     }))
   ];
 

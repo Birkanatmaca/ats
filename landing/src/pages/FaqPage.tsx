@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { ArrowRight, Plus, Search } from "lucide-react";
 import { PageHero } from "../components/PageHero";
 import { PageSeo } from "../components/PageSeo";
@@ -92,18 +92,15 @@ export function FaqPage() {
                         <Plus size={18} />
                       </i>
                     </button>
-                    <AnimatePresence initial={false}>
-                      {isOpen ? (
-                        <motion.div
-                          animate={{ height: "auto", opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          initial={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.26, ease: "easeOut" }}
-                        >
-                          <p>{item.answer}</p>
-                        </motion.div>
-                      ) : null}
-                    </AnimatePresence>
+                    {/* Cevap kapalıyken de sayfada durur: arama motorları ve ekran okuyucular metni okuyabilir. */}
+                    <motion.div
+                      animate={{ height: isOpen ? "auto" : 0, opacity: isOpen ? 1 : 0 }}
+                      aria-hidden={!isOpen}
+                      initial={false}
+                      transition={{ duration: 0.26, ease: "easeOut" }}
+                    >
+                      <p>{item.answer}</p>
+                    </motion.div>
                   </article>
                 );
               })}
