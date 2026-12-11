@@ -29,6 +29,11 @@ export default function FirstLoginScreen() {
     try {
       const session = await api.changePassword({ newPassword: password });
       await signIn(session);
+      // Rolü için zorunluysa şifreden sonra iki adımlı doğrulama kurulur.
+      if (session.principal.mustSetupTwoFactor) {
+        router.replace("/(auth)/two-factor-setup");
+        return;
+      }
       const shell = resolveMobileShell(session.principal.role);
       router.replace(shellHref(shell));
     } catch (err) {

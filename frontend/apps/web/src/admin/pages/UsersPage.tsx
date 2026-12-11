@@ -1,4 +1,5 @@
 import { useSuspendedModules } from "../../lib/modules";
+import { TwoFactorResetButton } from "../../auth/TwoFactorResetButton";
 import {
   Building2,
   CheckCircle2,
@@ -51,6 +52,7 @@ export function UsersPage({ users, institutions, onRefresh }: { users: UserAccou
   const [savingCreate, setSavingCreate] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
   const [userError, setUserError] = useState<string | null>(null);
+  const [twoFactorNotice, setTwoFactorNotice] = useState<string | null>(null);
 
   const userStats = useMemo(() => {
     const activeUsers = users.filter((user) => user.status === "active").length;
@@ -345,6 +347,7 @@ export function UsersPage({ users, institutions, onRefresh }: { users: UserAccou
                               setUserError(null);
                               setSelectedUser(user);
                               setEditingUser(user);
+                              setTwoFactorNotice(null);
                             }}
                             type="button"
                           >
@@ -508,6 +511,21 @@ export function UsersPage({ users, institutions, onRefresh }: { users: UserAccou
             </div>
           </label>
           {protectedSelection ? <p className="usr-protected">Süper admin hesabı bu ekrandan değiştirilemez.</p> : null}
+          {editingUser && !protectedSelection ? (
+            <div>
+              <TwoFactorResetButton
+                onResult={(result) => {
+                  setUserError(result.ok ? null : result.message);
+                  if (result.ok) {
+                    setTwoFactorNotice(result.message);
+                  }
+                }}
+                userId={editingUser.id}
+                userName={editingUser.fullName}
+              />
+              {twoFactorNotice ? <p className="usr-protected">{twoFactorNotice}</p> : null}
+            </div>
+          ) : null}
           <div className="sa-modal-actions">
             <button
               className="ghost-action"

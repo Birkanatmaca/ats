@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { LOGOUT_ALL_CONFIRM_MESSAGE, logoutAllDevices } from "../../auth/handleLogout";
 import type { AuthSession } from "../../lib/api";
 import { ApiError, api, storeAuthSession } from "../../lib/api";
+import { TwoFactorCard } from "../../auth/TwoFactorCard";
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -74,6 +75,8 @@ export function ProfileSecurityCard({
   }
 
   return (
+    <>
+    <TwoFactorCard onSessionUpdate={onSessionUpdate} session={session} />
     <div className="profile-security-layout">
       <article className="guidance-data-card">
         <header className="guidance-data-card-head">
@@ -165,5 +168,6 @@ export function ProfileSecurityCard({
         </div>
       </article>
     </div>
+    </>
   );
 }

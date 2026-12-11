@@ -12,7 +12,13 @@ import (
 const (
 	TokenTypeAccess  = "access"
 	TokenTypeRefresh = "refresh"
+	// TokenTypeTwoFactor: şifre doğrulandıktan sonra, kod girilene kadar geçerli kısa ömürlü ara token.
+	// Hiçbir uca erişim vermez; yalnızca /auth/2fa/verify kabul eder.
+	TokenTypeTwoFactor = "2fa"
 )
+
+// twoFactorChallengeLifetime: kullanıcının şifreden sonra kodu girmesi için tanınan süre.
+const twoFactorChallengeLifetime = 5 * time.Minute
 
 var (
 	ErrInvalidToken   = errors.New("invalid token")
@@ -33,6 +39,8 @@ type Claims struct {
 	Name               string `json:"name"`
 	Email              string `json:"email"`
 	MustChangePassword bool   `json:"must_change_password"`
+	TwoFactorEnabled   bool   `json:"two_factor_enabled,omitempty"`
+	MustSetupTwoFactor bool   `json:"must_setup_2fa,omitempty"`
 	TokenType          string `json:"token_type"`
 	// SessionID cihaz oturumunu belirtir; yenileme token'ında ID (jti) o anki dönüşüm kimliğidir.
 	SessionID string `json:"sid,omitempty"`
@@ -92,6 +100,8 @@ func (j *JWT) issue(principal identitydomain.Principal, tokenType string, tokenI
 		Name:               principal.Name,
 		Email:              principal.Email,
 		MustChangePassword: principal.MustChangePassword,
+		TwoFactorEnabled:   principal.TwoFactorEnabled,
+		MustSetupTwoFactor: principal.MustSetupTwoFactor,
 		TokenType:          tokenType,
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
@@ -133,6 +143,39 @@ func (j *JWT) ParseAccess(tokenString string) (Claims, error) {
 	return claims, nil
 }
 
+// IssueTwoFactorChallenge şifresi doğrulanmış kullanıcı için kod adımının ara token'ını üretir.
+func (j *JWT) IssueTwoFactorChallenge(userID string, now time.Time) (string, error) {
+	claims := Claims{
+		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   userID,
+			ExpiresAt: jwt.NewNumericDate(now.Add(twoFactorChallengeLifetime)),
+			IssuedAt:  jwt.NewNumericDate(now),
+			Issuer:    "ots-api",
+		},
+		TokenType: TokenTypeTwoFactor,
+	}
+	signed, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(j.secret)
+	if err != nil {
+		return "", fmt.Errorf("sign token: %w", err)
+	}
+	return signed, nil
+}
+
+// ParseTwoFactorChallenge ara token'ı doğrular ve kullanıcı kimliğini döner.
+func (j *JWT) ParseTwoFactorChallenge(tokenString string) (string, error) {
+	claims, err := j.Parse(tokenString)
+	if err != nil {
+		return "", err
+	}
+	if claims.TokenType != TokenTypeTwoFactor {
+		return "", ErrWrongTokenType
+	}
+	if claims.Subject == "" {
+		return "", ErrInvalidToken
+	}
+	return claims.Subject, nil
+}
+
 func (j *JWT) ParseRefresh(tokenString string) (Claims, error) {
 	claims, err := j.Parse(tokenString)
 	if err != nil {
@@ -155,6 +198,8 @@ func PrincipalFromClaims(claims Claims) identitydomain.Principal {
 		Name:               claims.Name,
 		Email:              claims.Email,
 		MustChangePassword: claims.MustChangePassword,
+		TwoFactorEnabled:   claims.TwoFactorEnabled,
+		MustSetupTwoFactor: claims.MustSetupTwoFactor,
 		SessionID:          claims.SessionID,
 	}
 }

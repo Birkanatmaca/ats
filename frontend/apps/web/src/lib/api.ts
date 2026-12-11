@@ -22,6 +22,10 @@ export type Principal = {
   name: string;
   email?: string;
   mustChangePassword: boolean;
+  /** Hesapta iki adımlı doğrulama açık. */
+  twoFactorEnabled: boolean;
+  /** Rol için iki adımlı doğrulama zorunlu ama henüz kurulmamış; kurulana kadar başka sayfa açılmaz. */
+  mustSetupTwoFactor: boolean;
 };
 
 export type UserProfile = {
@@ -78,6 +82,35 @@ export type AuthSession = {
   principal: Principal;
   expiresAt: string;
   refreshExpiresAt?: string;
+};
+
+/** Şifre doğru ama hesapta iki adımlı doğrulama var: oturum açılmadı, kod adımı gerekiyor. */
+export type TwoFactorChallenge = {
+  twoFactorRequired: true;
+  challengeToken: string;
+};
+
+export type LoginResult = AuthSession | TwoFactorChallenge;
+
+export function isTwoFactorChallenge(result: LoginResult): result is TwoFactorChallenge {
+  return "twoFactorRequired" in result && result.twoFactorRequired === true;
+}
+
+export type TwoFactorStatus = {
+  enabled: boolean;
+  /** Rol için zorunlu; kapatılamaz. */
+  required: boolean;
+  recoveryCodesLeft: number;
+};
+
+export type TwoFactorSetup = {
+  secret: string;
+  otpauthUrl: string;
+};
+
+export type TwoFactorEnabledResult = {
+  recoveryCodes: string[];
+  session: AuthSession;
 };
 
 export type SchoolClassRecord = {
@@ -2000,11 +2033,18 @@ export function readAuthSession(): AuthSession | null {
         return null;
       }
     }
-    session.principal.mustChangePassword = Boolean(session.principal.mustChangePassword);
+    normalizePrincipal(session.principal);
     return session as AuthSession;
   } catch {
     return null;
   }
+}
+
+/** Eski sürümde saklanmış ya da alanı eksik gelen oturumlarda bayrakları kesin değere çevirir. */
+function normalizePrincipal(principal: Principal) {
+  principal.mustChangePassword = Boolean(principal.mustChangePassword);
+  principal.twoFactorEnabled = Boolean(principal.twoFactorEnabled);
+  principal.mustSetupTwoFactor = Boolean(principal.mustSetupTwoFactor);
 }
 
 export function storeAuthSession(session: AuthSession) {
@@ -2082,7 +2122,7 @@ async function refreshSession(): Promise<AuthSession | null> {
           endLocalSession();
           return null;
         }
-        next.principal.mustChangePassword = Boolean(next.principal.mustChangePassword);
+        normalizePrincipal(next.principal);
         storeAuthSession(next);
         return next;
       } catch {
@@ -2167,9 +2207,38 @@ function asArray<T>(value: T[] | null | undefined): T[] {
 
 export const api = {
   login: (payload: { email: string; password: string; portal?: "admin" }) =>
-    request<AuthSession>("/api/v1/auth/login", {
+    request<LoginResult>("/api/v1/auth/login", {
       method: "POST",
       body: JSON.stringify(payload)
+    }),
+  /** Girişin ikinci adımı: 6 haneli kod ya da yedek kod. */
+  twoFactorVerify: (payload: { challengeToken: string; code: string }) =>
+    request<AuthSession>("/api/v1/auth/2fa/verify", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }),
+  twoFactorStatus: () => request<TwoFactorStatus>("/api/v1/auth/2fa"),
+  twoFactorSetup: () => request<TwoFactorSetup>("/api/v1/auth/2fa/setup", { method: "POST", body: "{}" }),
+  twoFactorEnable: (payload: { code: string }) =>
+    request<TwoFactorEnabledResult>("/api/v1/auth/2fa/enable", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }),
+  twoFactorDisable: (payload: { code: string; currentPassword: string }) =>
+    request<{ status: string }>("/api/v1/auth/2fa/disable", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }),
+  twoFactorRecoveryCodes: (payload: { code: string; currentPassword: string }) =>
+    request<{ recoveryCodes: string[] }>("/api/v1/auth/2fa/recovery-codes", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }),
+  /** Telefonunu kaybeden kullanıcının iki adımlı doğrulamasını yönetici olarak sıfırlar. */
+  resetUserTwoFactor: (userId: string) =>
+    request<{ status: string }>(`/api/v1/users/${encodeURIComponent(userId)}/two-factor/reset`, {
+      method: "POST",
+      body: "{}"
     }),
   /** `currentPassword` yalnızca zorunlu ilk giriş (mustChangePassword) durumunda atlanabilir. */
   changePassword: (payload: { newPassword: string; currentPassword?: string }) =>

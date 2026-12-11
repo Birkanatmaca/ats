@@ -26,6 +26,10 @@ export type Principal = {
   name: string;
   email?: string;
   mustChangePassword: boolean;
+  /** Hesapta iki adımlı doğrulama açık. */
+  twoFactorEnabled: boolean;
+  /** Rol için iki adımlı doğrulama zorunlu ama henüz kurulmamış; kurulana kadar uygulama açılmaz. */
+  mustSetupTwoFactor: boolean;
 };
 
 export type AuthSession = {
@@ -34,6 +38,35 @@ export type AuthSession = {
   principal: Principal;
   expiresAt: string;
   refreshExpiresAt?: string;
+};
+
+/** Şifre doğru ama hesapta iki adımlı doğrulama var: oturum açılmadı, kod adımı gerekiyor. */
+export type TwoFactorChallenge = {
+  twoFactorRequired: true;
+  challengeToken: string;
+};
+
+export type LoginResult = AuthSession | TwoFactorChallenge;
+
+export function isTwoFactorChallenge(result: LoginResult): result is TwoFactorChallenge {
+  return "twoFactorRequired" in result && result.twoFactorRequired === true;
+}
+
+export type TwoFactorStatus = {
+  enabled: boolean;
+  /** Rol için zorunlu; kapatılamaz. */
+  required: boolean;
+  recoveryCodesLeft: number;
+};
+
+export type TwoFactorSetup = {
+  secret: string;
+  otpauthUrl: string;
+};
+
+export type TwoFactorEnabledResult = {
+  recoveryCodes: string[];
+  session: AuthSession;
 };
 
 export type FileUploadMeta = {

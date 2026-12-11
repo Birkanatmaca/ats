@@ -62,7 +62,9 @@ type Dependencies struct {
 	FileStorage   *storage.LocalStore
 	Delegation    DelegationStore
 	Staff         StaffStore
-	Clock         func() time.Time
+	// MailTest ayarlardaki SMTP hesabıyla bir deneme iletisi gönderir ve alıcı adresini döner (nil: yok).
+	MailTest func(ctx context.Context) (string, error)
+	Clock    func() time.Time
 }
 
 type Handler struct {
@@ -95,6 +97,9 @@ type Handler struct {
 	loginByAccount   *ratelimit.Attempts
 	loginByIP        *ratelimit.Attempts
 	forgotByIP       *ratelimit.Attempts
+	// İki adımlı doğrulama kodu denemeleri (bkz. twoFactorThrottled).
+	twoFactorByUser *ratelimit.Attempts
+	mailTest        func(ctx context.Context) (string, error)
 }
 
 func New(deps Dependencies) *Handler {
@@ -103,6 +108,7 @@ func New(deps Dependencies) *Handler {
 		loginByAccount:   ratelimit.NewAttempts(40, 15*time.Minute, deps.Clock),
 		loginByIP:        ratelimit.NewAttempts(60, 15*time.Minute, deps.Clock),
 		forgotByIP:       ratelimit.NewAttempts(10, 15*time.Minute, deps.Clock),
+		twoFactorByUser:  ratelimit.NewAttempts(6, 15*time.Minute, deps.Clock),
 		identity:         deps.Identity,
 		school:           deps.School,
 		scheduling:       deps.Scheduling,
@@ -126,6 +132,7 @@ func New(deps Dependencies) *Handler {
 		delegation:       deps.Delegation,
 		staff:            deps.Staff,
 		clock:            deps.Clock,
+		mailTest:         deps.MailTest,
 	}
 }
 
@@ -140,6 +147,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/auth/password/forgot", h.forgotPassword)
 	mux.HandleFunc("POST /api/v1/auth/password/reset", h.resetPassword)
 	mux.HandleFunc("GET /api/v1/me", h.me)
+	h.registerTwoFactorRoutes(mux)
 	h.registerDelegationRoutes(mux)
 	h.registerStaffRoutes(mux)
 	h.registerProfileRoutes(mux)
@@ -1046,6 +1054,19 @@ func (h *Handler) testSuperAdminMail(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		httpx.WriteError(w, http.StatusInternalServerError, "MAIL_TEST_FAILED", "E-posta bağlantı testi çalıştırılamadı.", nil)
 		return
+	}
+	// Sunucuya ulaşılabiliyorsa gerçek bir deneme iletisi gönderilir: kullanıcı adı, şifre ve gönderen
+	// adresinin kabul edildiği ancak böyle anlaşılır.
+	if result.OK && h.mailTest != nil {
+		started := h.clock()
+		to, sendErr := h.mailTest(r.Context())
+		result.LatencyMs = h.clock().Sub(started).Milliseconds()
+		if sendErr != nil {
+			result.OK = false
+			result.Message = "Deneme iletisi gönderilemedi: " + sendErr.Error()
+		} else {
+			result.Message = "Deneme iletisi " + to + " adresine gönderildi. Gelen kutusunu kontrol edin."
+		}
 	}
 	httpx.WriteJSON(w, http.StatusOK, result, nil)
 }

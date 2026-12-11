@@ -13,6 +13,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { MaintenancePage } from "./pages/MaintenancePage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { RoleDashboardPage } from "./pages/RoleDashboardPage";
+import { TwoFactorSetupPage } from "./pages/TwoFactorSetupPage";
 
 export function App() {
   const [session, setSession] = useState<AuthSession | null>(() => readAuthSession());
@@ -39,6 +40,8 @@ export function App() {
   const homePath = session
     ? session.principal.mustChangePassword
       ? "/first-login"
+      : session.principal.mustSetupTwoFactor
+        ? "/two-factor-setup"
       : session.principal.role === "super_admin"
         ? "/securityadmin/overview"
         : session.principal.role === "principal" || session.principal.role === "system_admin"
@@ -67,7 +70,7 @@ export function App() {
         path="/maintenance"
         element={
           systemStatus ? (
-            session?.principal.role === "super_admin" && !session.principal.mustChangePassword ? (
+            session?.principal.role === "super_admin" && !session.principal.mustChangePassword && !session.principal.mustSetupTwoFactor ? (
               <Navigate to="/securityadmin/overview" replace />
             ) : (
               <MaintenancePage status={systemStatus} onLogout={session ? () => handleLogout(setSession) : undefined} />
@@ -91,6 +94,20 @@ export function App() {
         }
       />
 
+      {/* Şifre belirlendikten sonra, rolü için zorunluysa iki adımlı doğrulama kurulur. */}
+      <Route
+        path="/two-factor-setup"
+        element={
+          !session ? (
+            <Navigate to="/login" replace />
+          ) : session.principal.mustChangePassword || !session.principal.mustSetupTwoFactor ? (
+            <Navigate to={homePath} replace />
+          ) : (
+            <TwoFactorSetupPage session={session} onSessionUpdated={setSession} onLogout={() => handleLogout(setSession)} />
+          )
+        }
+      />
+
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
 
@@ -104,6 +121,8 @@ export function App() {
             <Navigate to="/dashboard" replace />
           ) : session.principal.mustChangePassword ? (
             <Navigate to="/first-login" replace />
+          ) : session.principal.mustSetupTwoFactor ? (
+            <Navigate to="/two-factor-setup" replace />
           ) : (
             <SuperAdminConsole
               session={session}
@@ -125,6 +144,8 @@ export function App() {
             <Navigate to="/maintenance" replace />
           ) : session.principal.mustChangePassword ? (
             <Navigate to="/first-login" replace />
+          ) : session.principal.mustSetupTwoFactor ? (
+            <Navigate to="/two-factor-setup" replace />
           ) : session.principal.role === "super_admin" ? (
             <Navigate to="/securityadmin/overview" replace />
           ) : (

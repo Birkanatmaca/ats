@@ -64,6 +64,19 @@ type Service struct {
 
 	sessionMu    sync.Mutex
 	sessionCache map[string]sessionState
+
+	// İki adımlı doğrulama (bkz. two_factor.go). twoFactor nil ise özellik kapalıdır.
+	twoFactor         TwoFactorStore
+	twoFactorKey      []byte
+	twoFactorRequired map[domain.Role]bool
+
+	// sendPasswordReset sıfırlama bağlantısını kullanıcıya e-postayla yollar (nil ise gönderim kapalı).
+	sendPasswordReset func(ctx context.Context, email string, token string) error
+}
+
+// SetPasswordResetSender şifre sıfırlama e-postalarının gönderimini açar.
+func (s *Service) SetPasswordResetSender(send func(ctx context.Context, email string, token string) error) {
+	s.sendPasswordReset = send
 }
 
 // sessionState, her istekte veritabanına gitmemek için kısa süre önbelleklenen oturum durumudur.
@@ -110,6 +123,18 @@ func (s *Service) Login(ctx context.Context, input domain.LoginInput) (domain.Au
 		s.repo.RecordAuthenticationAudit(ctx, principal, "auth.login_suspended_module", "{}")
 		return domain.AuthSession{}, ErrModuleSuspended
 	}
+	if err := s.applyTwoFactor(ctx, &principal); err != nil {
+		return domain.AuthSession{}, err
+	}
+	// İki adımlı doğrulama kuruluysa oturum henüz açılmaz; kod adımı için kısa ömürlü ara token döner.
+	if principal.TwoFactorEnabled {
+		challenge, err := s.jwt.IssueTwoFactorChallenge(principal.UserID, s.clock().UTC())
+		if err != nil {
+			return domain.AuthSession{}, err
+		}
+		s.repo.RecordAuthenticationAudit(ctx, principal, "auth.login_two_factor_challenge", "{}")
+		return domain.AuthSession{TwoFactorRequired: true, ChallengeToken: challenge}, nil
+	}
 	s.repo.RecordAuthenticationAudit(ctx, principal, "auth.login", "{}")
 
 	return s.startSession(ctx, principal)
@@ -151,6 +176,9 @@ func (s *Service) Refresh(ctx context.Context, input domain.RefreshInput) (domai
 		return domain.AuthSession{}, ErrInvalidRefreshToken
 	}
 	principal.SessionID = claims.SessionID
+	if err := s.applyTwoFactor(ctx, &principal); err != nil {
+		return domain.AuthSession{}, err
+	}
 	return s.issueSession(principal, refreshID)
 }
 
@@ -298,6 +326,9 @@ func (s *Service) ChangePassword(ctx context.Context, principal domain.Principal
 	if !ok {
 		return domain.AuthSession{}, ErrUserNotFound
 	}
+	if err := s.applyTwoFactor(ctx, &updated); err != nil {
+		return domain.AuthSession{}, err
+	}
 
 	return s.startSession(ctx, updated)
 }
@@ -320,6 +351,15 @@ func (s *Service) ForgotPassword(ctx context.Context, input domain.PasswordForgo
 	}
 	if token != "" {
 		result.ResetToken = token
+		// Gönderim arka planda yapılır: yanıt süresi hesabın var olup olmadığını ele vermez ve
+		// yavaş bir posta sunucusu isteği bekletmez. Hata kullanıcıya gösterilmez, kayda düşer.
+		if send := s.sendPasswordReset; send != nil {
+			go func() {
+				sendCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+				defer cancel()
+				_ = send(sendCtx, email, token)
+			}()
+		}
 	}
 	return result, nil
 }

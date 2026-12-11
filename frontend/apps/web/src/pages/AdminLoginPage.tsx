@@ -4,7 +4,8 @@ import { useState } from "react";
 import { isValidEmail } from "../auth/formValidation";
 import { useToast } from "../components/toast/ToastProvider";
 import type { AuthSession } from "../lib/api";
-import { api, storeAuthSession } from "../lib/api";
+import { api, isTwoFactorChallenge, storeAuthSession } from "../lib/api";
+import { TwoFactorLoginStep } from "../auth/TwoFactorLoginStep";
 import "./AdminLoginPage.css";
 
 /**
@@ -17,6 +18,7 @@ export function AdminLoginPage({ onLogin }: { onLogin: (session: AuthSession) =>
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [challengeToken, setChallengeToken] = useState<string | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -32,9 +34,14 @@ export function AdminLoginPage({ onLogin }: { onLogin: (session: AuthSession) =>
 
     setLoading(true);
     try {
-      const session = await api.login({ email: trimmedEmail, password, portal: "admin" });
-      storeAuthSession(session);
-      onLogin(session);
+      const result = await api.login({ email: trimmedEmail, password, portal: "admin" });
+      if (isTwoFactorChallenge(result)) {
+        setPassword("");
+        setChallengeToken(result.challengeToken);
+        return;
+      }
+      storeAuthSession(result);
+      onLogin(result);
     } catch {
       toast.error("Giriş başarısız. Bilgilerinizi kontrol edin.");
     } finally {
@@ -60,6 +67,20 @@ export function AdminLoginPage({ onLogin }: { onLogin: (session: AuthSession) =>
           <p>Bu sayfa yalnızca OGTA platform yöneticileri içindir. Tüm giriş denemeleri kayıt altına alınır.</p>
         </div>
 
+        {challengeToken ? (
+          <div className="adminlogin__form adminlogin__form--code">
+            <TwoFactorLoginStep
+              challengeToken={challengeToken}
+              fieldClassName="adminlogin__field adminlogin__field--code"
+              onCancel={(message) => {
+                setChallengeToken(null);
+                if (message) toast.error(message);
+              }}
+              onLogin={onLogin}
+              submitClassName="adminlogin__submit"
+            />
+          </div>
+        ) : (
         <form className="adminlogin__form" noValidate onSubmit={(event) => void submit(event)}>
           <label className="adminlogin__field">
             <span>E-posta</span>
@@ -102,6 +123,7 @@ export function AdminLoginPage({ onLogin }: { onLogin: (session: AuthSession) =>
             Güvenli giriş
           </button>
         </form>
+        )}
 
         <p className="adminlogin__foot">
           Okul hesabınız mı var? <a href="/login">Okul girişine gidin</a>

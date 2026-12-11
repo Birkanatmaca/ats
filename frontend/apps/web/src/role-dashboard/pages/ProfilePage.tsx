@@ -6,6 +6,7 @@ import { roleLabel, statusLabel } from "../../admin/utils/labels";
 import type { AuthSession, Role, UserAccount, UserProfile } from "../../lib/api";
 import { ApiError, api, storeAuthSession } from "../../lib/api";
 import { ProfileSecurityCard } from "./ProfileSecurityCard";
+import { TwoFactorResetButton } from "../../auth/TwoFactorResetButton";
 import "../guidance/GuidanceDataPage.css";
 import "./ProfilePage.css";
 
@@ -491,6 +492,32 @@ export function ProfilePage({
       )}
 
       {!loading && editingSelf ? <ProfileSecurityCard session={session} onSessionUpdate={onSessionUpdate} /> : null}
+
+      {/* Müdür, telefonunu kaybeden öğretmen, personel, veli ya da öğrencinin 2FA'sını sıfırlayabilir. */}
+      {!loading && isManager && !editingSelf && selectedProfile && !["principal", "system_admin", "super_admin"].includes(selectedProfile.role) ? (
+        <article className="guidance-data-card">
+          <header className="guidance-data-card-head">
+            <h2>İki adımlı doğrulama</h2>
+            <span>{selectedProfile.fullName}</span>
+          </header>
+          <div className="profile-details-body">
+            <p className="profile-field-hint">
+              Kullanıcı telefonuna ve yedek kodlarına ulaşamıyorsa iki adımlı doğrulamasını sıfırlayın. Açık
+              oturumları kapanır; şifresiyle yeniden giriş yapar.
+            </p>
+            <div>
+              <TwoFactorResetButton
+                onResult={(result) => {
+                  setMessage(result.ok ? result.message : null);
+                  setError(result.ok ? null : result.message);
+                }}
+                userId={selectedProfile.id}
+                userName={selectedProfile.fullName}
+              />
+            </div>
+          </div>
+        </article>
+      ) : null}
     </section>
   );
 }

@@ -66,6 +66,8 @@ export async function readAuthSession(): Promise<AuthSession | null> {
       }
     }
     session.principal.mustChangePassword = Boolean(session.principal.mustChangePassword);
+    session.principal.twoFactorEnabled = Boolean(session.principal.twoFactorEnabled);
+    session.principal.mustSetupTwoFactor = Boolean(session.principal.mustSetupTwoFactor);
     return session as AuthSession;
   } catch {
     return null;

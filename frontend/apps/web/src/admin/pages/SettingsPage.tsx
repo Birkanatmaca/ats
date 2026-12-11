@@ -99,9 +99,11 @@ export function SettingsPage({
     setNotice(null);
     setTestResult(null);
     try {
+      // Sunucu yalnızca yazılabilir alanları kabul eder; passwordSet / passwordHint gönderilirse isteği reddeder.
+      const { passwordSet: _passwordSet, passwordHint: _passwordHint, ...mailFields } = mailDraft;
       const updated = await api.updateSuperAdminSettings({
         mail: {
-          ...mailDraft,
+          ...mailFields,
           password: clearMailPassword ? undefined : mailPassword.trim() || undefined,
           clearPassword: clearMailPassword
         }
@@ -123,9 +125,10 @@ export function SettingsPage({
     setNotice(null);
     setTestResult(null);
     try {
+      const { apiKeySet: _apiKeySet, apiKeyHint: _apiKeyHint, ...smsFields } = smsDraft;
       const updated = await api.updateSuperAdminSettings({
         sms: {
-          ...smsDraft,
+          ...smsFields,
           apiKey: clearSMSKey ? undefined : smsApiKey.trim() || undefined,
           clearApiKey: clearSMSKey
         }

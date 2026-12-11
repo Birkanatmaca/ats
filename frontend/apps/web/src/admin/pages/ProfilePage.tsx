@@ -1,4 +1,5 @@
 import { KeyRound, Loader2, LogOut, Mail, Save, ShieldCheck, UserRound } from "lucide-react";
+import { TwoFactorCard } from "../../auth/TwoFactorCard";
 import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
 import type { AuthSession, UserProfile } from "../../lib/api";
@@ -280,6 +281,14 @@ export function ProfilePage({
               <ShieldCheck size={14} /> Bu hesap yalnızca yönetim girişinden kullanılabilir.
             </p>
           </article>
+
+          <TwoFactorCard
+            bodyClassName="tfa-flow"
+            className="prf-card prf-card--two-factor"
+            headClassName="prf-card-head"
+            onSessionUpdate={onSessionUpdate}
+            session={session}
+          />
 
           <article className="prf-card prf-card--sessions">
             <div className="prf-card-head">

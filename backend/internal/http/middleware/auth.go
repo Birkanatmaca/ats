@@ -58,6 +58,14 @@ func JWTAuth(jwtIssuer *platformauth.JWT, checker SessionChecker) Middleware {
 				return
 			}
 
+			// Rolü için iki adımlı doğrulama zorunlu olan hesap, kurulumu bitirene kadar yalnızca
+			// kurulum uçlarına erişebilir. Sıra önce şifrededir: geçici şifreli hesap yukarıdaki
+			// denetimden geçip şifresini değiştirir, kurulum ondan sonra istenir.
+			if principal.MustSetupTwoFactor && !principal.MustChangePassword && !allowedBeforeTwoFactorSetup(r.URL.Path) {
+				httpx.WriteError(w, http.StatusForbidden, "TWO_FACTOR_SETUP_REQUIRED", "Devam etmek için önce iki adımlı doğrulamayı kurun.", nil)
+				return
+			}
+
 			next.ServeHTTP(w, r.WithContext(identity.WithPrincipal(r.Context(), principal)))
 		})
 	}
@@ -66,7 +74,7 @@ func JWTAuth(jwtIssuer *platformauth.JWT, checker SessionChecker) Middleware {
 func isPublicPath(path string) bool {
 	switch path {
 	case "/healthz", "/api/v1/system/status", "/api/v1/auth/login", "/api/v1/auth/refresh",
-		"/api/v1/auth/password/forgot", "/api/v1/auth/password/reset":
+		"/api/v1/auth/password/forgot", "/api/v1/auth/password/reset", "/api/v1/auth/2fa/verify":
 		return true
 	default:
 		return strings.HasPrefix(path, "/api/v1/files/public/")
@@ -76,6 +84,16 @@ func isPublicPath(path string) bool {
 func allowedBeforePasswordChange(path string) bool {
 	switch path {
 	case "/api/v1/me", "/api/v1/auth/logout", "/api/v1/auth/logout-all", "/api/v1/auth/password/first-login":
+		return true
+	default:
+		return false
+	}
+}
+
+func allowedBeforeTwoFactorSetup(path string) bool {
+	switch path {
+	case "/api/v1/me", "/api/v1/auth/logout", "/api/v1/auth/logout-all",
+		"/api/v1/auth/2fa", "/api/v1/auth/2fa/setup", "/api/v1/auth/2fa/enable":
 		return true
 	default:
 		return false

@@ -5,7 +5,8 @@ import { Link } from "react-router-dom";
 import { isValidEmail } from "../auth/formValidation";
 import { useToast } from "../components/toast/ToastProvider";
 import type { AuthSession } from "../lib/api";
-import { api, storeAuthSession } from "../lib/api";
+import { api, isTwoFactorChallenge, storeAuthSession } from "../lib/api";
+import { TwoFactorLoginStep } from "../auth/TwoFactorLoginStep";
 import { OgtaLogoLink } from "../components/OgtaLogoLink";
 import { ThemeToggle } from "../components/ThemeToggle";
 import "./LoginPage.css";
@@ -16,6 +17,8 @@ export function LoginPage({ onLogin }: { onLogin: (session: AuthSession) => void
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  // Şifre doğrulandı, hesapta iki adımlı doğrulama var: kod adımının ara token'ı.
+  const [challengeToken, setChallengeToken] = useState<string | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -32,9 +35,14 @@ export function LoginPage({ onLogin }: { onLogin: (session: AuthSession) => void
 
     setLoading(true);
     try {
-      const session = await api.login({ email: trimmedEmail, password });
-      storeAuthSession(session);
-      onLogin(session);
+      const result = await api.login({ email: trimmedEmail, password });
+      if (isTwoFactorChallenge(result)) {
+        setPassword("");
+        setChallengeToken(result.challengeToken);
+        return;
+      }
+      storeAuthSession(result);
+      onLogin(result);
     } catch (loginError) {
       // Askıdaki hesap türleri (rehberlik, şoför) için sunucunun açıklamasını göster.
       const message = loginError instanceof Error ? loginError.message : "";
@@ -65,10 +73,26 @@ export function LoginPage({ onLogin }: { onLogin: (session: AuthSession) => void
 
         <section aria-label="Giriş" className="login-pane">
           <div className="login-form__titles">
-            <h2>Giriş yap</h2>
-            <p>Okulunuzun verdiği e-posta ve şifreyle giriş yapın.</p>
+            <h2>{challengeToken ? "Doğrulama kodu" : "Giriş yap"}</h2>
+            <p>
+              {challengeToken
+                ? "Hesabınızda iki adımlı doğrulama açık."
+                : "Okulunuzun verdiği e-posta ve şifreyle giriş yapın."}
+            </p>
           </div>
 
+          {challengeToken ? (
+            <TwoFactorLoginStep
+              challengeToken={challengeToken}
+              fieldClassName="field login-field tfa-field"
+              onCancel={(message) => {
+                setChallengeToken(null);
+                if (message) toast.error(message);
+              }}
+              onLogin={onLogin}
+              submitClassName="primary-action login-submit"
+            />
+          ) : (
           <form className="login-form" noValidate onSubmit={(event) => void submit(event)}>
             <label className="field login-field">
               <span>E-posta</span>
@@ -116,6 +140,7 @@ export function LoginPage({ onLogin }: { onLogin: (session: AuthSession) => void
               <Link to="/forgot-password">Şifremi unuttum</Link>
             </p>
           </form>
+          )}
         </section>
       </div>
     </main>

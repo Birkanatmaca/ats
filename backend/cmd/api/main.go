@@ -29,10 +29,12 @@ import (
 	studentimportapp "ots/backend/internal/app/studentimport"
 	superadminapp "ots/backend/internal/app/superadmin"
 	transportapp "ots/backend/internal/app/transport"
+	identitydomain "ots/backend/internal/domain/identity"
 	httphandlers "ots/backend/internal/http/handlers"
 	"ots/backend/internal/http/middleware"
 	platformauth "ots/backend/internal/platform/auth"
 	"ots/backend/internal/platform/config"
+	"ots/backend/internal/platform/mailer"
 	"ots/backend/internal/platform/migrate"
 	"ots/backend/internal/platform/openai"
 	platformpush "ots/backend/internal/platform/push"
@@ -195,8 +197,48 @@ func main() {
 	})
 
 	identityService := identityapp.NewService(identityRepo, jwtIssuer, time.Now)
+	twoFactorStore := identityapp.TwoFactorStore(memoryStore)
+	if postgresStore != nil {
+		twoFactorStore = postgresStore
+	}
+	var twoFactorRoles []identitydomain.Role
+	for _, role := range cfg.TwoFactorRequiredRoles {
+		if role != "none" {
+			twoFactorRoles = append(twoFactorRoles, identitydomain.Role(role))
+		}
+	}
+	identityService.ConfigureTwoFactor(twoFactorStore, cfg.JWTSecret, twoFactorRoles...)
+	// E-posta: SMTP ayarları yönetim panelinden girilir; her gönderimde güncel ayar okunur.
+	var mailTest func(ctx context.Context) (string, error)
+	if postgresStore != nil {
+		identityService.SetPasswordResetSender(func(ctx context.Context, email string, token string) error {
+			mailConfig, enabled, err := postgresStore.MailDelivery(ctx)
+			if err == nil && !enabled {
+				logger.Warn("şifre sıfırlama e-postası gönderilmedi: e-posta ayarları kapalı ya da eksik")
+				return nil
+			}
+			if err == nil {
+				err = mailer.Send(ctx, mailConfig, mailer.PasswordReset(email, cfg.PanelURL, token))
+			}
+			if err != nil {
+				logger.Error("şifre sıfırlama e-postası gönderilemedi", slog.String("error", err.Error()))
+			}
+			return err
+		})
+		mailTest = func(ctx context.Context) (string, error) {
+			mailConfig, enabled, err := postgresStore.MailDelivery(ctx)
+			if err != nil {
+				return "", err
+			}
+			if !enabled {
+				return "", mailer.ErrNotConfigured
+			}
+			return mailConfig.FromEmail, mailer.Send(ctx, mailConfig, mailer.Test(mailConfig.FromEmail))
+		}
+	}
 	handlers := httphandlers.New(httphandlers.Dependencies{
 		Identity:      identityService,
+		MailTest:      mailTest,
 		School:        schoolService,
 		Scheduling:    schedulingapp.NewService(schedulingRepo),
 		Academic:      academicService,

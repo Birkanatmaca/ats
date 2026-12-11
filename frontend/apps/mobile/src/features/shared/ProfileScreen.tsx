@@ -22,6 +22,7 @@ import { resolveMobileShell, roleLabels } from "@/shared/auth/roleRoutes";
 import { countPendingOfflineDrafts, clearOfflineQueueForSession } from "@/features/teacher/offline/storage";
 import { colors, roleColors } from "@/shared/theme/colors";
 import { ProfileSecurityCard } from "@/features/shared/ProfileSecurityCard";
+import { TwoFactorCard } from "@/features/shared/TwoFactorCard";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingBlock } from "@/shared/ui/LoadingBlock";
 import { PageSheet } from "@/shared/ui/PageSheet";
@@ -239,6 +240,7 @@ export function ProfileScreen() {
             </Pressable>
           ) : null}
 
+          <TwoFactorCard />
           <ProfileSecurityCard />
 
           <View style={styles.logoutCard}>

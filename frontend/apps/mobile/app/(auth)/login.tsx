@@ -14,7 +14,8 @@ import {
   View
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { api } from "@/shared/api/client";
+import { ApiError, api } from "@/shared/api/client";
+import { isTwoFactorChallenge, type AuthSession } from "@/shared/api/types";
 import { useAuth } from "@/shared/auth/AuthContext";
 import { resolveMobileShell, shellHref } from "@/shared/auth/roleRoutes";
 import { colors, radius } from "@/shared/theme/colors";
@@ -39,6 +40,9 @@ export default function LoginScreen() {
   const [focused, setFocused] = useState<"email" | "password" | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Şifre doğrulandı, hesapta iki adımlı doğrulama var: kod adımının ara token'ı.
+  const [challengeToken, setChallengeToken] = useState<string | null>(null);
+  const [code, setCode] = useState("");
 
   /**
    * Klavyedeki "Git" ile gönderimde son yazılan karakterler state'e henüz geçmemiş olabilir
@@ -48,16 +52,57 @@ export default function LoginScreen() {
     setLoading(true);
     setError(null);
     try {
-      const session = await api.login({ email: email.trim(), password: passwordFromField ?? password });
-      await signIn(session);
-      if (session.principal.mustChangePassword) {
-        router.replace("/(auth)/first-login");
+      const result = await api.login({ email: email.trim(), password: passwordFromField ?? password });
+      if (isTwoFactorChallenge(result)) {
+        setPassword("");
+        setCode("");
+        setChallengeToken(result.challengeToken);
         return;
       }
-      const shell = resolveMobileShell(session.principal.role);
-      router.replace(shellHref(shell));
+      await enter(result);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Giriş yapılamadı.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function enter(session: AuthSession) {
+    await signIn(session);
+    if (session.principal.mustChangePassword) {
+      router.replace("/(auth)/first-login");
+      return;
+    }
+    if (session.principal.mustSetupTwoFactor) {
+      router.replace("/(auth)/two-factor-setup");
+      return;
+    }
+    router.replace(shellHref(resolveMobileShell(session.principal.role)));
+  }
+
+  /** Girişin ikinci adımı: doğrulama uygulamasındaki kod ya da bir yedek kod. */
+  async function submitCode(codeFromField?: string) {
+    if (!challengeToken) return;
+    const value = (codeFromField ?? code).trim();
+    const length = value.replace(/[\s-]/g, "").length;
+    if (length !== 6 && length !== 10) {
+      setError("6 haneli kodu ya da bir yedek kodu girin.");
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      await enter(await api.twoFactorVerify({ challengeToken, code: value }));
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "TWO_FACTOR_CHALLENGE_EXPIRED") {
+        setChallengeToken(null);
+        setError("Doğrulama süresi doldu. Lütfen yeniden giriş yapın.");
+      } else if (err instanceof ApiError && err.code === "INVALID_TWO_FACTOR_CODE") {
+        setError("Kod hatalı ya da süresi dolmuş. Uygulamadaki güncel kodu girin.");
+        setCode("");
+      } else {
+        setError(err instanceof Error ? err.message : "Giriş yapılamadı.");
+      }
     } finally {
       setLoading(false);
     }
@@ -107,7 +152,9 @@ export default function LoginScreen() {
             <Text accessibilityRole="header" style={styles.introTitle}>
               Hoş geldiniz
             </Text>
-            <Text style={styles.introHint}>Okulunuzun verdiği hesapla giriş yapın.</Text>
+            <Text style={styles.introHint}>
+              {challengeToken ? "Hesabınızda iki adımlı doğrulama açık." : "Okulunuzun verdiği hesapla giriş yapın."}
+            </Text>
           </View>
 
           <View
@@ -124,6 +171,54 @@ export default function LoginScreen() {
           >
             {error ? <Text style={styles.error}>{error}</Text> : null}
 
+            {challengeToken ? (
+              <>
+                <View style={styles.field}>
+                  <Text style={styles.label}>Doğrulama kodu</Text>
+                  <TextInput
+                    accessibilityLabel="Doğrulama kodu"
+                    autoCapitalize="none"
+                    autoComplete="one-time-code"
+                    autoCorrect={false}
+                    autoFocus
+                    maxLength={11}
+                    onBlur={() => setFocused(null)}
+                    onChangeText={setCode}
+                    onFocus={() => setFocused("password")}
+                    onSubmitEditing={(event) => void submitCode(event.nativeEvent.text)}
+                    placeholder="123456"
+                    placeholderTextColor={colors.textMuted}
+                    returnKeyType="go"
+                    style={[styles.input, styles.codeInput, focused === "password" && styles.inputFocused]}
+                    textContentType="oneTimeCode"
+                    value={code}
+                  />
+                </View>
+                <Text style={styles.codeHint}>
+                  Telefonunuzdaki doğrulama uygulamasında OGTA için görünen 6 haneli kodu girin. Telefonunuza
+                  ulaşamıyorsanız yedek kodlarınızdan birini yazın.
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={loading}
+                  onPress={() => void submitCode()}
+                  style={({ pressed }) => [styles.btn, pressed && styles.btnPressed, loading && styles.btnDisabled]}
+                >
+                  {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnText}>Doğrula ve giriş yap</Text>}
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setChallengeToken(null);
+                    setError(null);
+                  }}
+                  style={styles.forgotLink}
+                >
+                  <Text style={styles.forgotText}>Farklı bir hesapla giriş yap</Text>
+                </Pressable>
+              </>
+            ) : (
+              <>
             <View style={styles.field}>
               <Text style={styles.label}>E-posta</Text>
               <TextInput
@@ -172,6 +267,8 @@ export default function LoginScreen() {
             <Pressable accessibilityRole="button" onPress={() => router.push("/(auth)/forgot-password")} style={styles.forgotLink}>
               <Text style={styles.forgotText}>Şifremi unuttum</Text>
             </Pressable>
+              </>
+            )}
           </View>
         </KeyboardAwareScrollView>
       </View>
@@ -304,6 +401,8 @@ const styles = StyleSheet.create({
   btnText: { color: "#fff", fontWeight: "600", fontSize: 16, letterSpacing: 0.2 },
   forgotLink: { alignSelf: "center", minHeight: 44, justifyContent: "center" },
   forgotText: { color: colors.primaryText, fontSize: 14, fontWeight: "500" },
+  codeInput: { fontSize: 22, letterSpacing: 4, textAlign: "center" },
+  codeHint: { fontSize: 13, lineHeight: 19, color: colors.textSecondary },
   error: {
     color: colors.danger,
     fontSize: 13,

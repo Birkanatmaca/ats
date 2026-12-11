@@ -48,12 +48,15 @@ services:
         condition: service_completed_successfully
     environment:
       APP_ENV: ${APP_ENV:-staging}
+      PANEL_URL: ${PANEL_URL:-https://panel.ogtasis.com}
       HTTP_ADDR: ":8080"
       DATABASE_URL: postgres://ots:${OTS_POSTGRES_PASSWORD:?OTS_POSTGRES_PASSWORD gerekli}@postgres:5432/ots?sslmode=disable
       ALLOW_IN_MEMORY_FALLBACK: "false"
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET gerekli}
       # Askıdaki modüller. Hepsini açmak için .env içinde SUSPENDED_MODULES=none yazın.
       SUSPENDED_MODULES: ${SUSPENDED_MODULES:-guidance,transport}
+      # İki adımlı doğrulamanın zorunlu olduğu roller. Zorunluluğu kapatmak için .env içinde TWO_FACTOR_REQUIRED_ROLES=none yazın.
+      TWO_FACTOR_REQUIRED_ROLES: ${TWO_FACTOR_REQUIRED_ROLES:-super_admin,system_admin,principal}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
       # Caddy -> web nginx -> backend zinciri Docker özel ağında olduğundan varsayılan olarak güvenilir.
       # Özel ağ dışındaki ek vekiller için virgülle ayrılmış IP/CIDR yazın.

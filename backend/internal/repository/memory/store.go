@@ -32,6 +32,7 @@ import (
 type Store struct {
 	sessionsValidAfter        map[string]time.Time
 	authSessions              map[string]*memoryAuthSession
+	twoFactor                 map[string]*memoryTwoFactor
 	mu                        sync.RWMutex
 	teacherPages              map[string][]string
 	staffProfiles             map[string]staffdomain.Profile

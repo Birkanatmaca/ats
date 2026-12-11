@@ -29,8 +29,11 @@ WHERE lower(u.email) IN (
 );
 
 -- Daha önce taşınmış hesaplarda yalnızca şifreyi tazele.
+-- two_factor_exempt: tanıtım hesapları ortak kullanılır; biri kendi telefonuyla iki adımlı doğrulama
+-- kurarsa diğer herkes dışarıda kalır. Bu yüzden bu hesaplarda 2FA ne zorunludur ne de açılabilir.
 UPDATE users u
-SET password_hash = (SELECT password_hash FROM demo_cfg), must_change_password = false, is_active = true, updated_at = now()
+SET password_hash = (SELECT password_hash FROM demo_cfg), must_change_password = false, two_factor_exempt = true,
+    is_active = true, updated_at = now()
 WHERE lower(u.email) IN (
     'mudur@demo.com', 'ogretmen@demo.com', 'rehberlik@demo.com',
     'veli@demo.com', 'ogrenci@demo.com', 'sofor@demo.com', 'personel@demo.com'
@@ -92,6 +95,9 @@ WHERE user_id IN (SELECT id FROM users WHERE lower(email) IN ('cem.arslan@atlas.
 
 -- 4) Örnek servis aracı tek kişilik kapasiteyle geliyordu; tanıtımda "kapasite aşıldı" görünmesin.
 UPDATE service_vehicles SET capacity = 16 WHERE plate = '34 OTS 101' AND capacity < 16;
+
+-- Sonradan eklenen tanıtım hesapları (personel) da iki adımlı doğrulamadan muaftır.
+UPDATE users SET two_factor_exempt = true WHERE lower(email) LIKE '%@demo.com';
 
 COMMIT;
 

@@ -27,6 +27,10 @@ export default function AppLayout() {
     return <Redirect href="/(auth)/first-login" />;
   }
 
+  if (session.principal.mustSetupTwoFactor) {
+    return <Redirect href="/(auth)/two-factor-setup" />;
+  }
+
   const shell = resolveMobileShell(session.principal.role);
   // Rehberlik ve şoför kabukları, modülleri askıdayken açılmaz.
   if ((shell === "guidance" && suspended.guidance) || (shell === "driver" && suspended.transport)) {

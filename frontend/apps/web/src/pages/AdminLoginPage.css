@@ -126,3 +126,13 @@
 
 .adminlogin__foot { margin: 0; text-align: center; font-size: 0.86rem; color: #8f92b8; }
 .adminlogin__foot a { color: #b9bcfb; font-weight: 500; }
+
+/* İki adımlı doğrulama adımı (koyu kart üzerinde) */
+.adminlogin__form--code .tfa-login-hint { color: #a9abd0; }
+.adminlogin__form--code .tfa-login-back { color: #b9bcfb; justify-self: center; }
+.adminlogin__field--code > span { font-size: 0.82rem; font-weight: 500; color: #c9cae6; }
+.adminlogin__form--code .tfa-code-input {
+  border: 1.5px solid rgba(157, 161, 247, 0.22);
+  background: rgba(18, 17, 39, 0.7);
+  color: #ffffff;
+}

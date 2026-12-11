@@ -23,6 +23,10 @@ export default function Index() {
     return <Redirect href="/(auth)/first-login" />;
   }
 
+  if (session.principal.mustSetupTwoFactor) {
+    return <Redirect href="/(auth)/two-factor-setup" />;
+  }
+
   const shell = resolveMobileShell(session.principal.role);
   return <Redirect href={shellHref(shell)} />;
 }

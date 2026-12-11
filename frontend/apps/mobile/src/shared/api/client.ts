@@ -115,7 +115,11 @@ import type {
   UpdatePaymentPlanInput,
   UserAccount,
   UserNotification,
-  UserProfile
+  UserProfile,
+  LoginResult,
+  TwoFactorEnabledResult,
+  TwoFactorSetup,
+  TwoFactorStatus
 } from "@/shared/api/types";
 import { clearAuthSession, readAuthSession, storeAuthSession } from "@/shared/auth/session";
 
@@ -204,6 +208,8 @@ async function refreshSession(): Promise<AuthSession | null> {
           return null;
         }
         next.principal.mustChangePassword = Boolean(next.principal.mustChangePassword);
+        next.principal.twoFactorEnabled = Boolean(next.principal.twoFactorEnabled);
+        next.principal.mustSetupTwoFactor = Boolean(next.principal.mustSetupTwoFactor);
         await storeAuthSession(next);
         return next;
       } catch {
@@ -266,7 +272,21 @@ export async function request<T>(path: string, init?: RequestInit, retried = fal
 
 export const api = {
   login: (payload: { email: string; password: string }) =>
-    request<AuthSession>("/api/v1/auth/login", { method: "POST", body: JSON.stringify(payload) }),
+    request<LoginResult>("/api/v1/auth/login", { method: "POST", body: JSON.stringify(payload) }),
+  /** Girişin ikinci adımı: 6 haneli kod ya da yedek kod. */
+  twoFactorVerify: (payload: { challengeToken: string; code: string }) =>
+    request<AuthSession>("/api/v1/auth/2fa/verify", { method: "POST", body: JSON.stringify(payload) }),
+  twoFactorStatus: () => request<TwoFactorStatus>("/api/v1/auth/2fa"),
+  twoFactorSetup: () => request<TwoFactorSetup>("/api/v1/auth/2fa/setup", { method: "POST", body: "{}" }),
+  twoFactorEnable: (payload: { code: string }) =>
+    request<TwoFactorEnabledResult>("/api/v1/auth/2fa/enable", { method: "POST", body: JSON.stringify(payload) }),
+  twoFactorDisable: (payload: { code: string; currentPassword: string }) =>
+    request<{ status: string }>("/api/v1/auth/2fa/disable", { method: "POST", body: JSON.stringify(payload) }),
+  twoFactorRecoveryCodes: (payload: { code: string; currentPassword: string }) =>
+    request<{ recoveryCodes: string[] }>("/api/v1/auth/2fa/recovery-codes", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }),
   /** `currentPassword` yalnızca zorunlu ilk giriş (mustChangePassword) durumunda atlanabilir. */
   changePassword: (payload: { newPassword: string; currentPassword?: string }) =>
     request<AuthSession>("/api/v1/auth/password/first-login", {
