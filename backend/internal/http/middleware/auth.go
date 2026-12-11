@@ -74,7 +74,7 @@ func JWTAuth(jwtIssuer *platformauth.JWT, checker SessionChecker) Middleware {
 func isPublicPath(path string) bool {
 	switch path {
 	case "/healthz", "/api/v1/system/status", "/api/v1/auth/login", "/api/v1/auth/refresh",
-		"/api/v1/auth/password/forgot", "/api/v1/auth/password/reset", "/api/v1/auth/2fa/verify":
+		"/api/v1/auth/password/forgot", "/api/v1/auth/password/reset", "/api/v1/auth/2fa/verify", "/api/v1/auth/2fa/resend":
 		return true
 	default:
 		return strings.HasPrefix(path, "/api/v1/files/public/")
@@ -93,7 +93,7 @@ func allowedBeforePasswordChange(path string) bool {
 func allowedBeforeTwoFactorSetup(path string) bool {
 	switch path {
 	case "/api/v1/me", "/api/v1/auth/logout", "/api/v1/auth/logout-all",
-		"/api/v1/auth/2fa", "/api/v1/auth/2fa/setup", "/api/v1/auth/2fa/enable":
+		"/api/v1/auth/2fa", "/api/v1/auth/2fa/setup", "/api/v1/auth/2fa/enable", "/api/v1/auth/2fa/send-code":
 		return true
 	default:
 		return false

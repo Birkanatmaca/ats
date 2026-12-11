@@ -2,8 +2,16 @@ package identity
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
+	"fmt"
+	"math/big"
+	"net/mail"
 	"strings"
+	"time"
 
 	domain "ots/backend/internal/domain/identity"
 	schooldomain "ots/backend/internal/domain/school"
@@ -12,6 +20,13 @@ import (
 
 // twoFactorIssuer doğrulama uygulamasında hesabın yanında görünen addır.
 const twoFactorIssuer = "OGTA"
+
+const (
+	// twoFactorEmailCodeTTL e-postayla gönderilen kodun geçerlilik süresidir.
+	twoFactorEmailCodeTTL = 10 * time.Minute
+	// twoFactorEmailResendAfter aynı hesaba iki kod gönderimi arasındaki en kısa süredir.
+	twoFactorEmailResendAfter = time.Minute
+)
 
 var (
 	// ErrTwoFactorUnavailable: özellik bu kurulumda yapılandırılmamış.
@@ -28,6 +43,14 @@ var (
 	ErrTwoFactorMandatory = errors.New("two factor mandatory for role")
 	// ErrTwoFactorResetForbidden: bu kullanıcının 2FA'sını sıfırlama yetkisi yok.
 	ErrTwoFactorResetForbidden = errors.New("two factor reset forbidden")
+	// ErrTwoFactorEmailUnavailable: e-posta gönderimi yapılandırılmamış ya da ileti gönderilemedi.
+	ErrTwoFactorEmailUnavailable = errors.New("two factor email unavailable")
+	// ErrInvalidTwoFactorEmail: kod gönderilecek adres geçerli değil.
+	ErrInvalidTwoFactorEmail = errors.New("invalid two factor email")
+	// ErrTwoFactorCodeRecentlySent: az önce kod gönderildi; yenisi için biraz beklenmeli.
+	ErrTwoFactorCodeRecentlySent = errors.New("two factor code recently sent")
+	// ErrTwoFactorNotEmail: hesap e-posta yöntemini kullanmıyor; gönderilecek kod yok.
+	ErrTwoFactorNotEmail = errors.New("two factor method is not email")
 )
 
 // TwoFactorStore iki adımlı doğrulama kayıtlarını saklar.
@@ -45,6 +68,113 @@ type TwoFactorStore interface {
 	ReplaceTwoFactorRecoveryCodes(ctx context.Context, userID string, recoveryHashes []string) error
 	TwoFactorRecoveryCodesLeft(ctx context.Context, userID string) (int, error)
 	DeleteTwoFactor(ctx context.Context, userID string) error
+	// SaveTwoFactorPendingEmail e-posta yöntemiyle onaylanmamış bir kurulum yazar.
+	SaveTwoFactorPendingEmail(ctx context.Context, userID string, email string) error
+	// SetTwoFactorEmailCode gönderilen kodun özetini, son kullanma ve gönderim zamanını yazar.
+	SetTwoFactorEmailCode(ctx context.Context, userID string, codeHash string, expiresAt time.Time, sentAt time.Time) error
+	// UseTwoFactorEmailCode özeti eşleşen ve süresi dolmamış kodu tüketir (ikinci kez kabul edilmez).
+	UseTwoFactorEmailCode(ctx context.Context, userID string, codeHash string, now time.Time) (bool, error)
+}
+
+// SetTwoFactorCodeSender e-posta yöntemini açar. ready, gönderimin o an yapılandırılmış olup
+// olmadığını söyler; send kodu verilen adrese yollar.
+func (s *Service) SetTwoFactorCodeSender(ready func(ctx context.Context) bool, send func(ctx context.Context, email string, code string) error) {
+	s.twoFactorMailReady = ready
+	s.sendTwoFactorCode = send
+}
+
+func (s *Service) twoFactorEmailAvailable(ctx context.Context) bool {
+	return s.sendTwoFactorCode != nil && s.twoFactorMailReady != nil && s.twoFactorMailReady(ctx)
+}
+
+// deliverTwoFactorEmailCode yeni bir kod üretip kayıtlı adrese gönderir. Son gönderimin üzerinden
+// yeterli süre geçmediyse strict ise hata döner, değilse sessizce atlar (önceki kod hâlâ geçerlidir).
+func (s *Service) deliverTwoFactorEmailCode(ctx context.Context, userID string, record domain.TwoFactorRecord, strict bool) error {
+	if record.Method != domain.TwoFactorMethodEmail || record.Email == "" {
+		return ErrTwoFactorNotEmail
+	}
+	if !s.twoFactorEmailAvailable(ctx) {
+		return ErrTwoFactorEmailUnavailable
+	}
+	now := s.clock().UTC()
+	if !record.EmailCodeSentAt.IsZero() && now.Sub(record.EmailCodeSentAt) < twoFactorEmailResendAfter {
+		if strict {
+			return ErrTwoFactorCodeRecentlySent
+		}
+		return nil
+	}
+	code, err := newEmailCode()
+	if err != nil {
+		return err
+	}
+	if err := s.twoFactor.SetTwoFactorEmailCode(ctx, userID, s.emailCodeHash(userID, code), now.Add(twoFactorEmailCodeTTL), now); err != nil {
+		return err
+	}
+	if err := s.sendTwoFactorCode(ctx, record.Email, code); err != nil {
+		return ErrTwoFactorEmailUnavailable
+	}
+	return nil
+}
+
+// emailCodeHash kodu hesaba bağlı ve uygulama anahtarıyla özetler; veritabanı dökümünden kod çıkarılamaz.
+func (s *Service) emailCodeHash(userID string, code string) string {
+	mac := hmac.New(sha256.New, s.twoFactorKey)
+	mac.Write([]byte("email-code|" + userID + "|" + totp.NormalizeCode(code)))
+	return hex.EncodeToString(mac.Sum(nil))
+}
+
+func newEmailCode() (string, error) {
+	n, err := rand.Int(rand.Reader, big.NewInt(1000000))
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%06d", n.Int64()), nil
+}
+
+// maskEmail adresi tanınır ama tam okunmaz hale getirir: "birkan@ornek.com" -> "bi****@ornek.com".
+func maskEmail(address string) string {
+	at := strings.LastIndex(address, "@")
+	if at <= 0 {
+		return address
+	}
+	local := []rune(address[:at])
+	keep := 2
+	if len(local) <= 2 {
+		keep = 1
+	}
+	return string(local[:keep]) + "****" + address[at:]
+}
+
+// ResendTwoFactorLoginCode giriş adımında e-posta kodunu yeniden gönderir (ara token ile).
+func (s *Service) ResendTwoFactorLoginCode(ctx context.Context, challengeToken string) error {
+	if s.twoFactor == nil {
+		return ErrTwoFactorUnavailable
+	}
+	userID, err := s.jwt.ParseTwoFactorChallenge(strings.TrimSpace(challengeToken))
+	if err != nil {
+		return ErrInvalidTwoFactorChallenge
+	}
+	record, err := s.twoFactor.TwoFactorRecord(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if !record.Confirmed {
+		return ErrInvalidTwoFactorChallenge
+	}
+	return s.deliverTwoFactorEmailCode(ctx, userID, record, true)
+}
+
+// SendTwoFactorCode oturumu açık kullanıcıya e-posta kodu gönderir: süren kurulumu onaylamak ya da
+// 2FA ayarını değiştirmek (kapatma, yedek kod yenileme) için.
+func (s *Service) SendTwoFactorCode(ctx context.Context, principal domain.Principal) error {
+	if s.twoFactor == nil {
+		return ErrTwoFactorUnavailable
+	}
+	record, err := s.twoFactor.TwoFactorRecord(ctx, principal.UserID)
+	if err != nil {
+		return err
+	}
+	return s.deliverTwoFactorEmailCode(ctx, principal.UserID, record, true)
 }
 
 // ConfigureTwoFactor iki adımlı doğrulamayı açar. requiredRoles'taki roller 2FA kurmadan sistemi kullanamaz.
@@ -127,7 +257,27 @@ func (s *Service) checkTwoFactorCode(ctx context.Context, userID string, code st
 		}
 		return nil
 	}
+	if record.Method == domain.TwoFactorMethodEmail {
+		return s.checkEmailCode(ctx, userID, code)
+	}
 	return s.checkTotp(ctx, userID, record, code)
+}
+
+func (s *Service) checkEmailCode(ctx context.Context, userID string, code string) error {
+	normalized := totp.NormalizeCode(code)
+	if len(normalized) != 6 {
+		return ErrInvalidTwoFactorCode
+	}
+	// Sabit süreli karşılaştırma veritabanında yapılamadığı için özet tam eşleşmeyle aranır;
+	// özet anahtarlı olduğundan zamanlama farkı kod hakkında bilgi vermez.
+	used, err := s.twoFactor.UseTwoFactorEmailCode(ctx, userID, s.emailCodeHash(userID, normalized), s.clock().UTC())
+	if err != nil {
+		return err
+	}
+	if !used {
+		return ErrInvalidTwoFactorCode
+	}
+	return nil
 }
 
 func (s *Service) checkTotp(ctx context.Context, userID string, record domain.TwoFactorRecord, code string) error {
@@ -162,8 +312,15 @@ func (s *Service) TwoFactorStatus(ctx context.Context, principal domain.Principa
 		return domain.TwoFactorStatus{}, ErrTwoFactorUnavailable
 	}
 	status := domain.TwoFactorStatus{
-		Enabled:  record.Confirmed,
-		Required: !record.Exempt && s.twoFactorRequired[principal.Role],
+		Enabled:        record.Confirmed,
+		Required:       !record.Exempt && s.twoFactorRequired[principal.Role],
+		EmailAvailable: s.twoFactorEmailAvailable(ctx),
+	}
+	if record.Confirmed {
+		status.Method = record.Method
+		if record.Method == domain.TwoFactorMethodEmail {
+			status.Email = maskEmail(record.Email)
+		}
 	}
 	if record.Confirmed {
 		if status.RecoveryCodesLeft, err = s.twoFactor.TwoFactorRecoveryCodesLeft(ctx, principal.UserID); err != nil {
@@ -173,8 +330,9 @@ func (s *Service) TwoFactorStatus(ctx context.Context, principal domain.Principa
 	return status, nil
 }
 
-// BeginTwoFactorSetup yeni bir gizli anahtar üretir. Kurulum, kullanıcı ilk kodu girene kadar etkin olmaz.
-func (s *Service) BeginTwoFactorSetup(ctx context.Context, principal domain.Principal) (domain.TwoFactorSetup, error) {
+// BeginTwoFactorSetup kurulumu başlatır: doğrulama uygulaması için yeni bir gizli anahtar üretir,
+// e-posta yönteminde verilen adrese kod gönderir. Kurulum, kullanıcı ilk kodu girene kadar etkin olmaz.
+func (s *Service) BeginTwoFactorSetup(ctx context.Context, principal domain.Principal, input domain.TwoFactorSetupInput) (domain.TwoFactorSetup, error) {
 	if s.twoFactor == nil {
 		return domain.TwoFactorSetup{}, ErrTwoFactorUnavailable
 	}
@@ -187,6 +345,9 @@ func (s *Service) BeginTwoFactorSetup(ctx context.Context, principal domain.Prin
 	}
 	if record.Exempt {
 		return domain.TwoFactorSetup{}, ErrTwoFactorUnavailable
+	}
+	if strings.TrimSpace(input.Method) == domain.TwoFactorMethodEmail {
+		return s.beginTwoFactorEmailSetup(ctx, principal, record, input.Email)
 	}
 	secret, err := totp.NewSecret()
 	if err != nil {
@@ -203,7 +364,33 @@ func (s *Service) BeginTwoFactorSetup(ctx context.Context, principal domain.Prin
 	if account == "" {
 		account = principal.Name
 	}
-	return domain.TwoFactorSetup{Secret: secret, OtpauthURL: totp.URL(twoFactorIssuer, account, secret)}, nil
+	return domain.TwoFactorSetup{Method: domain.TwoFactorMethodTOTP, Secret: secret, OtpauthURL: totp.URL(twoFactorIssuer, account, secret)}, nil
+}
+
+func (s *Service) beginTwoFactorEmailSetup(ctx context.Context, principal domain.Principal, record domain.TwoFactorRecord, address string) (domain.TwoFactorSetup, error) {
+	if !s.twoFactorEmailAvailable(ctx) {
+		return domain.TwoFactorSetup{}, ErrTwoFactorEmailUnavailable
+	}
+	address = strings.ToLower(strings.TrimSpace(address))
+	if address == "" {
+		address = strings.ToLower(strings.TrimSpace(principal.Email))
+	}
+	parsed, err := mail.ParseAddress(address)
+	if err != nil || parsed.Address != address || len(address) > 254 || !strings.Contains(address[strings.LastIndex(address, "@")+1:], ".") {
+		return domain.TwoFactorSetup{}, ErrInvalidTwoFactorEmail
+	}
+	// Bekleme süresi adres değişse de geçerlidir; aksi halde bu uç başkalarına posta yağdırmak için kullanılabilir.
+	if !record.EmailCodeSentAt.IsZero() && s.clock().UTC().Sub(record.EmailCodeSentAt) < twoFactorEmailResendAfter {
+		return domain.TwoFactorSetup{}, ErrTwoFactorCodeRecentlySent
+	}
+	if err := s.twoFactor.SaveTwoFactorPendingEmail(ctx, principal.UserID, address); err != nil {
+		return domain.TwoFactorSetup{}, err
+	}
+	pending := domain.TwoFactorRecord{Method: domain.TwoFactorMethodEmail, Email: address}
+	if err := s.deliverTwoFactorEmailCode(ctx, principal.UserID, pending, true); err != nil {
+		return domain.TwoFactorSetup{}, err
+	}
+	return domain.TwoFactorSetup{Method: domain.TwoFactorMethodEmail, Email: maskEmail(address)}, nil
 }
 
 // ConfirmTwoFactorSetup ilk kodla kurulumu onaylar, yedek kodları üretir ve güncel yetkilerle yeni oturum açar.
@@ -218,16 +405,24 @@ func (s *Service) ConfirmTwoFactorSetup(ctx context.Context, principal domain.Pr
 	if record.Confirmed {
 		return domain.TwoFactorEnabledResult{}, ErrTwoFactorAlreadyEnabled
 	}
-	if record.SecretSealed == "" {
+	var step int64
+	switch {
+	case record.Method == domain.TwoFactorMethodEmail:
+		if err := s.checkEmailCode(ctx, principal.UserID, code); err != nil {
+			return domain.TwoFactorEnabledResult{}, err
+		}
+	case record.SecretSealed == "":
 		return domain.TwoFactorEnabledResult{}, ErrTwoFactorSetupNotStarted
-	}
-	secret, err := totp.Open(s.twoFactorKey, record.SecretSealed)
-	if err != nil {
-		return domain.TwoFactorEnabledResult{}, err
-	}
-	step, ok := totp.Verify(secret, code, s.clock())
-	if !ok {
-		return domain.TwoFactorEnabledResult{}, ErrInvalidTwoFactorCode
+	default:
+		secret, err := totp.Open(s.twoFactorKey, record.SecretSealed)
+		if err != nil {
+			return domain.TwoFactorEnabledResult{}, err
+		}
+		verified, ok := totp.Verify(secret, code, s.clock())
+		if !ok {
+			return domain.TwoFactorEnabledResult{}, ErrInvalidTwoFactorCode
+		}
+		step = verified
 	}
 	codes, hashes, err := newRecoveryCodes()
 	if err != nil {

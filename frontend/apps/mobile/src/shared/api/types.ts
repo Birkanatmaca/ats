@@ -44,7 +44,13 @@ export type AuthSession = {
 export type TwoFactorChallenge = {
   twoFactorRequired: true;
   challengeToken: string;
+  /** Kodun nereden geleceği. Eski sunucu sürümlerinde alan yoktur; "totp" sayılır. */
+  twoFactorMethod?: TwoFactorMethod;
+  /** E-posta yönteminde kodun gönderildiği adresin maskelenmiş hali. */
+  twoFactorEmail?: string;
 };
+
+export type TwoFactorMethod = "totp" | "email";
 
 export type LoginResult = AuthSession | TwoFactorChallenge;
 
@@ -57,11 +63,21 @@ export type TwoFactorStatus = {
   /** Rol için zorunlu; kapatılamaz. */
   required: boolean;
   recoveryCodesLeft: number;
+  /** Açık olan yöntem (2FA kapalıysa yoktur). */
+  method?: TwoFactorMethod;
+  /** E-posta yönteminde kodların gittiği adres (maskelenmiş). */
+  email?: string;
+  /** E-posta gönderimi yapılandırılmış; e-posta yöntemi seçilebilir. */
+  emailAvailable?: boolean;
 };
 
 export type TwoFactorSetup = {
-  secret: string;
-  otpauthUrl: string;
+  method?: TwoFactorMethod;
+  /** Yalnızca doğrulama uygulaması yönteminde gelir. */
+  secret?: string;
+  otpauthUrl?: string;
+  /** E-posta yönteminde kodun gönderildiği adres (maskelenmiş). */
+  email?: string;
 };
 
 export type TwoFactorEnabledResult = {

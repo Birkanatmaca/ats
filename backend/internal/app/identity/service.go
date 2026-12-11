@@ -3,8 +3,8 @@ package identity
 import (
 	"context"
 	"errors"
-	"net/mail"
 	"github.com/google/uuid"
+	"net/mail"
 	schooldomain "ots/backend/internal/domain/school"
 	"strings"
 	"sync"
@@ -69,6 +69,10 @@ type Service struct {
 	twoFactor         TwoFactorStore
 	twoFactorKey      []byte
 	twoFactorRequired map[domain.Role]bool
+	// sendTwoFactorCode doğrulama kodunu e-postayla yollar; twoFactorMailReady gönderimin
+	// yapılandırılmış olup olmadığını söyler. İkisi de nil ise e-posta yöntemi sunulmaz.
+	sendTwoFactorCode  func(ctx context.Context, email string, code string) error
+	twoFactorMailReady func(ctx context.Context) bool
 
 	// sendPasswordReset sıfırlama bağlantısını kullanıcıya e-postayla yollar (nil ise gönderim kapalı).
 	sendPasswordReset func(ctx context.Context, email string, token string) error
@@ -133,7 +137,14 @@ func (s *Service) Login(ctx context.Context, input domain.LoginInput) (domain.Au
 			return domain.AuthSession{}, err
 		}
 		s.repo.RecordAuthenticationAudit(ctx, principal, "auth.login_two_factor_challenge", "{}")
-		return domain.AuthSession{TwoFactorRequired: true, ChallengeToken: challenge}, nil
+		session := domain.AuthSession{TwoFactorRequired: true, ChallengeToken: challenge, TwoFactorMethod: domain.TwoFactorMethodTOTP}
+		if record, err := s.twoFactor.TwoFactorRecord(ctx, principal.UserID); err == nil && record.Method == domain.TwoFactorMethodEmail {
+			session.TwoFactorMethod = domain.TwoFactorMethodEmail
+			session.TwoFactorEmail = maskEmail(record.Email)
+			// Gönderim başarısız olsa da giriş adımı açılır: kullanıcı yeniden isteyebilir ya da yedek kod girer.
+			_ = s.deliverTwoFactorEmailCode(ctx, principal.UserID, record, false)
+		}
+		return session, nil
 	}
 	s.repo.RecordAuthenticationAudit(ctx, principal, "auth.login", "{}")
 

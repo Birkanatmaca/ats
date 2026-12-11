@@ -28,7 +28,7 @@ export default function TwoFactorSetupScreen() {
       </Text>
       <Text style={styles.subtitle}>
         {session?.principal.email ? `${session.principal.email} hesabı` : "Bu hesap"} geniş yetkilere sahip olduğu için
-        girişte şifreye ek olarak telefonunuzdaki bir kod da istenir. Kurulum bir kez yapılır.
+        girişte şifreye ek olarak bir doğrulama kodu da istenir. Kurulum bir kez yapılır.
       </Text>
 
       <View style={styles.card}>

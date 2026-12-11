@@ -88,7 +88,13 @@ export type AuthSession = {
 export type TwoFactorChallenge = {
   twoFactorRequired: true;
   challengeToken: string;
+  /** Kodun nereden geleceği: doğrulama uygulaması ya da e-posta. */
+  twoFactorMethod?: TwoFactorMethod;
+  /** E-posta yönteminde kodun gönderildiği adres (maskelenmiş). */
+  twoFactorEmail?: string;
 };
+
+export type TwoFactorMethod = "totp" | "email";
 
 export type LoginResult = AuthSession | TwoFactorChallenge;
 
@@ -101,11 +107,19 @@ export type TwoFactorStatus = {
   /** Rol için zorunlu; kapatılamaz. */
   required: boolean;
   recoveryCodesLeft: number;
+  method?: TwoFactorMethod;
+  /** E-posta yönteminde kodların gittiği adres (maskelenmiş). */
+  email?: string;
+  /** E-posta gönderimi yapılandırılmış; e-posta yöntemi seçilebilir. */
+  emailAvailable?: boolean;
 };
 
 export type TwoFactorSetup = {
-  secret: string;
-  otpauthUrl: string;
+  method: TwoFactorMethod;
+  secret?: string;
+  otpauthUrl?: string;
+  /** E-posta yönteminde kodun gönderildiği adres (maskelenmiş). */
+  email?: string;
 };
 
 export type TwoFactorEnabledResult = {
@@ -2218,7 +2232,13 @@ export const api = {
       body: JSON.stringify(payload)
     }),
   twoFactorStatus: () => request<TwoFactorStatus>("/api/v1/auth/2fa"),
-  twoFactorSetup: () => request<TwoFactorSetup>("/api/v1/auth/2fa/setup", { method: "POST", body: "{}" }),
+  twoFactorSetup: (payload: { method?: TwoFactorMethod; email?: string } = {}) =>
+    request<TwoFactorSetup>("/api/v1/auth/2fa/setup", { method: "POST", body: JSON.stringify(payload) }),
+  /** Giriş adımında e-posta kodunu yeniden gönderir (ara token ile). */
+  twoFactorResend: (challengeToken: string) =>
+    request<{ status: string }>("/api/v1/auth/2fa/resend", { method: "POST", body: JSON.stringify({ challengeToken }) }),
+  /** Oturumu açık kullanıcıya e-posta kodu gönderir (kurulum onayı ya da ayar değişikliği için). */
+  twoFactorSendCode: () => request<{ status: string }>("/api/v1/auth/2fa/send-code", { method: "POST", body: "{}" }),
   twoFactorEnable: (payload: { code: string }) =>
     request<TwoFactorEnabledResult>("/api/v1/auth/2fa/enable", {
       method: "POST",

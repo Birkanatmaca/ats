@@ -19,6 +19,8 @@ export function LoginPage({ onLogin }: { onLogin: (session: AuthSession) => void
   const [loading, setLoading] = useState(false);
   // Şifre doğrulandı, hesapta iki adımlı doğrulama var: kod adımının ara token'ı.
   const [challengeToken, setChallengeToken] = useState<string | null>(null);
+  // E-posta yönteminde kodun gönderildiği (maskelenmiş) adres; doğrulama uygulamasında null.
+  const [challengeEmail, setChallengeEmail] = useState<string | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,6 +40,7 @@ export function LoginPage({ onLogin }: { onLogin: (session: AuthSession) => void
       const result = await api.login({ email: trimmedEmail, password });
       if (isTwoFactorChallenge(result)) {
         setPassword("");
+        setChallengeEmail(result.twoFactorMethod === "email" ? (result.twoFactorEmail ?? "") : null);
         setChallengeToken(result.challengeToken);
         return;
       }
@@ -84,6 +87,7 @@ export function LoginPage({ onLogin }: { onLogin: (session: AuthSession) => void
           {challengeToken ? (
             <TwoFactorLoginStep
               challengeToken={challengeToken}
+              emailAddress={challengeEmail}
               fieldClassName="field login-field tfa-field"
               onCancel={(message) => {
                 setChallengeToken(null);

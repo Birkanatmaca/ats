@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"io"
 	"net/http"
 	"strconv"
 
@@ -12,6 +13,8 @@ import (
 
 func (h *Handler) registerTwoFactorRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/auth/2fa/verify", h.twoFactorVerify)
+	mux.HandleFunc("POST /api/v1/auth/2fa/resend", h.twoFactorResend)
+	mux.HandleFunc("POST /api/v1/auth/2fa/send-code", h.twoFactorSendCode)
 	mux.HandleFunc("GET /api/v1/auth/2fa", h.twoFactorStatus)
 	mux.HandleFunc("POST /api/v1/auth/2fa/setup", h.twoFactorSetup)
 	mux.HandleFunc("POST /api/v1/auth/2fa/enable", h.twoFactorEnable)
@@ -56,6 +59,15 @@ func (h *Handler) writeTwoFactorError(w http.ResponseWriter, err error, userID s
 		httpx.WriteError(w, http.StatusForbidden, "FORBIDDEN", "Bu kullanıcının iki adımlı doğrulamasını sıfırlama yetkiniz yok.", nil)
 	case errors.Is(err, identityapp.ErrUserNotFound):
 		httpx.WriteError(w, http.StatusNotFound, "USER_NOT_FOUND", "Kullanıcı bulunamadı.", nil)
+	case errors.Is(err, identityapp.ErrTwoFactorEmailUnavailable):
+		httpx.WriteError(w, http.StatusServiceUnavailable, "TWO_FACTOR_EMAIL_UNAVAILABLE", "Doğrulama kodu e-postayla gönderilemedi. Lütfen biraz sonra tekrar deneyin.", nil)
+	case errors.Is(err, identityapp.ErrInvalidTwoFactorEmail):
+		httpx.WriteError(w, http.StatusBadRequest, "INVALID_EMAIL", "Geçerli bir e-posta adresi girin.", nil)
+	case errors.Is(err, identityapp.ErrTwoFactorCodeRecentlySent):
+		w.Header().Set("Retry-After", "60")
+		httpx.WriteError(w, http.StatusTooManyRequests, "TWO_FACTOR_CODE_RECENTLY_SENT", "Kod az önce gönderildi. Yenisini istemek için bir dakika bekleyin.", nil)
+	case errors.Is(err, identityapp.ErrTwoFactorNotEmail):
+		httpx.WriteError(w, http.StatusConflict, "TWO_FACTOR_NOT_EMAIL", "Bu hesap kodu e-postayla almıyor.", nil)
 	default:
 		return writeCurrentPasswordError(w, err)
 	}
@@ -88,6 +100,37 @@ func (h *Handler) twoFactorVerify(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, session, nil)
 }
 
+// twoFactorResend giriş adımında e-posta kodunu yeniden gönderir (oturum gerektirmez; ara token ile çalışır).
+func (h *Handler) twoFactorResend(w http.ResponseWriter, r *http.Request) {
+	var input identity.TwoFactorChallengeInput
+	if err := httpx.DecodeJSON(r, &input); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Doğrulama bilgisi okunamadı.", nil)
+		return
+	}
+	if err := h.identity.ResendTwoFactorLoginCode(r.Context(), input.ChallengeToken); err != nil {
+		if !h.writeTwoFactorError(w, err, "") {
+			httpx.WriteError(w, http.StatusInternalServerError, "TWO_FACTOR_FAILED", "Kod gönderilemedi.", nil)
+		}
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"}, nil)
+}
+
+// twoFactorSendCode oturumu açık kullanıcıya e-posta kodu gönderir (kurulumu onaylamak ya da ayar değiştirmek için).
+func (h *Handler) twoFactorSendCode(w http.ResponseWriter, r *http.Request) {
+	principal, ok := requirePrincipal(w, r)
+	if !ok {
+		return
+	}
+	if err := h.identity.SendTwoFactorCode(r.Context(), principal); err != nil {
+		if !h.writeTwoFactorError(w, err, "") {
+			httpx.WriteError(w, http.StatusInternalServerError, "TWO_FACTOR_FAILED", "Kod gönderilemedi.", nil)
+		}
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"}, nil)
+}
+
 func (h *Handler) twoFactorStatus(w http.ResponseWriter, r *http.Request) {
 	principal, ok := requirePrincipal(w, r)
 	if !ok {
@@ -108,7 +151,13 @@ func (h *Handler) twoFactorSetup(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	setup, err := h.identity.BeginTwoFactorSetup(r.Context(), principal)
+	// Gövde isteğe bağlıdır: boşsa doğrulama uygulaması (totp) kurulumu başlar.
+	var input identity.TwoFactorSetupInput
+	if err := httpx.DecodeJSON(r, &input); err != nil && !errors.Is(err, io.EOF) {
+		httpx.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Kurulum bilgisi okunamadı.", nil)
+		return
+	}
+	setup, err := h.identity.BeginTwoFactorSetup(r.Context(), principal, input)
 	if err != nil {
 		if !h.writeTwoFactorError(w, err, "") {
 			httpx.WriteError(w, http.StatusInternalServerError, "TWO_FACTOR_FAILED", "Kurulum başlatılamadı.", nil)

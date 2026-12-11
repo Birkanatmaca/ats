@@ -3,6 +3,7 @@ package mailer
 import (
 	"html"
 	"net/url"
+	"strconv"
 	"strings"
 )
 
@@ -24,6 +25,26 @@ func PasswordReset(to string, panelURL string, token string) Message {
 				button(link, "Yeni şifre belirle")+
 				"<p style=\"font-size:13px;color:#5d6180\">Bağlantı 30 dakika geçerlidir ve yalnızca bir kez kullanılabilir. Düğme çalışmazsa şu adresi tarayıcınıza yapıştırın:<br><span style=\"word-break:break-all\">"+html.EscapeString(link)+"</span></p>"+
 				"<p style=\"font-size:13px;color:#5d6180\">Bu isteği siz yapmadıysanız bu iletiyi dikkate almayın; şifreniz değişmez.</p>"),
+	}
+}
+
+// TwoFactorCode iki adımlı doğrulama kodunu taşıyan iletidir. minutes kodun geçerlilik süresidir.
+func TwoFactorCode(to string, code string, minutes int) Message {
+	valid := strconv.Itoa(minutes)
+	return Message{
+		To:      to,
+		Subject: "OGTA doğrulama kodunuz: " + code,
+		Text: "Merhaba,\n\n" +
+			"OGTA doğrulama kodunuz: " + code + "\n\n" +
+			"Kod " + valid + " dakika geçerlidir ve yalnızca bir kez kullanılabilir.\n" +
+			"Bu kodu kimseyle paylaşmayın; OGTA ekibi sizden asla kod istemez.\n" +
+			"Giriş yapmaya çalışan siz değilseniz şifrenizi hemen değiştirin.\n\n" +
+			"OGTA",
+		HTML: layout("Doğrulama kodunuz",
+			"<p>OGTA hesabınıza giriş için doğrulama kodunuz:</p>"+
+				`<p style="margin:20px 0;font-size:32px;font-weight:700;letter-spacing:.3em;font-family:Menlo,Consolas,monospace;color:#1b1d3a">`+html.EscapeString(code)+"</p>"+
+				"<p style=\"font-size:13px;color:#5d6180\">Kod "+valid+" dakika geçerlidir ve yalnızca bir kez kullanılabilir. Bu kodu kimseyle paylaşmayın; OGTA ekibi sizden asla kod istemez.</p>"+
+				"<p style=\"font-size:13px;color:#5d6180\">Giriş yapmaya çalışan siz değilseniz şifrenizi hemen değiştirin.</p>"),
 	}
 }
 

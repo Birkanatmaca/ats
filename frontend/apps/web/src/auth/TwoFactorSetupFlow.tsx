@@ -1,7 +1,7 @@
-import { Check, Copy, Download, Loader2, ShieldCheck } from "lucide-react";
+import { Check, Copy, Download, Loader2, Mail, Send, ShieldCheck, Smartphone } from "lucide-react";
 import qrcode from "qrcode-generator";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import type { AuthSession, TwoFactorSetup } from "../lib/api";
+import type { AuthSession, TwoFactorMethod, TwoFactorSetup } from "../lib/api";
 import { ApiError, api, storeAuthSession } from "../lib/api";
 import "./TwoFactor.css";
 
@@ -89,8 +89,73 @@ export function TwoFactorCodeInput({
   );
 }
 
+/** Sunucunun iki kod gönderimi arasında beklettiği süre (saniye). */
+const RESEND_WAIT_SECONDS = 60;
+
 /**
- * İki adımlı doğrulama kurulumu: QR kod → ilk kodla onay → yedek kodlar.
+ * "Kodu yeniden gönder" düğmesi: gönderimden sonra bir dakika geri sayar. startWaiting, kodun az önce
+ * (ör. girişte ya da kurulum başlarken) gönderildiği durumlarda sayacı dolu başlatır.
+ */
+export function ResendCodeButton({
+  onSend,
+  startWaiting = false,
+  label = "Kodu yeniden gönder"
+}: {
+  onSend: () => Promise<unknown>;
+  startWaiting?: boolean;
+  label?: string;
+}) {
+  const [wait, setWait] = useState(startWaiting ? RESEND_WAIT_SECONDS : 0);
+  const [sending, setSending] = useState(false);
+  const [note, setNote] = useState<{ text: string; error: boolean } | null>(null);
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const timer = window.setTimeout(() => setWait((value) => value - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [wait]);
+
+  async function send() {
+    setSending(true);
+    setNote(null);
+    try {
+      await onSend();
+      setWait(RESEND_WAIT_SECONDS);
+      setNote({ text: "Kod gönderildi. Gelen kutunuzu ve spam klasörünü kontrol edin.", error: false });
+    } catch (sendError) {
+      if (sendError instanceof ApiError && sendError.code === "TWO_FACTOR_CODE_RECENTLY_SENT") {
+        setWait(RESEND_WAIT_SECONDS);
+      }
+      setNote({ text: sendError instanceof Error ? sendError.message : "Kod gönderilemedi.", error: true });
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <div className="tfa-resend">
+      <button className="ghost-action" disabled={sending || wait > 0} onClick={() => void send()} type="button">
+        {sending ? <Loader2 className="spin" size={16} /> : <Send size={16} />}
+        {wait > 0 ? `${label} (${wait} sn)` : label}
+      </button>
+      {note ? (
+        <span className={note.error ? "tfa-resend__note tfa-resend__note--error" : "tfa-resend__note"} role="status">
+          {note.text}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function isEmailAddress(value: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+type Stage = "loading" | "choose" | "totp" | "email";
+
+/**
+ * İki adımlı doğrulama kurulumu: yöntem seçimi (e-posta ya da doğrulama uygulaması) → ilk kodla onay →
+ * yedek kodlar. E-posta gönderimi yapılandırılmamışsa doğrudan doğrulama uygulaması kurulur.
  * Onaydan sonra sunucu eski oturumu kapatıp yenisini verir; yenisi hemen saklanır, uygulamaya ise
  * kullanıcı yedek kodları kaydettiğini onaylayınca (onDone) bildirilir. Aksi halde sayfa değişir ve
  * kodlar bir daha gösterilemeden kaybolur.
@@ -104,6 +169,10 @@ export function TwoFactorSetupFlow({
   onDone: (session: AuthSession) => void;
   doneLabel?: string;
 }) {
+  const [stage, setStage] = useState<Stage>("loading");
+  const [method, setMethod] = useState<TwoFactorMethod>("email");
+  const [emailAvailable, setEmailAvailable] = useState(false);
+  const [address, setAddress] = useState(isEmailAddress(accountLabel) ? accountLabel : "");
   const [setup, setSetup] = useState<TwoFactorSetup | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -113,29 +182,77 @@ export function TwoFactorSetupFlow({
   const [saved, setSaved] = useState(false);
   const [showSecret, setShowSecret] = useState(false);
 
+  async function startTotp() {
+    setError(null);
+    setCode("");
+    setSubmitting(true);
+    try {
+      setSetup(await api.twoFactorSetup({ method: "totp" }));
+      setStage("totp");
+    } catch (setupError) {
+      const text = setupError instanceof Error ? setupError.message : "Kurulum başlatılamadı.";
+      if (stage === "loading") setLoadError(text);
+      else setError(text);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   useEffect(() => {
     let cancelled = false;
     api
-      .twoFactorSetup()
-      .then((data) => {
-        if (!cancelled) setSetup(data);
+      .twoFactorStatus()
+      .then((status) => {
+        if (cancelled) return;
+        if (status.emailAvailable) {
+          setEmailAvailable(true);
+          setStage("choose");
+        } else {
+          void startTotp();
+        }
       })
-      .catch((setupError) => {
-        if (!cancelled) setLoadError(setupError instanceof Error ? setupError.message : "Kurulum başlatılamadı.");
+      .catch((statusError) => {
+        if (!cancelled) setLoadError(statusError instanceof Error ? statusError.message : "Kurulum başlatılamadı.");
       });
     return () => {
       cancelled = true;
     };
+    // Yalnızca ilk açılışta çalışır.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const qr = useMemo(() => (setup ? qrDataUrl(setup.otpauthUrl) : null), [setup]);
-  const groupedSecret = useMemo(() => setup?.secret.replace(/(.{4})/g, "$1 ").trim() ?? "", [setup]);
+  const qr = useMemo(() => (setup?.otpauthUrl ? qrDataUrl(setup.otpauthUrl) : null), [setup]);
+  const groupedSecret = useMemo(() => setup?.secret?.replace(/(.{4})/g, "$1 ").trim() ?? "", [setup]);
+
+  async function choose(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (method === "totp") {
+      await startTotp();
+      return;
+    }
+    setError(null);
+    const target = address.trim().toLowerCase();
+    if (!isEmailAddress(target)) {
+      setError("Kodların gönderileceği geçerli bir e-posta adresi girin.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      setSetup(await api.twoFactorSetup({ method: "email", email: target }));
+      setCode("");
+      setStage("email");
+    } catch (setupError) {
+      setError(setupError instanceof Error ? setupError.message : "Kod gönderilemedi.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
     if (code.replace(/\s/g, "").length !== 6) {
-      setError("Uygulamadaki 6 haneli kodu girin.");
+      setError(stage === "email" ? "E-postanıza gelen 6 haneli kodu girin." : "Uygulamadaki 6 haneli kodu girin.");
       return;
     }
     setSubmitting(true);
@@ -146,7 +263,9 @@ export function TwoFactorSetupFlow({
     } catch (enableError) {
       setError(
         enableError instanceof ApiError && enableError.code === "INVALID_TWO_FACTOR_CODE"
-          ? "Kod hatalı ya da süresi dolmuş. Uygulamadaki güncel kodu girin."
+          ? stage === "email"
+            ? "Kod hatalı ya da süresi dolmuş. E-postanıza gelen son kodu girin."
+            : "Kod hatalı ya da süresi dolmuş. Uygulamadaki güncel kodu girin."
           : enableError instanceof Error
             ? enableError.message
             : "İki adımlı doğrulama açılamadı."
@@ -165,8 +284,10 @@ export function TwoFactorSetupFlow({
         <div>
           <h3 className="tfa-flow__title">Yedek kodlarınızı saklayın</h3>
           <p className="tfa-flow__text">
-            Telefonunuza ulaşamadığınızda bu kodlardan biriyle giriş yapabilirsiniz. Her kod bir kez kullanılır ve
-            bu ekran kapandıktan sonra bir daha gösterilmez.
+            {stage === "email"
+              ? "E-postanıza ulaşamadığınızda bu kodlardan biriyle giriş yapabilirsiniz."
+              : "Telefonunuza ulaşamadığınızda bu kodlardan biriyle giriş yapabilirsiniz."}{" "}
+            Her kod bir kez kullanılır ve bu ekran kapandıktan sonra bir daha gösterilmez.
           </p>
         </div>
         <RecoveryCodeList accountLabel={accountLabel} codes={result.codes} />
@@ -187,6 +308,102 @@ export function TwoFactorSetupFlow({
       <div className="form-error" role="alert">
         {loadError}
       </div>
+    );
+  }
+
+  if (stage === "loading") {
+    return (
+      <p className="tfa-flow__loading">
+        <Loader2 className="spin" size={18} /> Kurulum hazırlanıyor…
+      </p>
+    );
+  }
+
+  const errorBox = error ? (
+    <div className="form-error" role="alert">
+      {error}
+    </div>
+  ) : null;
+
+  if (stage === "choose") {
+    return (
+      <form className="tfa-flow" noValidate onSubmit={(event) => void choose(event)}>
+        <p className="tfa-flow__text">Girişte ikinci adım olarak kodu nereden almak istediğinizi seçin.</p>
+        <div className="tfa-methods" role="radiogroup">
+          <label className={method === "email" ? "tfa-method tfa-method--active" : "tfa-method"}>
+            <input checked={method === "email"} name="tfa-method" onChange={() => setMethod("email")} type="radio" />
+            <Mail size={20} />
+            <span>
+              <strong>E-posta ile kod</strong>
+              <small>Her girişte e-posta adresinize 6 haneli bir kod göndeririz.</small>
+            </span>
+          </label>
+          <label className={method === "totp" ? "tfa-method tfa-method--active" : "tfa-method"}>
+            <input checked={method === "totp"} name="tfa-method" onChange={() => setMethod("totp")} type="radio" />
+            <Smartphone size={20} />
+            <span>
+              <strong>Doğrulama uygulaması</strong>
+              <small>Kodu telefonunuzdaki Google Authenticator ya da benzeri bir uygulama üretir.</small>
+            </span>
+          </label>
+        </div>
+        {errorBox}
+        {method === "email" ? (
+          <label className="field tfa-field">
+            <span>Kodların gönderileceği e-posta adresi</span>
+            <input
+              autoComplete="email"
+              className="tfa-text-input"
+              inputMode="email"
+              onChange={(event) => setAddress(event.target.value)}
+              placeholder="ad@ornek.com"
+              spellCheck={false}
+              type="email"
+              value={address}
+            />
+          </label>
+        ) : null}
+        <button className="primary-action tfa-flow__submit" disabled={submitting} type="submit">
+          {submitting ? <Loader2 className="spin" size={18} /> : method === "email" ? <Send size={18} /> : <ShieldCheck size={18} />}
+          {method === "email" ? "Kodu gönder" : "Devam et"}
+        </button>
+      </form>
+    );
+  }
+
+  const backToChoice = emailAvailable ? (
+    <button
+      className="tfa-login-back"
+      onClick={() => {
+        setError(null);
+        setCode("");
+        setStage("choose");
+      }}
+      type="button"
+    >
+      Yöntemi değiştir
+    </button>
+  ) : null;
+
+  if (stage === "email") {
+    return (
+      <form className="tfa-flow" noValidate onSubmit={(event) => void submit(event)}>
+        <p className="tfa-flow__text">
+          <strong>{setup?.email}</strong> adresine 6 haneli bir kod gönderdik. Kod 10 dakika geçerlidir; gelmediyse
+          spam klasörüne de bakın.
+        </p>
+        {errorBox}
+        <label className="field tfa-field">
+          <span>E-postadaki kod</span>
+          <TwoFactorCodeInput autoFocus onChange={setCode} value={code} />
+        </label>
+        <button className="primary-action tfa-flow__submit" disabled={submitting} type="submit">
+          {submitting ? <Loader2 className="spin" size={18} /> : <ShieldCheck size={18} />}
+          Doğrula ve aç
+        </button>
+        <ResendCodeButton onSend={() => api.twoFactorSendCode()} startWaiting />
+        {backToChoice}
+      </form>
     );
   }
 
@@ -223,11 +440,7 @@ export function TwoFactorSetupFlow({
         </div>
       </div>
 
-      {error ? (
-        <div className="form-error" role="alert">
-          {error}
-        </div>
-      ) : null}
+      {errorBox}
 
       <label className="field tfa-field">
         <span>Doğrulama kodu</span>
@@ -237,6 +450,7 @@ export function TwoFactorSetupFlow({
         {submitting ? <Loader2 className="spin" size={18} /> : <ShieldCheck size={18} />}
         Doğrula ve aç
       </button>
+      {backToChoice}
     </form>
   );
 }

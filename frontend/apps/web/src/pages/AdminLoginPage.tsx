@@ -19,6 +19,8 @@ export function AdminLoginPage({ onLogin }: { onLogin: (session: AuthSession) =>
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [challengeToken, setChallengeToken] = useState<string | null>(null);
+  // E-posta yönteminde kodun gönderildiği (maskelenmiş) adres; doğrulama uygulamasında null.
+  const [challengeEmail, setChallengeEmail] = useState<string | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,6 +39,7 @@ export function AdminLoginPage({ onLogin }: { onLogin: (session: AuthSession) =>
       const result = await api.login({ email: trimmedEmail, password, portal: "admin" });
       if (isTwoFactorChallenge(result)) {
         setPassword("");
+        setChallengeEmail(result.twoFactorMethod === "email" ? (result.twoFactorEmail ?? "") : null);
         setChallengeToken(result.challengeToken);
         return;
       }
@@ -71,6 +74,7 @@ export function AdminLoginPage({ onLogin }: { onLogin: (session: AuthSession) =>
           <div className="adminlogin__form adminlogin__form--code">
             <TwoFactorLoginStep
               challengeToken={challengeToken}
+              emailAddress={challengeEmail}
               fieldClassName="adminlogin__field adminlogin__field--code"
               onCancel={(message) => {
                 setChallengeToken(null);

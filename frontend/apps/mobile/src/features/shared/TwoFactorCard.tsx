@@ -1,7 +1,13 @@
 import { ShieldCheck } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { RecoveryCodeList, TwoFactorSetupPanel, twoFactorStyles } from "@/features/auth/TwoFactorSetupPanel";
+import {
+  RecoveryCodeList,
+  ResendCodeButton,
+  TwoFactorSetupPanel,
+  twoFactorStyles,
+  useResendCooldown
+} from "@/features/auth/TwoFactorSetupPanel";
 import { ApiError, api } from "@/shared/api/client";
 import type { TwoFactorStatus } from "@/shared/api/types";
 import { useAuth } from "@/shared/auth/AuthContext";
@@ -20,6 +26,9 @@ export function TwoFactorCard() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [newCodes, setNewCodes] = useState<string[] | null>(null);
+  const [sending, setSending] = useState(false);
+  const [codeSent, setCodeSent] = useState(false);
+  const [cooldown, startCooldown] = useResendCooldown();
 
   const load = useCallback(async () => {
     try {
@@ -39,7 +48,30 @@ export function TwoFactorCard() {
     setCode("");
     setError(null);
     setNewCodes(null);
+    setCodeSent(false);
   }
+
+  /** E-posta yönteminde ayar değişikliği için kayıtlı adrese kod gönderir. */
+  async function sendCode() {
+    setError(null);
+    setSending(true);
+    try {
+      await api.twoFactorSendCode();
+      setCodeSent(true);
+      startCooldown();
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "TWO_FACTOR_CODE_RECENTLY_SENT") {
+        setCodeSent(true);
+        startCooldown();
+      }
+      setError(err instanceof Error ? err.message : "Kod gönderilemedi.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const byEmail = status?.method === "email";
+  const codeSource = byEmail ? "e-postanıza gönderilen kodu" : "doğrulama uygulamasındaki kodu";
 
   async function submit() {
     setError(null);
@@ -64,7 +96,9 @@ export function TwoFactorCard() {
     } catch (err) {
       setError(
         err instanceof ApiError && err.code === "INVALID_TWO_FACTOR_CODE"
-          ? "Kod hatalı ya da süresi dolmuş. Uygulamadaki güncel kodu girin."
+          ? byEmail
+            ? "Kod hatalı ya da süresi dolmuş. E-postanıza gelen son kodu girin ya da yeni kod isteyin."
+            : "Kod hatalı ya da süresi dolmuş. Uygulamadaki güncel kodu girin."
           : err instanceof Error
             ? err.message
             : "İşlem tamamlanamadı."
@@ -96,12 +130,17 @@ export function TwoFactorCard() {
         <>
           <Text style={styles.hint}>
             {status.enabled
-              ? `Girişte şifrenize ek olarak telefonunuzdaki doğrulama uygulamasının kodu istenir. Kalan yedek kod: ${status.recoveryCodesLeft}.`
-              : "Açtığınızda girişte şifrenize ek olarak telefonunuzdaki doğrulama uygulamasının ürettiği kod istenir; şifreniz ele geçse bile hesabınıza girilemez."}
+              ? byEmail
+                ? `Girişte şifrenize ek olarak e-postanıza gönderilen kod istenir. Kalan yedek kod: ${status.recoveryCodesLeft}.`
+                : `Girişte şifrenize ek olarak telefonunuzdaki doğrulama uygulamasının kodu istenir. Kalan yedek kod: ${status.recoveryCodesLeft}.`
+              : "Açtığınızda girişte şifrenize ek olarak e-postanıza gönderilen ya da telefonunuzdaki doğrulama uygulamasının ürettiği bir kod istenir; şifreniz ele geçse bile hesabınıza girilemez."}
             {status.enabled && status.required ? " Bu hesap türünde zorunludur, kapatılamaz." : ""}
           </Text>
           {status.enabled ? (
             <>
+              <Text style={styles.method}>
+                Yöntem: {byEmail ? `E-posta${status.email ? `: ${status.email}` : ""}` : "Doğrulama uygulaması"}
+              </Text>
               <Pressable accessibilityRole="button" onPress={() => reset("codes")} style={({ pressed }) => [styles.outlineBtn, pressed && styles.dimmed]}>
                 <Text style={styles.outlineBtnText}>Yedek kodları yenile</Text>
               </Pressable>
@@ -155,9 +194,24 @@ export function TwoFactorCard() {
         <>
           <Text style={styles.hint}>
             {mode === "disable"
-              ? "Kapatmak için mevcut şifrenizi ve doğrulama uygulamasındaki kodu (ya da bir yedek kodu) girin."
-              : "Yeni yedek kodlar üretmek için mevcut şifrenizi ve doğrulama uygulamasındaki kodu girin. Eski kodlar geçersiz olur."}
+              ? `Kapatmak için mevcut şifrenizi ve ${codeSource} (ya da bir yedek kodu) girin.`
+              : `Yeni yedek kodlar üretmek için mevcut şifrenizi ve ${codeSource} girin. Eski kodlar geçersiz olur.`}
           </Text>
+          {byEmail ? (
+            <>
+              <ResendCodeButton
+                busy={sending}
+                cooldown={cooldown}
+                label={codeSent ? "Kodu yeniden gönder" : "Kod gönder"}
+                onPress={() => void sendCode()}
+              />
+              {codeSent ? (
+                <Text accessibilityLiveRegion="polite" style={styles.hint}>
+                  {status.email ? `${status.email} adresine` : "E-postanıza"} kod gönderildi. Kod 10 dakika geçerlidir.
+                </Text>
+              ) : null}
+            </>
+          ) : null}
           {error ? (
             <Text accessibilityRole="alert" style={styles.error}>
               {error}
@@ -226,6 +280,7 @@ const styles = StyleSheet.create({
   badgeOn: { color: colors.success, backgroundColor: colors.successSoft },
   badgeOff: { color: colors.textMuted, backgroundColor: colors.background },
   hint: { fontSize: 12, lineHeight: 17, color: colors.textMuted },
+  method: { fontSize: 13, fontWeight: "600", color: colors.text },
   success: { fontSize: 13, fontWeight: "600", color: colors.success },
   error: { fontSize: 13, fontWeight: "600", color: colors.danger },
   input: {

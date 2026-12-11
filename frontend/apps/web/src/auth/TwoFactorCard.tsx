@@ -2,7 +2,7 @@ import { KeyRound, Loader2, ShieldCheck, ShieldOff } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { AuthSession, TwoFactorStatus } from "../lib/api";
 import { ApiError, api } from "../lib/api";
-import { RecoveryCodeList, TwoFactorCodeInput, TwoFactorSetupFlow } from "./TwoFactorSetupFlow";
+import { RecoveryCodeList, ResendCodeButton, TwoFactorCodeInput, TwoFactorSetupFlow } from "./TwoFactorSetupFlow";
 import "./TwoFactor.css";
 
 type Mode = "idle" | "setup" | "disable" | "codes";
@@ -78,7 +78,9 @@ export function TwoFactorCard({
     } catch (submitError) {
       setError(
         submitError instanceof ApiError && submitError.code === "INVALID_TWO_FACTOR_CODE"
-          ? "Kod hatalı ya da süresi dolmuş. Uygulamadaki güncel kodu girin."
+          ? status?.method === "email"
+            ? "Kod hatalı ya da süresi dolmuş. E-postanıza gelen son kodu girin."
+            : "Kod hatalı ya da süresi dolmuş. Uygulamadaki güncel kodu girin."
           : submitError instanceof Error
             ? submitError.message
             : "İşlem tamamlanamadı."
@@ -91,6 +93,8 @@ export function TwoFactorCard({
   if (unavailable || !status) {
     return null;
   }
+  const byEmail = status.enabled && status.method === "email";
+  const codeSource = byEmail ? "e-postanıza gönderilen kodu" : "doğrulama uygulamasındaki kodu";
 
   return (
     <article className={className}>
@@ -125,8 +129,10 @@ export function TwoFactorCard({
           <>
             <p className="profile-field-hint tfa-flow__text">
               {status.enabled
-                ? `Girişte şifrenize ek olarak telefonunuzdaki doğrulama uygulamasının kodu istenir. Kalan yedek kod: ${status.recoveryCodesLeft}.`
-                : "Açtığınızda girişte şifrenize ek olarak telefonunuzdaki doğrulama uygulamasının ürettiği kod istenir; şifreniz ele geçse bile hesabınıza girilemez."}
+                ? byEmail
+                  ? `Girişte şifrenize ek olarak ${status.email ?? "e-posta adresinize"} adresine gönderilen kod istenir. Kalan yedek kod: ${status.recoveryCodesLeft}.`
+                  : `Girişte şifrenize ek olarak telefonunuzdaki doğrulama uygulamasının kodu istenir. Kalan yedek kod: ${status.recoveryCodesLeft}.`
+                : "Açtığınızda girişte şifrenize ek olarak e-postanıza gönderilen ya da telefonunuzdaki doğrulama uygulamasının ürettiği bir kod istenir; şifreniz ele geçse bile hesabınıza girilemez."}
               {status.enabled && status.required ? " Bu hesap türünde zorunludur, kapatılamaz." : ""}
             </p>
             <div className="tfa-card-actions">
@@ -172,8 +178,8 @@ export function TwoFactorCard({
           <form className="tfa-flow" noValidate onSubmit={(event) => void submit(event)}>
             <p className="tfa-flow__text">
               {mode === "disable"
-                ? "Kapatmak için mevcut şifrenizi ve doğrulama uygulamasındaki kodu (ya da bir yedek kodu) girin."
-                : "Yeni yedek kodlar üretmek için mevcut şifrenizi ve doğrulama uygulamasındaki kodu girin. Eski kodlar geçersiz olur."}
+                ? `Kapatmak için mevcut şifrenizi ve ${codeSource} (ya da bir yedek kodu) girin.`
+                : `Yeni yedek kodlar üretmek için mevcut şifrenizi ve ${codeSource} girin. Eski kodlar geçersiz olur.`}
             </p>
             {error ? (
               <div className="form-error" role="alert">
@@ -189,6 +195,7 @@ export function TwoFactorCard({
                 value={password}
               />
             </label>
+            {byEmail ? <ResendCodeButton label="Kodu e-postama gönder" onSend={() => api.twoFactorSendCode()} /> : null}
             <label className="field tfa-field">
               <span>Doğrulama kodu</span>
               <TwoFactorCodeInput allowRecovery={mode === "disable"} onChange={setCode} value={code} />

@@ -3,6 +3,7 @@ package memory
 import (
 	"context"
 	"errors"
+	"time"
 
 	"ots/backend/internal/domain/identity"
 )
@@ -14,6 +15,50 @@ type memoryTwoFactor struct {
 	lastStep     int64
 	// recovery: yedek kod özeti -> kullanıldı mı.
 	recovery map[string]bool
+	// E-posta yöntemi (method "email"): adres, son kodun özeti, son kullanma ve gönderim zamanı.
+	method        string
+	email         string
+	emailCodeHash string
+	emailCodeExp  time.Time
+	emailCodeSent time.Time
+}
+
+func (s *Store) SaveTwoFactorPendingEmail(_ context.Context, userID string, email string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.twoFactor == nil {
+		s.twoFactor = map[string]*memoryTwoFactor{}
+	}
+	entry, ok := s.twoFactor[userID]
+	if ok && entry.confirmed {
+		return nil
+	}
+	next := &memoryTwoFactor{method: identity.TwoFactorMethodEmail, email: email, recovery: map[string]bool{}}
+	if ok {
+		next.emailCodeSent = entry.emailCodeSent
+	}
+	s.twoFactor[userID] = next
+	return nil
+}
+
+func (s *Store) SetTwoFactorEmailCode(_ context.Context, userID string, codeHash string, expiresAt time.Time, sentAt time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if entry, ok := s.twoFactor[userID]; ok && entry.method == identity.TwoFactorMethodEmail {
+		entry.emailCodeHash, entry.emailCodeExp, entry.emailCodeSent = codeHash, expiresAt, sentAt
+	}
+	return nil
+}
+
+func (s *Store) UseTwoFactorEmailCode(_ context.Context, userID string, codeHash string, now time.Time) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	entry, ok := s.twoFactor[userID]
+	if !ok || entry.method != identity.TwoFactorMethodEmail || entry.emailCodeHash == "" || entry.emailCodeHash != codeHash || !entry.emailCodeExp.After(now) {
+		return false, nil
+	}
+	entry.emailCodeHash = ""
+	return true, nil
 }
 
 func (s *Store) TwoFactorRecord(_ context.Context, userID string) (identity.TwoFactorRecord, error) {
@@ -23,7 +68,11 @@ func (s *Store) TwoFactorRecord(_ context.Context, userID string) (identity.TwoF
 	if !ok {
 		return identity.TwoFactorRecord{}, nil
 	}
-	return identity.TwoFactorRecord{SecretSealed: entry.secretSealed, Confirmed: entry.confirmed}, nil
+	method := entry.method
+	if method == "" {
+		method = identity.TwoFactorMethodTOTP
+	}
+	return identity.TwoFactorRecord{SecretSealed: entry.secretSealed, Confirmed: entry.confirmed, Method: method, Email: entry.email, EmailCodeSentAt: entry.emailCodeSent}, nil
 }
 
 func (s *Store) SaveTwoFactorPending(_ context.Context, userID string, secretSealed string) error {
@@ -35,7 +84,11 @@ func (s *Store) SaveTwoFactorPending(_ context.Context, userID string, secretSea
 	if entry, ok := s.twoFactor[userID]; ok && entry.confirmed {
 		return nil
 	}
-	s.twoFactor[userID] = &memoryTwoFactor{secretSealed: secretSealed, recovery: map[string]bool{}}
+	next := &memoryTwoFactor{secretSealed: secretSealed, method: identity.TwoFactorMethodTOTP, recovery: map[string]bool{}}
+	if entry, ok := s.twoFactor[userID]; ok {
+		next.emailCodeSent = entry.emailCodeSent
+	}
+	s.twoFactor[userID] = next
 	return nil
 }
 

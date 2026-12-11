@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"net/http"
 	"testing"
 	"time"
@@ -26,6 +27,14 @@ const (
 type twoFactorTestServer struct {
 	handlerTestServer
 	now *time.Time
+	// mail: e-postayla gönderilen kodlar (adres -> son kod) ve gönderim sayısı.
+	mail *twoFactorTestMail
+}
+
+type twoFactorTestMail struct {
+	ready bool
+	last  map[string]string
+	sent  int
 }
 
 // newTwoFactorTestServer müdür rolünde 2FA'nın zorunlu olduğu, saati ilerletilebilen bir sunucu kurar.
@@ -37,6 +46,15 @@ func newTwoFactorTestServer() twoFactorTestServer {
 	jwtIssuer := platformauth.NewJWT("two-factor-test-secret", time.Hour, 24*time.Hour)
 	identityService := identityapp.NewService(store, jwtIssuer, clock)
 	identityService.ConfigureTwoFactor(store, "two-factor-test-secret", identity.RoleSuperAdmin, identity.RolePrincipal)
+	mail := &twoFactorTestMail{ready: true, last: map[string]string{}}
+	identityService.SetTwoFactorCodeSender(
+		func(context.Context) bool { return mail.ready },
+		func(_ context.Context, email string, code string) error {
+			mail.last[email] = code
+			mail.sent++
+			return nil
+		},
+	)
 	h := New(Dependencies{
 		Identity: identityService,
 		School:   schoolapp.NewService(store),
@@ -48,6 +66,7 @@ func newTwoFactorTestServer() twoFactorTestServer {
 	return twoFactorTestServer{
 		handlerTestServer: handlerTestServer{handler: middleware.Chain(middleware.JWTAuth(jwtIssuer, identityService))(mux)},
 		now:               &now,
+		mail:              mail,
 	}
 }
 

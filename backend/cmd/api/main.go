@@ -225,6 +225,25 @@ func main() {
 			}
 			return err
 		})
+		identityService.SetTwoFactorCodeSender(
+			func(ctx context.Context) bool {
+				_, enabled, err := postgresStore.MailDelivery(ctx)
+				return err == nil && enabled
+			},
+			func(ctx context.Context, email string, code string) error {
+				mailConfig, enabled, err := postgresStore.MailDelivery(ctx)
+				if err == nil && !enabled {
+					err = mailer.ErrNotConfigured
+				}
+				if err == nil {
+					err = mailer.Send(ctx, mailConfig, mailer.TwoFactorCode(email, code, 10))
+				}
+				if err != nil {
+					logger.Error("doğrulama kodu e-postası gönderilemedi", slog.String("error", err.Error()))
+				}
+				return err
+			},
+		)
 		mailTest = func(ctx context.Context) (string, error) {
 			mailConfig, enabled, err := postgresStore.MailDelivery(ctx)
 			if err != nil {

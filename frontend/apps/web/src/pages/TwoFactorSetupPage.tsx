@@ -27,7 +27,7 @@ export function TwoFactorSetupPage({
             <h1>İki adımlı doğrulamayı kurun</h1>
             <p>
               <strong>{session.principal.email}</strong> hesabı geniş yetkilere sahip olduğu için girişte şifreye
-              ek olarak telefonunuzdaki bir kod da istenir. Kurulum bir kez yapılır.
+              ek olarak bir doğrulama kodu da istenir. Kurulum bir kez yapılır.
             </p>
           </div>
         </div>

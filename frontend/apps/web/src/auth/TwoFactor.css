@@ -220,3 +220,85 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Yöntem seçimi (e-posta / doğrulama uygulaması) */
+.tfa-methods {
+  display: grid;
+  gap: 10px;
+}
+
+.tfa-method {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--sf-e0e0e0);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.tfa-method--active {
+  border-color: var(--tx-5b5fc7, #5b5fc7);
+  box-shadow: 0 0 0 1px var(--tx-5b5fc7, #5b5fc7);
+}
+
+.tfa-method input {
+  margin-top: 3px;
+  accent-color: var(--tx-5b5fc7, #5b5fc7);
+}
+
+.tfa-method svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--tx-5b5fc7, #5b5fc7);
+}
+
+.tfa-method span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tfa-method strong {
+  font-size: 14px;
+}
+
+.tfa-method small {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--tx-616161);
+}
+
+.tfa-resend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.tfa-resend__note {
+  font-size: 13px;
+  color: var(--tx-616161);
+}
+
+.tfa-resend__note--error {
+  color: var(--tx-c4314b, #c4314b);
+}
+
+/* Kurulum sayfası kendi alan stilini taşımadığı için adres alanı burada biçimlenir. */
+.tfa-text-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--sf-d1d1d1, rgba(0, 0, 0, 0.2));
+  background: var(--sf-ffffff, #fff);
+  color: var(--tx-242424);
+  font: inherit;
+  font-size: 15px;
+}
+
+.tfa-text-input:focus-visible {
+  outline: 2px solid var(--tx-5b5fc7, #5b5fc7);
+  outline-offset: 1px;
+}

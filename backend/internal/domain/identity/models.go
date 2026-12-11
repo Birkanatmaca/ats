@@ -3,6 +3,7 @@ package identity
 import (
 	"context"
 	"errors"
+	"time"
 )
 
 type Role string
@@ -85,6 +86,28 @@ type AuthSession struct {
 	// kodu gönderilmelidir (POST /auth/2fa/verify). Bu durumda token alanları boştur.
 	TwoFactorRequired bool   `json:"twoFactorRequired,omitempty"`
 	ChallengeToken    string `json:"challengeToken,omitempty"`
+	// TwoFactorMethod: kodun nereden geleceği ("totp" ya da "email"). E-postada TwoFactorEmail,
+	// kodun gönderildiği adresin maskelenmiş halidir.
+	TwoFactorMethod string `json:"twoFactorMethod,omitempty"`
+	TwoFactorEmail  string `json:"twoFactorEmail,omitempty"`
+}
+
+// İki adımlı doğrulama yöntemleri.
+const (
+	TwoFactorMethodTOTP  = "totp"
+	TwoFactorMethodEmail = "email"
+)
+
+// TwoFactorSetupInput kurulumu başlatır. Method boşsa doğrulama uygulaması (totp) seçilir.
+// Email yalnızca e-posta yönteminde kullanılır; boşsa hesabın giriş adresi alınır.
+type TwoFactorSetupInput struct {
+	Method string `json:"method,omitempty"`
+	Email  string `json:"email,omitempty"`
+}
+
+// TwoFactorChallengeInput giriş sırasında kodun yeniden gönderilmesini ister.
+type TwoFactorChallengeInput struct {
+	ChallengeToken string `json:"challengeToken"`
 }
 
 // TwoFactorVerifyInput girişin ikinci adımıdır. Code 6 haneli kod ya da bir yedek koddur.
@@ -105,12 +128,20 @@ type TwoFactorStatus struct {
 	// Required: rol için zorunlu; kullanıcı kapatamaz.
 	Required          bool `json:"required"`
 	RecoveryCodesLeft int  `json:"recoveryCodesLeft"`
+	// Method: açık (ya da kurulumu süren) yöntem. Email: e-posta yönteminde maskelenmiş adres.
+	Method string `json:"method,omitempty"`
+	Email  string `json:"email,omitempty"`
+	// EmailAvailable: e-posta gönderimi yapılandırılmış; e-posta yöntemi seçilebilir.
+	EmailAvailable bool `json:"emailAvailable"`
 }
 
 // TwoFactorSetup kurulum için doğrulama uygulamasına girilecek bilgilerdir.
 type TwoFactorSetup struct {
-	Secret     string `json:"secret"`
-	OtpauthURL string `json:"otpauthUrl"`
+	Method     string `json:"method"`
+	Secret     string `json:"secret,omitempty"`
+	OtpauthURL string `json:"otpauthUrl,omitempty"`
+	// Email: e-posta yönteminde kodun gönderildiği adres (maskelenmiş).
+	Email string `json:"email,omitempty"`
 }
 
 // TwoFactorEnabledResult kurulum onaylandığında döner. Yedek kodlar yalnızca bu yanıtta görünür.
@@ -127,6 +158,12 @@ type TwoFactorRecord struct {
 	Confirmed bool
 	// Exempt: tanıtım (demo) hesapları gibi, rolü zorunlu olsa da 2FA istenmeyen hesaplar.
 	Exempt bool
+	// Method "totp" ya da "email"; kayıt yoksa boştur.
+	Method string
+	// Email: e-posta yönteminde kodların gönderildiği adres.
+	Email string
+	// EmailCodeSentAt: son e-posta kodunun gönderildiği an (yoksa sıfır değer).
+	EmailCodeSentAt time.Time
 }
 
 type RefreshInput struct {

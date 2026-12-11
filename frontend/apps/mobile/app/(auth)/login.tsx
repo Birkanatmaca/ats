@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiError, api } from "@/shared/api/client";
 import { isTwoFactorChallenge, type AuthSession } from "@/shared/api/types";
+import { ResendCodeButton, useResendCooldown } from "@/features/auth/TwoFactorSetupPanel";
 import { useAuth } from "@/shared/auth/AuthContext";
 import { resolveMobileShell, shellHref } from "@/shared/auth/roleRoutes";
 import { colors, radius } from "@/shared/theme/colors";
@@ -43,6 +44,11 @@ export default function LoginScreen() {
   // Şifre doğrulandı, hesapta iki adımlı doğrulama var: kod adımının ara token'ı.
   const [challengeToken, setChallengeToken] = useState<string | null>(null);
   const [code, setCode] = useState("");
+  // Kod e-postayla geliyorsa gönderildiği (maskelenmiş) adres; doğrulama uygulamasında null.
+  const [codeEmail, setCodeEmail] = useState<string | null>(null);
+  const [codeNotice, setCodeNotice] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
+  const [cooldown, startCooldown] = useResendCooldown();
 
   /**
    * Klavyedeki "Git" ile gönderimde son yazılan karakterler state'e henüz geçmemiş olabilir
@@ -57,6 +63,13 @@ export default function LoginScreen() {
         setPassword("");
         setCode("");
         setChallengeToken(result.challengeToken);
+        setCodeNotice(null);
+        if (result.twoFactorMethod === "email") {
+          setCodeEmail(result.twoFactorEmail ?? "");
+          startCooldown();
+        } else {
+          setCodeEmail(null);
+        }
         return;
       }
       await enter(result);
@@ -80,7 +93,30 @@ export default function LoginScreen() {
     router.replace(shellHref(resolveMobileShell(session.principal.role)));
   }
 
-  /** Girişin ikinci adımı: doğrulama uygulamasındaki kod ya da bir yedek kod. */
+  /** E-posta kodunu yeniden ister; sunucu iki gönderim arasında bir dakika bekletir. */
+  async function resendCode() {
+    if (!challengeToken) return;
+    setResending(true);
+    setError(null);
+    setCodeNotice(null);
+    try {
+      await api.twoFactorResend(challengeToken);
+      setCodeNotice("Yeni kod gönderildi. Önceki kod artık geçersiz.");
+      startCooldown();
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "TWO_FACTOR_CHALLENGE_EXPIRED") {
+        setChallengeToken(null);
+        setError("Doğrulama süresi doldu. Lütfen yeniden giriş yapın.");
+      } else {
+        if (err instanceof ApiError && err.code === "TWO_FACTOR_CODE_RECENTLY_SENT") startCooldown();
+        setError(err instanceof Error ? err.message : "Kod gönderilemedi.");
+      }
+    } finally {
+      setResending(false);
+    }
+  }
+
+  /** Girişin ikinci adımı: e-postayla gelen ya da doğrulama uygulamasındaki kod, ya da bir yedek kod. */
   async function submitCode(codeFromField?: string) {
     if (!challengeToken) return;
     const value = (codeFromField ?? code).trim();
@@ -98,7 +134,11 @@ export default function LoginScreen() {
         setChallengeToken(null);
         setError("Doğrulama süresi doldu. Lütfen yeniden giriş yapın.");
       } else if (err instanceof ApiError && err.code === "INVALID_TWO_FACTOR_CODE") {
-        setError("Kod hatalı ya da süresi dolmuş. Uygulamadaki güncel kodu girin.");
+        setError(
+          codeEmail !== null
+            ? "Kod hatalı ya da süresi dolmuş. E-postanıza gelen son kodu girin ya da yeni kod isteyin."
+            : "Kod hatalı ya da süresi dolmuş. Uygulamadaki güncel kodu girin."
+        );
         setCode("");
       } else {
         setError(err instanceof Error ? err.message : "Giriş yapılamadı.");
@@ -194,9 +234,15 @@ export default function LoginScreen() {
                     value={code}
                   />
                 </View>
+                {codeNotice ? (
+                  <Text accessibilityLiveRegion="polite" style={styles.codeHint}>
+                    {codeNotice}
+                  </Text>
+                ) : null}
                 <Text style={styles.codeHint}>
-                  Telefonunuzdaki doğrulama uygulamasında OGTA için görünen 6 haneli kodu girin. Telefonunuza
-                  ulaşamıyorsanız yedek kodlarınızdan birini yazın.
+                  {codeEmail !== null
+                    ? `${codeEmail || "E-posta"} adresine gönderdiğimiz 6 haneli kodu girin. Kod 10 dakika geçerlidir. E-postanıza ulaşamıyorsanız yedek kodlarınızdan birini yazın.`
+                    : "Telefonunuzdaki doğrulama uygulamasında OGTA için görünen 6 haneli kodu girin. Telefonunuza ulaşamıyorsanız yedek kodlarınızdan birini yazın."}
                 </Text>
                 <Pressable
                   accessibilityRole="button"
@@ -206,6 +252,9 @@ export default function LoginScreen() {
                 >
                   {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnText}>Doğrula ve giriş yap</Text>}
                 </Pressable>
+                {codeEmail !== null ? (
+                  <ResendCodeButton busy={resending} cooldown={cooldown} onPress={() => void resendCode()} />
+                ) : null}
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => {

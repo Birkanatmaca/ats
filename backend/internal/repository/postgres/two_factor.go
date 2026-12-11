@@ -4,19 +4,20 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"time"
 
 	"ots/backend/internal/domain/identity"
 )
 
 func (s *Store) TwoFactorRecord(ctx context.Context, userID string) (identity.TwoFactorRecord, error) {
 	var record identity.TwoFactorRecord
-	var sealed sql.NullString
-	var confirmed sql.NullTime
+	var sealed, method, email sql.NullString
+	var confirmed, codeSent sql.NullTime
 	err := s.db.QueryRowContext(ctx, `
-SELECT u.two_factor_exempt, tf.secret_sealed, tf.confirmed_at
+SELECT u.two_factor_exempt, tf.secret_sealed, tf.confirmed_at, tf.method, tf.email, tf.email_code_sent_at
 FROM users u
 LEFT JOIN user_two_factor tf ON tf.user_id = u.id
-WHERE u.id::text = $1`, userID).Scan(&record.Exempt, &sealed, &confirmed)
+WHERE u.id::text = $1`, userID).Scan(&record.Exempt, &sealed, &confirmed, &method, &email, &codeSent)
 	if errors.Is(err, sql.ErrNoRows) {
 		return identity.TwoFactorRecord{}, nil
 	}
@@ -25,14 +26,48 @@ WHERE u.id::text = $1`, userID).Scan(&record.Exempt, &sealed, &confirmed)
 	}
 	record.SecretSealed = sealed.String
 	record.Confirmed = sealed.Valid && confirmed.Valid
+	record.Method = method.String
+	record.Email = email.String
+	if codeSent.Valid {
+		record.EmailCodeSentAt = codeSent.Time
+	}
 	return record, nil
+}
+
+func (s *Store) SaveTwoFactorPendingEmail(ctx context.Context, userID string, email string) error {
+	// Gönderim zamanı korunur: yöntem ya da adres değiştirilerek bekleme süresi atlatılamaz.
+	_, err := s.db.ExecContext(ctx, `
+INSERT INTO user_two_factor (user_id, secret_sealed, method, email) VALUES ($1::uuid, '', 'email', $2)
+ON CONFLICT (user_id) DO UPDATE SET secret_sealed = '', method = 'email', email = EXCLUDED.email,
+    email_code_hash = '', email_code_expires_at = NULL, last_used_step = 0, updated_at = now()
+WHERE user_two_factor.confirmed_at IS NULL`, userID, email)
+	return err
+}
+
+func (s *Store) SetTwoFactorEmailCode(ctx context.Context, userID string, codeHash string, expiresAt time.Time, sentAt time.Time) error {
+	_, err := s.db.ExecContext(ctx, `
+UPDATE user_two_factor SET email_code_hash = $2, email_code_expires_at = $3, email_code_sent_at = $4, updated_at = now()
+WHERE user_id::text = $1 AND method = 'email'`, userID, codeHash, expiresAt, sentAt)
+	return err
+}
+
+func (s *Store) UseTwoFactorEmailCode(ctx context.Context, userID string, codeHash string, now time.Time) (bool, error) {
+	result, err := s.db.ExecContext(ctx, `
+UPDATE user_two_factor SET email_code_hash = '', email_code_expires_at = NULL, updated_at = now()
+WHERE user_id::text = $1 AND method = 'email' AND email_code_hash <> '' AND email_code_hash = $2 AND email_code_expires_at > $3`, userID, codeHash, now)
+	if err != nil {
+		return false, err
+	}
+	affected, err := result.RowsAffected()
+	return affected > 0, err
 }
 
 func (s *Store) SaveTwoFactorPending(ctx context.Context, userID string, secretSealed string) error {
 	// Onaylı bir kurulumun üzerine yazılmaz; çağıran bunu önceden denetler, koşul yarışa karşı korur.
 	_, err := s.db.ExecContext(ctx, `
 INSERT INTO user_two_factor (user_id, secret_sealed) VALUES ($1::uuid, $2)
-ON CONFLICT (user_id) DO UPDATE SET secret_sealed = EXCLUDED.secret_sealed, last_used_step = 0, updated_at = now()
+ON CONFLICT (user_id) DO UPDATE SET secret_sealed = EXCLUDED.secret_sealed, method = 'totp', email = '',
+    email_code_hash = '', email_code_expires_at = NULL, last_used_step = 0, updated_at = now()
 WHERE user_two_factor.confirmed_at IS NULL`, userID, secretSealed)
 	return err
 }

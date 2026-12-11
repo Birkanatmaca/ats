@@ -118,6 +118,7 @@ import type {
   UserProfile,
   LoginResult,
   TwoFactorEnabledResult,
+  TwoFactorMethod,
   TwoFactorSetup,
   TwoFactorStatus
 } from "@/shared/api/types";
@@ -277,7 +278,14 @@ export const api = {
   twoFactorVerify: (payload: { challengeToken: string; code: string }) =>
     request<AuthSession>("/api/v1/auth/2fa/verify", { method: "POST", body: JSON.stringify(payload) }),
   twoFactorStatus: () => request<TwoFactorStatus>("/api/v1/auth/2fa"),
-  twoFactorSetup: () => request<TwoFactorSetup>("/api/v1/auth/2fa/setup", { method: "POST", body: "{}" }),
+  /** Kurulumu başlatır. E-posta yönteminde kod hemen gönderilir; `email` boşsa hesabın adresi kullanılır. */
+  twoFactorSetup: (payload: { method?: TwoFactorMethod; email?: string } = {}) =>
+    request<TwoFactorSetup>("/api/v1/auth/2fa/setup", { method: "POST", body: JSON.stringify(payload) }),
+  /** Giriş adımında e-posta kodunu yeniden gönderir (oturum gerektirmez). */
+  twoFactorResend: (challengeToken: string) =>
+    request<{ status: string }>("/api/v1/auth/2fa/resend", { method: "POST", body: JSON.stringify({ challengeToken }) }),
+  /** Oturumu açık kullanıcının kayıtlı adresine kod gönderir (kurulum onayı, kapatma, yedek kod yenileme). */
+  twoFactorSendCode: () => request<{ status: string }>("/api/v1/auth/2fa/send-code", { method: "POST", body: "{}" }),
   twoFactorEnable: (payload: { code: string }) =>
     request<TwoFactorEnabledResult>("/api/v1/auth/2fa/enable", { method: "POST", body: JSON.stringify(payload) }),
   twoFactorDisable: (payload: { code: string; currentPassword: string }) =>
